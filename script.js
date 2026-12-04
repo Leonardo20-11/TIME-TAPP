@@ -481,6 +481,9 @@ let cgSdkReady = false;
     window.addEventListener("orientationchange", applyResponsiveScale, { passive: true });
     const isDesktop = window.innerWidth >= 768 && !hasTouchInput;
     function getTimerWrapperSize() {
+        if (hasTouchInput && window.innerWidth <= 600 && window.innerWidth <= window.innerHeight) {
+            return Math.max(165, Math.min(220, window.innerWidth * 0.44)) * getResponsiveScale();
+        }
         if (hasTouchInput || window.innerWidth <= 900) {
             return Math.max(150, Math.min(200, window.innerWidth * 0.4)) * getResponsiveScale();
         }
@@ -489,12 +492,9 @@ let cgSdkReady = false;
     function getPlayButtonSize() {
         if (hasTouchInput && window.innerWidth <= 600) {
             if (window.innerWidth > window.innerHeight && window.innerHeight <= 500) {
-                return Math.max(78, Math.min(96, window.innerWidth * 0.16)) * getResponsiveScale();
+                return Math.max(92, Math.min(108, window.innerWidth * 0.18)) * getResponsiveScale();
             }
-            if (window.innerWidth <= 360) {
-                return Math.max(92, Math.min(116, window.innerWidth * 0.28)) * getResponsiveScale();
-            }
-            return Math.max(104, Math.min(132, window.innerWidth * 0.28)) * getResponsiveScale();
+            return Math.max(108, Math.min(144, window.innerWidth * 0.31)) * getResponsiveScale();
         }
         if (hasTouchInput || window.innerWidth <= 900) {
             return Math.max(82, Math.min(104, window.innerWidth * 0.22)) * getResponsiveScale();
@@ -2401,7 +2401,7 @@ if (gameOverScreen) gameOverScreen.style.display = "none";
 if (postGameItemPromptModal) postGameItemPromptModal.style.display = "none";
 if (game) {
 game.style.display = "none";
-game.classList.remove("overdrive-active", "slowmo-active");
+game.classList.remove("overdrive-active", "slowmo-active", "freeze-active");
 }
 if (countdown) countdown.style.display = "none";
 showHomeMenu();
@@ -2548,7 +2548,8 @@ else timerRingProgress.style.stroke = "#4ade80";
 }
 timerCircle.classList.toggle("timer-frozen", isFrozen);
 timerCircle.classList.toggle("timer-slowmo", isSlowMo && !isFrozen);
-game.classList.toggle("slowmo-active", isSlowMo);
+game.classList.toggle("freeze-active", isFrozen);
+game.classList.toggle("slowmo-active", isSlowMo && !isFrozen);
 game.classList.toggle("overdrive-active", overdriveRemainingMs > 0);
 if (isFrozen) {
 timerCircle.classList.remove("timer-panic");
@@ -3291,7 +3292,7 @@ const b = activeButtons.shift();
 if (b && b.parentNode) b.remove();
 }
 game.style.display = "none";
-game.classList.remove("overdrive-active", "slowmo-active");
+game.classList.remove("overdrive-active", "slowmo-active", "freeze-active");
 timerCircle.classList.remove("timer-panic", "timer-frozen", "timer-slowmo", "timer-max-cap");
 finalizeRunStatsAndShowSummary();
 }
@@ -3326,7 +3327,7 @@ if (pauseOverlay) pauseOverlay.style.display = "none";
 if (confirmNewRunModal) confirmNewRunModal.style.display = "none";
 if (postGameItemPromptModal) postGameItemPromptModal.style.display = "none";
 game.style.display = "block";
-game.classList.remove("overdrive-active", "slowmo-active");
+game.classList.remove("overdrive-active", "slowmo-active", "freeze-active");
 time = baseTime;
 score = 0;
 comboCount = 0;
