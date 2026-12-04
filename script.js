@@ -294,7 +294,7 @@ let cgSdkReady = false;
 
     function cgShowRewardedAd(onRewardGranted, onFailedOrSkipped) {
         if (!cgSdkReady || !window.CrazyGames || !window.CrazyGames.SDK || !window.CrazyGames.SDK.ad) {
-            if (onRewardGranted) onRewardGranted();
+            if (onFailedOrSkipped) onFailedOrSkipped();
             return;
         }
         try {
@@ -362,7 +362,7 @@ let cgSdkReady = false;
     const menu = document.getElementById("menu");
     const game = document.getElementById("game");
     function isCompactTouchLandscape() {
-        return window.innerWidth > 600 && window.innerWidth <= 900 && window.innerHeight <= 500
+        return window.innerWidth > window.innerHeight && window.innerWidth <= 900 && window.innerHeight <= 500
             && (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
     }
     function updateHomeLayout() {
@@ -446,23 +446,60 @@ let cgSdkReady = false;
     const hasTouchInput = (navigator.maxTouchPoints || 0) > 0 ||
         ("ontouchstart" in window) ||
         (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-    const isDesktop = window.innerWidth >= 768 && !hasTouchInput;
-    function isExpandedPhoneViewport() {
-        return window.innerWidth <= 600 || (window.innerWidth <= 900 && window.innerHeight <= 500);
+    function applyResponsiveScale() {
+        const width = Math.max(1, Number(window.innerWidth) || 1);
+        const height = Math.max(1, Number(window.innerHeight) || 1);
+        const shortSide = Math.min(width, height);
+        const coarsePointer = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        const isMobileOrTablet = coarsePointer || shortSide < 900;
+        const canScale = isMobileOrTablet && (coarsePointer || width <= 900);
+        let scale = 1;
+        if (canScale) {
+            let baseWidth = 390;
+            let baseHeight = 844;
+            if (width < height && width >= 768) {
+                baseWidth = 768;
+                baseHeight = 1024;
+            } else if (width >= height) {
+                baseWidth = height < 600 ? 844 : 1024;
+                baseHeight = height < 600 ? 390 : 768;
+            }
+            const minScale = width < height && width < 768 ? 1 : 0.9;
+            scale = Math.max(minScale, Math.min(1.12, width / baseWidth, height / baseHeight));
+        }
+        document.documentElement.style.setProperty("--responsive-scale", scale.toFixed(3));
+        document.documentElement.dataset.deviceLayout = isMobileOrTablet ? "mobile-tablet" : "desktop";
+        document.documentElement.dataset.phoneDevice = width <= 600 && (hasTouchInput || coarsePointer) ? "true" : "false";
+        return scale;
     }
+    function getResponsiveScale() {
+        const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--responsive-scale"));
+        return Number.isFinite(scale) && scale > 0 ? scale : 1;
+    }
+    applyResponsiveScale();
+    window.addEventListener("resize", applyResponsiveScale, { passive: true });
+    window.addEventListener("orientationchange", applyResponsiveScale, { passive: true });
+    const isDesktop = window.innerWidth >= 768 && !hasTouchInput;
     function getTimerWrapperSize() {
-        if (isExpandedPhoneViewport()) {
-            return Math.max(150, Math.min(200, window.innerWidth * 0.4));
+        if (hasTouchInput || window.innerWidth <= 900) {
+            return Math.max(150, Math.min(200, window.innerWidth * 0.4)) * getResponsiveScale();
         }
         return Math.max(130, Math.min(162, window.innerWidth * 0.34));
     }
     function getPlayButtonSize() {
-        if (isExpandedPhoneViewport()) {
-            return Math.max(82, Math.min(104, window.innerWidth * 0.22));
+        if (hasTouchInput && window.innerWidth <= 600) {
+            if (window.innerWidth > window.innerHeight && window.innerHeight <= 500) {
+                return Math.max(78, Math.min(96, window.innerWidth * 0.16)) * getResponsiveScale();
+            }
+            if (window.innerWidth <= 360) {
+                return Math.max(92, Math.min(116, window.innerWidth * 0.28)) * getResponsiveScale();
+            }
+            return Math.max(104, Math.min(132, window.innerWidth * 0.28)) * getResponsiveScale();
         }
-        return hasTouchInput || window.innerWidth <= 900
-            ? Math.max(68, Math.min(88, window.innerWidth * 0.18))
-            : 184;
+        if (hasTouchInput || window.innerWidth <= 900) {
+            return Math.max(82, Math.min(104, window.innerWidth * 0.22)) * getResponsiveScale();
+        }
+        return 184;
     }
     function getViewportSize() {
         const root = document.documentElement;
@@ -2156,7 +2193,7 @@ if (!running || isPaused || isResumingCountdown || (!automaticFocusPause && paus
 isPaused = true;
 cgAudioPausedByGame = true;
 cgApplyAudioPolicy();
-if (!automaticFocusPause) cgGameplayStop();
+cgGameplayStop();
 clearInterval(gameLoopInterval);
 gameLoopInterval = null;
 clearPendingSpawns();
