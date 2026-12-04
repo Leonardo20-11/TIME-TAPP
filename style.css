@@ -6719,3 +6719,93 @@ button {
         min-height: min(102px, calc(88px * var(--responsive-scale))) !important;
     }
 }
+
+@media (max-width: 600px) {
+    html[data-phone-device="true"] #menu .top-left-cluster {
+        width: min(155px, calc(100vw - 230px)) !important;
+    }
+
+    html[data-phone-device="true"] #menu .right-top-stack {
+        grid-template-columns: repeat(3, calc(clamp(48px, 14vw, 56px) * min(1.14, var(--responsive-scale)))) !important;
+    }
+
+    html[data-phone-device="true"] #menu .top-icon-btn {
+        width: calc(clamp(48px, 14vw, 56px) * min(1.14, var(--responsive-scale))) !important;
+        height: calc(clamp(48px, 14vw, 56px) * min(1.14, var(--responsive-scale))) !important;
+    }
+
+    html[data-phone-device="true"] #menu .right-top-stack .top-icon-btn > svg {
+        width: calc(clamp(26px, 7vw, 32px) * min(1.14, var(--responsive-scale))) !important;
+        height: calc(clamp(26px, 7vw, 32px) * min(1.14, var(--responsive-scale))) !important;
+    }
+
+    html[data-phone-device="true"] #menu #playBtn {
+        height: min(140px, calc(100px * var(--responsive-scale))) !important;
+        min-height: min(140px, calc(100px * var(--responsive-scale))) !important;
+        font-size: min(60px, calc(42px * var(--responsive-scale))) !important;
+    }
+}
+
+@media (min-width: 461px) and (max-width: 600px) {
+    html[data-phone-device="true"] #menu .top-left-cluster {
+        width: min(155px, calc(100vw - 350px)) !important;
+    }
+
+    html[data-phone-device="true"] #menu .right-top-stack {
+        grid-template-columns: repeat(5, calc(clamp(52px, 11vw, 58px) * min(1.08, var(--responsive-scale)))) !important;
+    }
+
+    html[data-phone-device="true"] #menu .top-icon-btn {
+        width: calc(clamp(52px, 11vw, 58px) * min(1.08, var(--responsive-scale))) !important;
+        height: calc(clamp(52px, 11vw, 58px) * min(1.08, var(--responsive-scale))) !important;
+    }
+}
+
+@media (max-width: 360px) and (orientation: portrait) {
+    html[data-phone-device="true"] #menu .logo-row {
+        gap: clamp(2px, 1vw, 5px) !important;
+    }
+
+    html[data-phone-device="true"] #menu .block-letter {
+        width: min(84px, calc((100vw - 32px) / 4)) !important;
+        height: min(84px, calc((100vw - 32px) / 4)) !important;
+    }
+}
+
+@media (max-width: 600px) and (orientation: portrait) {
+    html[data-phone-device="true"] #menu .stat-pill {
+        gap: min(18px, calc(13px * var(--responsive-scale))) !important;
+        padding: min(18px, calc(12px * var(--responsive-scale))) min(28px, calc(23px * var(--responsive-scale))) !important;
+        font-size: min(1.8rem, calc(1.42rem * var(--responsive-scale))) !important;
+    }
+
+    html[data-phone-device="true"] #menu .stat-pill svg {
+        width: min(52px, calc(40px * var(--responsive-scale))) !important;
+        height: min(52px, calc(40px * var(--responsive-scale))) !important;
+    }
+
+    html[data-phone-device="true"] #menu .home-xp-rank,
+    html[data-phone-device="true"] #menu .home-xp-next,
+    html[data-phone-device="true"] #menu .home-xp-nums {
+        font-size: min(1.45rem, calc(1.1rem * var(--responsive-scale))) !important;
+    }
+
+    html[data-phone-device="true"] #menu .home-xp-track {
+        height: min(34px, calc(26px * var(--responsive-scale))) !important;
+    }
+
+    html[data-phone-device="true"] #countdown {
+        font-size: calc(clamp(135px, 32vw, 200px) * var(--responsive-scale)) !important;
+    }
+
+    html[data-phone-device="true"] #specialMessage {
+        font-size: calc(clamp(38px, 10vw, 58px) * var(--responsive-scale)) !important;
+    }
+}
+
+@media (max-width: 360px) and (max-height: 700px) and (orientation: portrait) {
+    html[data-phone-device="true"] #menu #playBtn {
+        height: min(96px, calc(86px * var(--responsive-scale))) !important;
+        min-height: min(96px, calc(86px * var(--responsive-scale))) !important;
+    }
+}

@@ -467,6 +467,10 @@ let cgSdkReady = false;
             const minScale = width < height && width < 768 ? 1 : 0.9;
             scale = Math.max(minScale, Math.min(1.12, width / baseWidth, height / baseHeight));
         }
+        if (width <= 600 && hasTouchInput) {
+            const phoneScaleLimit = width < 360 || height < 650 ? 1 : 1.32;
+            scale = Math.min(phoneScaleLimit, Math.max(1, scale) * 1.32);
+        }
         document.documentElement.style.setProperty("--responsive-scale", scale.toFixed(3));
         document.documentElement.dataset.deviceLayout = isMobileOrTablet ? "mobile-tablet" : "desktop";
         document.documentElement.dataset.phoneDevice = width <= 600 && (hasTouchInput || coarsePointer) ? "true" : "false";
@@ -480,6 +484,7 @@ let cgSdkReady = false;
     window.addEventListener("resize", applyResponsiveScale, { passive: true });
     window.addEventListener("orientationchange", applyResponsiveScale, { passive: true });
     const isDesktop = window.innerWidth >= 768 && !hasTouchInput;
+    const pcXPBonusBadgeLabel = isDesktop ? " | PC BONUS +25% XP" : "";
     function getTimerWrapperSize() {
         if (hasTouchInput && window.innerWidth <= 600 && window.innerWidth <= window.innerHeight) {
             return Math.max(165, Math.min(220, window.innerWidth * 0.44)) * getResponsiveScale();
@@ -1555,6 +1560,7 @@ KeyS: "S",
 KeyQ: "Q"
 };
 let baseButtonDuration = isDesktop ? 2150 : 1100;
+const SCORE_REWARD_MULTIPLIER = 1.35;
 const DESKTOP_GREEN_PROFILES = [
     { time: 0.420, points: 400 },
     { time: 0.450, points: 380 },
@@ -2316,7 +2322,7 @@ lastRunBaseEarnedXP = earnedXP;
 runXpBoostApplied = false;
 if (xpEarnedBadge) {
 const comboLabel = comboBonusPct > 0 ? " + " + comboBonusPct + "% COMBO" : "";
-xpEarnedBadge.textContent = "+" + fmtNum(earnedXP) + " XP" + comboLabel;
+xpEarnedBadge.textContent = "+" + fmtNum(earnedXP) + " XP" + pcXPBonusBadgeLabel + comboLabel;
 }
 const { currentTier: tierAfter, nextTier: nextAfter } = getCurrentAndNextTier(xpAfterRun);
 if (tierAfter.level > lastHappyTimeTier) {
@@ -3038,13 +3044,13 @@ game.appendChild(btn);
 activeButtons.push(btn);
 }
 function spawnStars(x, y, mode) {
-let count = isDesktop ? 8 : 4;
+let count = 8;
 let colors = ["#4ade80", "#bbf7d0", "#ffffff"];
 let isDiamond = false;
-if (mode === "gold") { count = isDesktop ? 14 : 8; colors = ["#fde047", "#f59e0b", "#ffffff"]; isDiamond = true; }
-else if (mode === "ice") { count = isDesktop ? 14 : 8; colors = ["#ffffff", "#bae6fd", "#38bdf8", "#0284c7"]; isDiamond = true; }
-else if (mode === "clock") { count = isDesktop ? 12 : 7; colors = ["#f5d0fe", "#c084fc", "#fde047"]; isDiamond = true; }
-else if (mode === "bomb") { count = isDesktop ? 16 : 10; colors = ["#ef4444", "#f97316", "#facc15", "#1e293b"]; }
+if (mode === "gold") { count = 14; colors = ["#fde047", "#f59e0b", "#ffffff"]; isDiamond = true; }
+else if (mode === "ice") { count = 14; colors = ["#ffffff", "#bae6fd", "#38bdf8", "#0284c7"]; isDiamond = true; }
+else if (mode === "clock") { count = 12; colors = ["#f5d0fe", "#c084fc", "#fde047"]; isDiamond = true; }
+else if (mode === "bomb") { count = 16; colors = ["#ef4444", "#f97316", "#facc15", "#1e293b"]; }
 const frag = document.createDocumentFragment();
 for (let i = 0; i < count; i++) {
 const spark = document.createElement("span");
@@ -3104,7 +3110,8 @@ const milestoneColor = comboCount >= 20 ? "#ffd84c" : "#7de8ff";
 window.timeTapFx.milestone(centerX, centerY, "COMBO x" + comboCount, milestoneColor, comboCount >= 20 ? 1.2 : 1);
 }
 const basePoints = 100 + comboCount * 20;
-const earnedPoints = isDesktop ? (Number(btn.dataset.points) || 400) : basePoints;
+const rawPoints = isDesktop ? (Number(btn.dataset.points) || 400) : basePoints;
+const earnedPoints = Math.round(rawPoints * SCORE_REWARD_MULTIPLIER);
 score += earnedPoints;
 if (window.ttProgressionEngine) {
 window.ttProgressionEngine.onGreenHit(score, comboCount);
@@ -3551,7 +3558,7 @@ window.ttCoreBridge = {
             localStorage.setItem("storedBonusXP", storedBonusXP);
             const after = calculateTotalXP();
             if (xpEarnedBadge) {
-                xpEarnedBadge.textContent = "+" + fmtNum(lastRunBaseEarnedXP + extraXP) + " XP (BOOSTED!)";
+                xpEarnedBadge.textContent = "+" + fmtNum(lastRunBaseEarnedXP + extraXP) + " XP (BOOSTED!)" + pcXPBonusBadgeLabel;
             }
             const { nextTier: nAfter } = getCurrentAndNextTier(after);
             if (goXpProgressText) {
