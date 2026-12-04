@@ -5402,3 +5402,104 @@ button {
         padding-bottom: 10px;
     }
 }
+
+@media (max-width: 600px) and (orientation: portrait) {
+    #menu {
+        min-height: 100dvh;
+        height: 100dvh;
+        justify-content: center;
+        align-items: center;
+        padding: clamp(18px, 3vh, 28px) 12px 18px;
+        gap: clamp(8px, 1.3vh, 12px);
+    }
+
+    #menu .logo-wrapper {
+        margin: 0 !important;
+    }
+
+    #menu .home-stats-centered,
+    #menu .home-xp-widget {
+        margin: 0 !important;
+    }
+
+    #menu .home-play-area {
+        width: min(100%, 360px);
+    }
+
+    #menu #playBtn {
+        box-sizing: border-box;
+        width: min(82vw, 300px);
+        min-width: 0;
+        max-width: 100%;
+        padding: 16px 32px;
+    }
+
+    #menu .top-left-cluster {
+        position: absolute;
+        top: 12px !important;
+        left: 12px !important;
+        right: auto;
+        width: min(120px, calc(100vw - 266px));
+        min-width: 0;
+    }
+
+    #menu .profile-corner-btn {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        padding: 5px 8px !important;
+    }
+
+    #menu .profile-text-group {
+        min-width: 0;
+    }
+
+    #menu .home-profile-name {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: clamp(10px, 3.2vw, 13px) !important;
+    }
+
+    #menu .right-top-stack {
+        position: fixed !important;
+        top: 12px !important;
+        right: 12px !important;
+        left: auto !important;
+        display: grid !important;
+        grid-template-columns: repeat(5, 42px) !important;
+        gap: 8px !important;
+        transform: none;
+    }
+
+    #menu .top-icon-btn {
+        box-sizing: border-box;
+        width: 42px !important;
+        height: 42px !important;
+        min-width: 42px;
+        min-height: 42px;
+        border-radius: 14px !important;
+    }
+}
+
+@media (max-width: 380px) and (orientation: portrait) {
+    #menu .top-left-cluster {
+        left: 50% !important;
+        width: auto;
+        max-width: calc(100vw - 24px);
+        transform: translateX(-50%);
+    }
+
+    #menu .profile-corner-btn {
+        width: auto;
+        max-width: 100%;
+    }
+
+    #menu .right-top-stack {
+        top: 68px !important;
+        right: auto !important;
+        left: 50% !important;
+        transform: translateX(-50%);
+    }
+}
