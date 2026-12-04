@@ -2,7 +2,304 @@ function initTimeTapGame() {
     const SUPABASE_URL ="https://jnhkktvtxbsfbrafsnig.supabase.co";
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpuaGtrdHZ0eGJzZmJyYWZzbmlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NTMzNjAsImV4cCI6MjExMTAyOTM2MH0.xRde38jj8K1cBpbXIIDyc14OMSsjRVUMkqTEvwDq2Tw";
 
-const onboardingScreen = document.getElementById("onboardingScreen");
+let cgSdkReady = false;
+    let cgGameplayActive = false;
+    let cgSdkGameplayActive = false;
+    let cgGamesPlayedCounter = 0;
+    let cgAudioMutedByAd = false;
+    let cgAudioMutedBySdk = false;
+    let cgAudioMutedByFocus = false;
+    let cgAudioPausedByGame = false;
+    let cgHappyTimePending = false;
+
+    function cgGetSdkGame() {
+        return window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game
+            ? window.CrazyGames.SDK.game
+            : null;
+    }
+    function cgSyncGameplayState() {
+        const sdkGame = cgGetSdkGame();
+        if (!cgSdkReady || !sdkGame || cgSdkGameplayActive === cgGameplayActive) return;
+        try {
+            if (cgGameplayActive) sdkGame.gameplayStart();
+            else sdkGame.gameplayStop();
+            cgSdkGameplayActive = cgGameplayActive;
+        } catch (e) {}
+    }
+
+    function cgApplyAudioPolicy() {
+        const shouldMute = cgAudioMutedByAd || cgAudioMutedBySdk || cgAudioMutedByFocus || cgAudioPausedByGame || document.hidden;
+        if (shouldMute) {
+            stopHomeSymphony();
+            if (audioCtx && audioCtx.state === "running") audioCtx.suspend().catch(() => {});
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+            return;
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+        if (musicEnabled && menu && menu.style.display !== "none") startHomeSymphony();
+    }
+
+    function cgApplySdkSettings(settings) {
+        if (!settings || typeof settings.muteAudio !== "boolean") return;
+        cgAudioMutedBySdk = settings.muteAudio;
+        cgApplyAudioPolicy();
+    }
+
+    async function initCrazyGamesSDK() {
+        try {
+            if (window.CrazyGames && window.CrazyGames.SDK) {
+                await window.CrazyGames.SDK.init();
+                cgSdkReady = true;
+                const sdkGame = cgGetSdkGame();
+                if (sdkGame) {
+                    cgApplySdkSettings(sdkGame.settings);
+                    if (typeof sdkGame.addSettingsChangeListener === "function") {
+                        sdkGame.addSettingsChangeListener(cgApplySdkSettings);
+                    }
+                }
+                cgSyncGameplayState();
+                if (cgHappyTimePending) {
+                    cgHappyTimePending = false;
+                    cgHappyTime();
+                }
+            }
+        } catch (e) {
+            cgSdkReady = false;
+        }
+    }
+    initCrazyGamesSDK();
+
+    // --- CANVAS SFONDO ARCADE ---
+    const bgCanvas = document.getElementById("bgCanvas");
+    if (bgCanvas) {
+        const ctx = bgCanvas.getContext("2d");
+        let canvasWidth = 0;
+        let canvasHeight = 0;
+        let lastFrameTime = 0;
+        let gridOffset = 0;
+        let particles = [];
+        const shockwaves = [];
+        let ambientX = window.innerWidth * 0.5;
+        let ambientY = window.innerHeight * 0.42;
+
+        function resizeArena() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            canvasWidth = window.innerWidth;
+            canvasHeight = window.innerHeight;
+            bgCanvas.width = Math.round(canvasWidth * dpr);
+            bgCanvas.height = Math.round(canvasHeight * dpr);
+            bgCanvas.style.width = canvasWidth + "px";
+            bgCanvas.style.height = canvasHeight + "px";
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const particleCount = Math.min(24, Math.max(12, Math.floor(canvasWidth * canvasHeight / 22000)));
+            while (particles.length < particleCount) particles.push({});
+            particles.length = particleCount;
+            particles.forEach(particle => {
+                particle.x = Math.random() * canvasWidth;
+                particle.y = Math.random() * canvasHeight;
+                particle.radius = 1 + Math.random() * 2.2;
+                particle.phase = Math.random() * Math.PI * 2;
+                particle.drift = 0.25 + Math.random() * 0.8;
+                particle.depth = 0.18 + Math.random() * 0.82;
+            });
+        }
+
+        let arenaFrame = 0;
+        function drawArena(timestamp) {
+            arenaFrame = 0;
+            if (document.hidden) return;
+            const frameScale = lastFrameTime ? Math.min(2, (timestamp - lastFrameTime) / 16.67) : 1;
+            lastFrameTime = timestamp;
+            const fever = overdriveRemainingMs > 0;
+            const comboEnergy = Math.min(1, comboCount / 80);
+            const hue = (202 + comboCount * 1.15 + (fever ? 34 + Math.sin(timestamp / 180) * 12 : 0)) % 360;
+            const speed = 0.25 + comboEnergy * 1.25 + (fever ? 1.6 : 0);
+            ctx.fillStyle = "#0b1120";
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+            ctx.fillStyle = "hsla(" + hue + ", 62%, 25%, " + (0.19 + comboEnergy * 0.12 + (fever ? 0.12 : 0)) + ")";
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+            ctx.save();
+            ctx.globalCompositeOperation = "screen";
+            ctx.translate(ambientX, ambientY);
+            ctx.rotate(Math.sin(timestamp / 5100) * 0.2 - 0.12);
+            const beamWidth = Math.max(canvasWidth, canvasHeight) * 1.8;
+            const beamAlpha = 0.025 + comboEnergy * 0.05 + (fever ? 0.075 : 0);
+            ctx.fillStyle = "hsla(" + hue + ", 100%, 82%, " + beamAlpha + ")";
+            ctx.fillRect(-beamWidth / 2, -canvasHeight * 0.035, beamWidth, canvasHeight * 0.07);
+            ctx.restore();
+
+            gridOffset = (gridOffset + speed * frameScale) % 72;
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = "hsla(" + hue + ", 90%, 75%, " + (0.09 + comboEnergy * 0.08 + (fever ? 0.08 : 0)) + ")";
+            ctx.beginPath();
+            for (let x = -72 + gridOffset; x < canvasWidth + 72; x += 72) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvasHeight);
+            }
+            for (let y = -72 + gridOffset; y < canvasHeight + 72; y += 72) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvasWidth, y);
+            }
+            ctx.stroke();
+
+            for (const particle of particles) {
+                particle.y -= speed * particle.drift * frameScale;
+                if (particle.y < -4) {
+                    particle.y = canvasHeight + 4;
+                    particle.x = Math.random() * canvasWidth;
+                }
+                const pulse = (0.34 + Math.sin(timestamp / 420 + particle.phase) * 0.3) * particle.depth;
+                ctx.beginPath();
+                ctx.fillStyle = "hsla(" + (hue + particle.phase * 9) + ", 100%, 88%, " + pulse + ")";
+                ctx.arc(particle.x, particle.y, particle.radius * particle.depth * (fever ? 1.25 : 1), 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const wave = shockwaves[i];
+                wave.radius += (wave.speed || 4 + speed * 1.2) * frameScale;
+                wave.alpha -= (wave.fade || 0.018) * frameScale;
+                if (wave.alpha <= 0) {
+                    shockwaves.splice(i, 1);
+                    continue;
+                }
+                ctx.beginPath();
+                ctx.strokeStyle = "hsla(" + wave.hue + ", 100%, 82%, " + wave.alpha + ")";
+                ctx.lineWidth = Math.max(1, (wave.width || 4) * wave.alpha);
+                ctx.arc(wave.x, wave.y, wave.radius, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            if (!document.hidden) arenaFrame = requestAnimationFrame(drawArena);
+        }
+
+        function startArenaLoop() {
+            if (!arenaFrame && !document.hidden) arenaFrame = requestAnimationFrame(drawArena);
+        }
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden && arenaFrame) {
+                cancelAnimationFrame(arenaFrame);
+                arenaFrame = 0;
+            } else {
+                startArenaLoop();
+            }
+        });
+        resizeArena();
+        window.addEventListener("resize", resizeArena);
+        window.addEventListener("pointermove", (event) => {
+            ambientX += (event.clientX - ambientX) * 0.12;
+            ambientY += (event.clientY - ambientY) * 0.12;
+        }, { passive: true });
+        window.addEventListener("pointerdown", (event) => {
+            window.timeTapShockwave(event.clientX, event.clientY, (202 + comboCount * 1.15 + (overdriveRemainingMs > 0 ? 34 : 0)) % 360, 1);
+        });
+        window.timeTapShockwave = (x, y, hue, strength) => {
+            const power = strength || 1;
+            [0, 1].forEach((index) => {
+                if (shockwaves.length >= 6) shockwaves.shift();
+                shockwaves.push({
+                    x: x,
+                    y: y,
+                    radius: index === 0 ? 8 : 16,
+                    alpha: index === 0 ? 0.82 : 0.48,
+                    hue: hue,
+                    speed: (index === 0 ? 6.4 : 4.7) * power,
+                    fade: index === 0 ? 0.021 : 0.015,
+                    width: index === 0 ? 5 : 2.5
+                });
+            });
+        };
+        startArenaLoop();
+    }
+
+    function cgGameplayStart() {
+        if (document.hidden || cgAudioMutedByFocus) return;
+        cgAudioPausedByGame = false;
+        cgApplyAudioPolicy();
+        if (cgGameplayActive) return;
+        cgGameplayActive = true;
+        cgSyncGameplayState();
+    }
+
+    function cgGameplayStop() {
+        if (!cgGameplayActive) return;
+        cgGameplayActive = false;
+        cgSyncGameplayState();
+    }
+
+    function cgHappyTime() {
+        if (!cgSdkReady) {
+            if (window.CrazyGames && window.CrazyGames.SDK) cgHappyTimePending = true;
+            return;
+        }
+        try {
+            const sdkGame = cgGetSdkGame();
+            if (sdkGame) sdkGame.happytime();
+        } catch (e) {}
+    }
+
+    function cgMuteForAd() {
+        cgAudioMutedByAd = true;
+        cgApplyAudioPolicy();
+    }
+
+    function cgUnmuteAfterAd() {
+        cgAudioMutedByAd = false;
+        cgApplyAudioPolicy();
+    }
+
+    function cgShowMidgameAd(onComplete) {
+        if (!cgSdkReady || !window.CrazyGames || !window.CrazyGames.SDK || !window.CrazyGames.SDK.ad) {
+            if (onComplete) onComplete();
+            return;
+        }
+        try {
+            window.CrazyGames.SDK.ad.requestAd("midgame", {
+                adStarted: () => {
+                    cgMuteForAd();
+                },
+                adFinished: () => {
+                    cgUnmuteAfterAd();
+                    if (onComplete) onComplete();
+                },
+                adError: () => {
+                    cgUnmuteAfterAd();
+                    if (onComplete) onComplete();
+                }
+            });
+        } catch (e) {
+            cgUnmuteAfterAd();
+            if (onComplete) onComplete();
+        }
+    }
+
+    function cgShowRewardedAd(onRewardGranted, onFailedOrSkipped) {
+        if (!cgSdkReady || !window.CrazyGames || !window.CrazyGames.SDK || !window.CrazyGames.SDK.ad) {
+            if (onRewardGranted) onRewardGranted();
+            return;
+        }
+        try {
+            window.CrazyGames.SDK.ad.requestAd("rewarded", {
+                adStarted: () => {
+                    cgMuteForAd();
+                },
+                adFinished: () => {
+                    cgUnmuteAfterAd();
+                    if (onRewardGranted) onRewardGranted();
+                },
+                adError: () => {
+                    cgUnmuteAfterAd();
+                    if (onFailedOrSkipped) onFailedOrSkipped();
+                }
+            });
+        } catch (e) {
+            cgUnmuteAfterAd();
+            if (onFailedOrSkipped) onFailedOrSkipped();
+        }
+    }
+
+    const onboardingScreen = document.getElementById("onboardingScreen");
     const usernameInput = document.getElementById("usernameInput");
     const onboardingErrorMsg = document.getElementById("onboardingErrorMsg");
     const saveProfileBtn = document.getElementById("saveProfileBtn");
@@ -46,6 +343,7 @@ const onboardingScreen = document.getElementById("onboardingScreen");
 
     const menu = document.getElementById("menu");
     const game = document.getElementById("game");
+    if (game) game.addEventListener("contextmenu", (event) => event.preventDefault());
     const timerCircle = document.getElementById("timerCircle");
     const timerRingProgress = document.getElementById("timerRingProgress");
     const countdown = document.getElementById("countdown");
@@ -58,6 +356,7 @@ const onboardingScreen = document.getElementById("onboardingScreen");
     const finalCombo = document.getElementById("finalCombo");
     const playAgainBtn = document.getElementById("playAgainBtn");
     const homeBtn = document.getElementById("homeBtn");
+    const postGameItemPromptModal = document.getElementById("postGameItemPromptModal");
     const newRecordMessage = document.getElementById("newRecordMessage");
     const xpEarnedBadge = document.getElementById("xpEarnedBadge");
     const goRankFrom = document.getElementById("goRankFrom");
@@ -103,10 +402,10 @@ const onboardingScreen = document.getElementById("onboardingScreen");
     const PAUSE_STATE_KEY = "timeTapSavedPausedState";
     const MAX_TIME = 8.0;
     const RING_CIRCUMFERENCE = 427.25;
-    const BTN_RING_CIRCUMFERENCE = 314;
     const MAX_LEVEL = 100;
     const MAX_XP = 250000000;
     const PAUSE_COOLDOWN_MS = 5000;
+    const GAMEPLAY_SAFE_TOP = 96;
 
     const isDesktop = window.innerWidth >= 768;
     const baseTime = isDesktop ? 3.0 : 2.5;
@@ -116,115 +415,331 @@ const onboardingScreen = document.getElementById("onboardingScreen");
     }
 
     let score = 0;
-    let comboCount = 0;
-    let maxComboRun = 0;
-    let running = false;
-    let isPaused = false;
-    let isResumingCountdown = false;
-    let doubleBonus = false;
-    let isFrozen = false;
-    let isSlowMo = false;
-    let isAnimatingRecord = false;
-    let secondChanceUsed = false;
-    let normalSpawnsSinceLastSpecial = 8;
-    let lastRunBaseEarnedXP = 0;
-    let runXpBoostApplied = false;
+let comboCount = 0;
+let maxComboRun = 0;
+let running = false;
+let isPaused = false;
+let isResumingCountdown = false;
+let doubleBonus = false;
+let isFrozen = false;
+let isSlowMo = false;
+let isAnimatingRecord = false;
+let secondChanceUsed = false;
+let normalSpawnsSinceLastSpecial = 8;
+let lastRunBaseEarnedXP = 0;
+let runXpBoostApplied = false;
+let freezeRemainingMs = 0;
+let slowMoRemainingMs = 0;
+let doubleBonusRemainingMs = 0;
+let overdriveRemainingMs = 0;
+let feverMusicTimer = 0;
+let feverNoteStep = 0;
+let pauseCooldownRemainingMs = 0;
+let gameLoopInterval = null;
+const countdownTimeouts = [];
+let messageTimeout = null;
+let panicTickCounter = 0;
+let lastKnownXP = 0;
+let lastDisplayedTimeStr = "";
+let lastTimerVisualState = "";
+const fxCanvas = document.getElementById("fxCanvas");
+const fxContext = fxCanvas ? fxCanvas.getContext("2d", { alpha: true }) : null;
+const fxParticles = [];
+const fxShockwaves = [];
+const fxRays = [];
+const fxTexts = [];
+const fxParticlePool = [];
+const MAX_FX_PARTICLES = 16;
+let fxWidth = 0;
+let fxHeight = 0;
+let fxPixelRatio = 1;
+let fxLastFrame = 0;
+let fxCanvasHasContent = false;
+let fxFrameId = 0;
+let screenShakeFrame = 0;
+let screenShakeCleanup = null;
 
-    let freezeRemainingMs = 0;
-    let slowMoRemainingMs = 0;
-    let doubleBonusRemainingMs = 0;
-    let overdriveRemainingMs = 0;
-    let feverMusicTimer = 0;
-    let feverNoteStep = 0;
-    let pauseCooldownRemainingMs = 0;
-    let gameLoopInterval = null;
-    let messageTimeout = null;
-    let panicTickCounter = 0;
-    let lastKnownXP = 0;
-    let lastDisplayedTimeStr = "";
-    let lastTimerVisualState = "";
+function requestFxFrame() {
+    if (fxContext && !fxFrameId && !document.hidden) {
+        fxFrameId = requestAnimationFrame(drawFxFrame);
+    }
+}
 
-    let playerUsername = localStorage.getItem("timeTapUsername") || "";
-    let record = Number(localStorage.getItem("record")) || 0;
-    let bestCombo = Number(localStorage.getItem("bestCombo")) || 0;
-    let gamesPlayed = Number(localStorage.getItem("gamesPlayed")) || 0;
-    let totalScoreAccumulated = Number(localStorage.getItem("totalScoreAccumulated")) || 0;
-    let storedBonusXP = Number(localStorage.getItem("storedBonusXP")) || 0;
-    let highestCelebratedLevel = Number(localStorage.getItem("highestCelebratedLevel")) || 1;
+function resizeFxCanvas() {
+    if (!fxCanvas || !fxContext) return;
+    fxPixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    fxWidth = window.innerWidth;
+    fxHeight = window.innerHeight;
+    fxCanvas.width = Math.round(fxWidth * fxPixelRatio);
+    fxCanvas.height = Math.round(fxHeight * fxPixelRatio);
+    fxContext.setTransform(fxPixelRatio, 0, 0, fxPixelRatio, 0, 0);
+    fxCanvasHasContent = false;
+    requestFxFrame();
+}
 
-    const LEVELS_CONFIG = [];
-    const EXPONENT = 3.2;
-    for (let lv = 1; lv <= MAX_LEVEL; lv++) {
-        let xpReq = 0;
-        if (lv === 1) {
-            xpReq = 0;
-        } else if (lv === MAX_LEVEL) {
-            xpReq = MAX_XP;
-        } else {
-            const ratio = (lv - 1) / (MAX_LEVEL - 1);
-            xpReq = Math.round(MAX_XP * Math.pow(ratio, EXPONENT));
+function addFxShockwave(x, y, color, delay = 0, width = 3) {
+    fxShockwaves.push({ x, y, color, delay, age: 0, radius: 5, width, maxAge: 0.58 });
+    if (fxShockwaves.length > 8) fxShockwaves.shift();
+    requestFxFrame();
+}
+
+function emitFxBurst(x, y, color, count = 14, power = 1) {
+    if (!fxContext || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const available = Math.max(0, MAX_FX_PARTICLES - fxParticles.length);
+    const particleCount = Math.min(available, Math.max(0, count));
+    for (let i = 0; i < particleCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (90 + Math.random() * 300) * power;
+        const particle = fxParticlePool.pop() || {};
+        particle.x = x;
+        particle.y = y;
+        particle.vx = Math.cos(angle) * speed;
+        particle.vy = Math.sin(angle) * speed - 70 * power;
+        particle.gravity = 420 + Math.random() * 260;
+        particle.size = 2 + Math.random() * 5;
+        particle.rotation = Math.random() * Math.PI * 2;
+        particle.spin = (Math.random() - 0.5) * 12;
+        particle.life = 0.38 + Math.random() * 0.42;
+        particle.maxLife = 0.8;
+        particle.color = color;
+        particle.shard = Math.random() > 0.35;
+        fxParticles.push(particle);
+    }
+    addFxShockwave(x, y, color, 0, 3 + power * 2);
+    requestFxFrame();
+    return true;
+}
+
+function emitFxText(x, y, text, color, size = 27) {
+    if (!fxContext) return false;
+    fxTexts.push({ x, y, text: String(text), color, size, age: 0, maxAge: 0.62, vy: -42 });
+    if (fxTexts.length > 12) fxTexts.shift();
+    requestFxFrame();
+    return true;
+}
+
+function emitFxMilestone(x, y, text, color, strength = 1) {
+    emitFxBurst(x, y, color, 34, strength);
+    addFxShockwave(x, y, color, 0.04, 5);
+    addFxShockwave(x, y, "#ffffff", 0.11, 2);
+    fxRays.push({ x, y, color, age: 0, maxAge: 0.42, count: 14 });
+    if (fxRays.length > 4) fxRays.shift();
+    emitFxText(x, y - 24, text, color, 34);
+    triggerScreenShake(strength >= 1.25 ? 4 : 2.5);
+}
+
+function drawFxFrame(timestamp) {
+    fxFrameId = 0;
+    if (!fxContext || document.hidden) return;
+    if (timestamp - fxLastFrame < 16.6) {
+        requestFxFrame();
+        return;
+    }
+    const delta = fxLastFrame ? Math.min(0.04, (timestamp - fxLastFrame) / 1000) : 1 / 60;
+    fxLastFrame = timestamp;
+
+    if (!fxParticles.length && !fxShockwaves.length && !fxRays.length && !fxTexts.length) {
+        if (fxCanvasHasContent) {
+            fxContext.clearRect(0, 0, fxWidth, fxHeight);
+            fxCanvasHasContent = false;
         }
-        LEVELS_CONFIG.push({
-            level: lv,
-            name: "LEVEL " + lv,
-            xpRequired: xpReq
-        });
+        return;
     }
 
-    const LB_STYLE_MAP = {
-        col_gold: "name-style-gold",
-        col_emerald: "name-style-emerald",
-        col_cyan: "name-style-cyan",
-        col_amethyst: "name-style-amethyst",
-        col_inferno: "name-style-inferno",
-        col_diamond: "name-style-diamond",
-        col_rainbow: "rainbow-master-text",
-        font_arcade: "name-font-arcade",
-        font_chubby: "name-font-chubby",
-        font_bubble: "name-font-bubble",
-        font_wide: "name-font-wide",
-        font_pixel: "name-font-pixel",
-        font_mono: "name-font-mono",
-        font_italic: "name-font-italic-script",
-        font_serif: "name-font-serif",
-        font_gothic: "name-font-gothic"
-    };
-
-    const LB_SYMBOL_MAP = {
-        sym_star: "★ ",
-        sym_bolt: "⚡ ",
-        sym_fire: "🔥 ",
-        sym_cool: "😎 ",
-        sym_devil: "😈 ",
-        sym_alien: "👾 ",
-        sym_skull: "💀 ",
-        sym_crown: "👑 "
-    };
-
-    function fmtNum(n) {
-        return Number(n || 0).toLocaleString(LOCALE);
+    fxContext.clearRect(0, 0, fxWidth, fxHeight);
+    fxCanvasHasContent = true;
+    for (let i = 0; i < fxParticles.length;) {
+        const particle = fxParticles[i];
+        particle.life -= delta;
+        if (particle.life <= 0) {
+            fxParticlePool.push(particle);
+            fxParticles[i] = fxParticles[fxParticles.length - 1];
+            fxParticles.pop();
+            continue;
+        }
+        particle.vy += particle.gravity * delta;
+        particle.x += particle.vx * delta;
+        particle.y += particle.vy * delta;
+        particle.rotation += particle.spin * delta;
+        fxContext.save();
+        fxContext.globalAlpha = Math.min(1, particle.life / particle.maxLife);
+        fxContext.fillStyle = particle.color;
+        fxContext.translate(particle.x, particle.y);
+        fxContext.rotate(particle.rotation);
+        if (particle.shard) {
+            fxContext.fillRect(-particle.size / 2, -particle.size * 1.25, particle.size, particle.size * 2.5);
+        } else {
+            fxContext.beginPath();
+            fxContext.arc(0, 0, particle.size / 2, 0, Math.PI * 2);
+            fxContext.fill();
+        }
+        fxContext.restore();
+        i++;
     }
 
-    function sbHeaders(extra = {}) {
-        return Object.assign({
-            "apikey": SUPABASE_KEY,
-            "Authorization": "Bearer " + SUPABASE_KEY,
-            "Content-Type": "application/json"
-        }, extra);
+    for (let i = fxShockwaves.length - 1; i >= 0; i--) {
+        const wave = fxShockwaves[i];
+        wave.delay -= delta;
+        if (wave.delay > 0) continue;
+        wave.age += delta;
+        if (wave.age >= wave.maxAge) {
+            fxShockwaves.splice(i, 1);
+            continue;
+        }
+        const progress = wave.age / wave.maxAge;
+        fxContext.save();
+        fxContext.globalAlpha = 1 - progress;
+        fxContext.strokeStyle = wave.color;
+        fxContext.lineWidth = wave.width * (1 - progress * 0.65);
+        fxContext.beginPath();
+        fxContext.arc(wave.x, wave.y, 8 + progress * 105, 0, Math.PI * 2);
+        fxContext.stroke();
+        fxContext.restore();
     }
 
-    function sanitizeUsernameKey(name) {
-        return name.trim().replace(/\s+/g, " ").slice(0, 24);
+    for (let i = fxRays.length - 1; i >= 0; i--) {
+        const rays = fxRays[i];
+        rays.age += delta;
+        if (rays.age >= rays.maxAge) {
+            fxRays.splice(i, 1);
+            continue;
+        }
+        const progress = rays.age / rays.maxAge;
+        fxContext.save();
+        fxContext.globalAlpha = Math.sin(progress * Math.PI) * 0.65;
+        fxContext.strokeStyle = rays.color;
+        fxContext.lineWidth = 2;
+        for (let j = 0; j < rays.count; j++) {
+            const angle = (Math.PI * 2 * j) / rays.count;
+            const inner = 28 + progress * 24;
+            const outer = 105 + progress * 70;
+            fxContext.beginPath();
+            fxContext.moveTo(rays.x + Math.cos(angle) * inner, rays.y + Math.sin(angle) * inner);
+            fxContext.lineTo(rays.x + Math.cos(angle) * outer, rays.y + Math.sin(angle) * outer);
+            fxContext.stroke();
+        }
+        fxContext.restore();
     }
 
-    function generateProBaseUsername() {
-        const prefixes = [
-            "APEX", "NOVA", "SHADOW", "TITAN", "CYBER", "VORTEX", "HYPER", "STORM",
-            "ALPHA", "OMEGA", "FROST", "BLAZE", "CHRONO", "ZENITH", "PHANTOM", "ECLIPSE",
-            "SONIC", "COBALT", "KRYPTON", "NEXUS", "ONYX", "SOLAR", "VECTOR", "AERO"
-        ];
-        const suffixes = [
-            "VIPER", "STRIKER", "HUNTER", "BLADE", "FALCON", "WOLF", "KNIGHT", "PULSE",
+    for (let i = fxTexts.length - 1; i >= 0; i--) {
+        const text = fxTexts[i];
+        text.age += delta;
+        if (text.age >= text.maxAge) {
+            fxTexts.splice(i, 1);
+            continue;
+        }
+        const progress = text.age / text.maxAge;
+        const pop = progress < 0.2 ? 0.2 - progress : 0;
+        fxContext.save();
+        fxContext.globalAlpha = Math.min(1, (1 - progress) * 1.7);
+        fxContext.font = text.size + "px 'Lilita One', 'Fredoka', sans-serif";
+        fxContext.textAlign = "center";
+        fxContext.textBaseline = "middle";
+        fxContext.lineJoin = "round";
+        fxContext.lineWidth = 5;
+        fxContext.strokeStyle = "#10182b";
+        fxContext.fillStyle = text.color;
+        fxContext.translate(text.x, text.y + text.vy * text.age);
+        fxContext.scale(1 + pop, 1 + pop);
+        fxContext.strokeText(text.text, 0, 0);
+        fxContext.fillText(text.text, 0, 0);
+        fxContext.restore();
+    }
+    requestFxFrame();
+}
+
+window.timeTapFx = {
+    burst: emitFxBurst,
+    text: emitFxText,
+    milestone: emitFxMilestone
+};
+
+resizeFxCanvas();
+window.addEventListener("resize", resizeFxCanvas);
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden && fxFrameId) {
+        cancelAnimationFrame(fxFrameId);
+        fxFrameId = 0;
+    } else if (fxParticles.length || fxShockwaves.length || fxRays.length || fxTexts.length) {
+        requestFxFrame();
+    }
+});
+
+let playerUsername = localStorage.getItem("timeTapUsername") || "";
+let record = Number(localStorage.getItem("record")) || 0;
+let bestCombo = Number(localStorage.getItem("bestCombo")) || 0;
+let gamesPlayed = Number(localStorage.getItem("gamesPlayed")) || 0;
+let totalScoreAccumulated = Number(localStorage.getItem("totalScoreAccumulated")) || 0;
+let storedBonusXP = Number(localStorage.getItem("storedBonusXP")) || 0;
+let highestCelebratedLevel = Number(localStorage.getItem("highestCelebratedLevel")) || 1;
+let lastHappyTimeTier = highestCelebratedLevel;
+const LEVELS_CONFIG = [];
+const EXPONENT = 3.2;
+for (let lv = 1; lv <= MAX_LEVEL; lv++) {
+let xpReq = 0;
+if (lv === 1) {
+xpReq = 0;
+} else if (lv === MAX_LEVEL) {
+xpReq = MAX_XP;
+} else {
+const ratio = (lv - 1) / (MAX_LEVEL - 1);
+xpReq = Math.round(MAX_XP * Math.pow(ratio, EXPONENT));
+}
+LEVELS_CONFIG.push({
+level: lv,
+name: "LEVEL " + lv,
+xpRequired: xpReq
+});
+}
+const LB_STYLE_MAP = {
+col_gold: "name-style-gold",
+col_emerald: "name-style-emerald",
+col_cyan: "name-style-cyan",
+col_amethyst: "name-style-amethyst",
+col_inferno: "name-style-inferno",
+col_diamond: "name-style-diamond",
+col_rainbow: "rainbow-master-text",
+font_arcade: "name-font-arcade",
+font_chubby: "name-font-chubby",
+font_bubble: "name-font-bubble",
+font_wide: "name-font-wide",
+font_pixel: "name-font-pixel",
+font_mono: "name-font-mono",
+font_italic: "name-font-italic-script",
+font_serif: "name-font-serif",
+font_gothic: "name-font-gothic"
+};
+const LB_SYMBOL_MAP = {
+sym_star: "★ ",
+sym_bolt: "⚡ ",
+sym_fire: "🔥 ",
+sym_cool: "😎 ",
+sym_devil: "😈 ",
+sym_alien: "👾 ",
+sym_skull: "💀 ",
+sym_crown: "👑 "
+};
+function fmtNum(n) {
+return Number(n || 0).toLocaleString(LOCALE);
+}
+function sbHeaders(extra = {}) {
+return Object.assign({
+"apikey": SUPABASE_KEY,
+"Authorization": "Bearer " + SUPABASE_KEY,
+"Content-Type": "application/json"
+}, extra);
+}
+function sanitizeUsernameKey(name) {
+return name.trim().replace(/\s+/g, " ").slice(0, 24);
+}
+function generateProBaseUsername() {
+const prefixes = [
+"APEX", "NOVA", "SHADOW", "TITAN", "CYBER", "VORTEX", "HYPER", "STORM",
+"ALPHA", "OMEGA", "FROST", "BLAZE", "CHRONO", "ZENITH", "PHANTOM", "ECLIPSE",
+"SONIC", "COBALT", "KRYPTON", "NEXUS", "ONYX", "SOLAR", "VECTOR", "AERO"
+];
+const suffixes = [
+"VIPER", "STRIKER", "HUNTER", "BLADE", "FALCON", "WOLF", "KNIGHT", "PULSE",
 "GHOST", "HAWK", "RANGER", "SPARK", "DRIFT", "CORE", "REAPER", "RAVEN",
 "SPECTRE", "SHIELD", "LANCE", "SURGE", "SNIPER", "PILOT", "SHARD", "BOLT"
 ];
@@ -366,6 +881,7 @@ switchDeviceBtn.type = "button";
 switchDeviceBtn.className = "lb-device-switch-btn";
 switchDeviceBtn.addEventListener("click", () => {
 playSynthEffect("click");
+playSynthEffect("leaderboard");
 const nextPlat = currentLeaderboardPlatform === "pc" ? "mobile" : "pc";
 updateLeaderboardChoiceModalPlatform(nextPlat);
 });
@@ -484,6 +1000,8 @@ async function openLeaderboardByMode(mode, platform = currentLeaderboardPlatform
 currentLeaderboardMode = mode;
 currentLeaderboardPlatform = platform;
 if (!leaderboardModal) return;
+playSynthEffect("leaderboard");
+playSynthEffect("whoosh");
 ensureLeaderboardBackButton();
 const platLabel = platform === "pc" ? "PC" : "MOBILE";
 const headerTitle = leaderboardModal.querySelector(".fullscreen-header h2");
@@ -556,6 +1074,7 @@ leaderboardListContainer.appendChild(errEl);
 if (leaderboardBtn && chooseLeaderboardModal) {
 leaderboardBtn.addEventListener("click", () => {
 playSynthEffect("click");
+playSynthEffect("whoosh");
 updateLeaderboardChoiceModalPlatform(isDesktop ? "pc" : "mobile");
 chooseLeaderboardModal.style.display = "flex";
 });
@@ -788,6 +1307,13 @@ const { currentTier } = getCurrentAndNextTier(currentXP);
 if (currentTier.level > highestCelebratedLevel) {
 highestCelebratedLevel = currentTier.level;
 localStorage.setItem("highestCelebratedLevel", highestCelebratedLevel);
+if (currentTier.level > lastHappyTimeTier) {
+cgHappyTime();
+lastHappyTimeTier = currentTier.level;
+}
+if (window.timeTapFx) {
+window.timeTapFx.milestone(window.innerWidth / 2, window.innerHeight * 0.38, "LEVEL UP!", "#a8f4ff", 1.15);
+}
 refreshAllProfileAndRankUI();
 syncPlayerToCloud(playerUsername);
 if (rankUpCelebration) {
@@ -808,7 +1334,42 @@ playSynthEffect("click");
 rankUpCelebration.style.display = "none";
 });
 }
-const SPECIAL_SVGS = { bomb: "", ice: "", clock: "", gold: "" };
+const SPECIAL_SVGS = {
+bomb: `<svg class="special-svg-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68" aria-hidden="true">
+<defs><radialGradient id="bomb-metal" cx=".28" cy=".2" r=".82"><stop stop-color="#fff3d4"/><stop offset=".14" stop-color="#f8a46f"/><stop offset=".42" stop-color="#b93d38"/><stop offset=".76" stop-color="#4c2639"/><stop offset="1" stop-color="#171c34"/></radialGradient><linearGradient id="bomb-rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".36" stop-color="#b6d2e8"/><stop offset=".72" stop-color="#526d8b"/><stop offset="1" stop-color="#e4f5ff"/></linearGradient><radialGradient id="bomb-fire" cx=".5" cy=".5"><stop stop-color="#fff9b2"/><stop offset=".35" stop-color="#ffcf4f"/><stop offset="1" stop-color="#ff4d31" stop-opacity="0"/></radialGradient><filter id="bomb-glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<path d="M38 17c3-8 10-10 17-8l-4 12" fill="none" stroke="url(#bomb-rim)" stroke-width="6" stroke-linecap="round"/><path d="M46 11q5-7 11-2m-5 1 4-5" fill="none" stroke="#f6b55b" stroke-width="2.4" stroke-linecap="round"/>
+<circle class="fuse-spark" cx="57" cy="7" r="8" fill="url(#bomb-fire)" filter="url(#bomb-glow)"/><path d="m57 2 1.8 4 4.2 1-3.5 2.5 1 4.2-3.5-2.5-3.5 2.5 1-4.2L51 7l4.2-1z" fill="#fff5a2" filter="url(#bomb-glow)"/>
+<circle cx="32" cy="40" r="24" fill="#182238" opacity=".5"/><circle cx="31" cy="38" r="23" fill="url(#bomb-metal)" stroke="url(#bomb-rim)" stroke-width="3"/>
+<path d="M17 31c2-8 9-13 17-13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".72"/><path d="M15 43q3 12 14 15" fill="none" stroke="#ffb38b" stroke-width="3" stroke-linecap="round" opacity=".48"/>
+<path d="M13 30a23 23 0 0 1 35-9" fill="none" stroke="#fff" stroke-width="1.7" opacity=".6"/><path d="m31 24 2-4 2 4 4 2-4 2-2 4-2-4-4-2z" fill="#fff0b0"/>
+</svg>`,
+ice: `<svg class="special-svg-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68" aria-hidden="true">
+<defs><linearGradient id="ice-crystal" x1=".15" y1=".08" x2=".82" y2=".95"><stop stop-color="#fff"/><stop offset=".25" stop-color="#c5f9ff"/><stop offset=".6" stop-color="#58d5f3"/><stop offset="1" stop-color="#2089cb"/></linearGradient><linearGradient id="ice-facet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#8cecff" stop-opacity=".12"/></linearGradient><filter id="ice-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<path d="m34 4 8 16 18 11-13 9-8 23-8-15-16 5 4-18L5 27l20-8z" fill="#36bce5" opacity=".34" filter="url(#ice-glow)"/>
+<path d="m34 4 8 18 18 9-14 11-8 23-8-16-16 5 4-18L5 27l20-7z" fill="url(#ice-crystal)" stroke="#effdff" stroke-width="2.7" stroke-linejoin="round"/>
+<path d="m34 4 1 24 11 14-14-2-17 8 4-18L5 27l20-7z" fill="url(#ice-facet)" stroke="#fff" stroke-width="1.5" stroke-linejoin="round" opacity=".9"/>
+<path d="m34 4 1 24 25 3-14 11m-11-14-8 26m8-26-13-8" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="m14 18 3-5m34 8 5-4M13 51l-4 4" stroke="#fff" stroke-width="3" stroke-linecap="round" filter="url(#ice-glow)"/><circle cx="21" cy="14" r="2" fill="#fff"/><circle cx="53" cy="18" r="1.8" fill="#fff"/>
+</svg>`,
+clock: `<svg class="special-svg-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68" aria-hidden="true">
+<defs><linearGradient id="clock-case" x1=".1" y1="0" x2=".85" y2="1"><stop stop-color="#fff6ba"/><stop offset=".25" stop-color="#efba50"/><stop offset=".58" stop-color="#9d622b"/><stop offset="1" stop-color="#54345e"/></linearGradient><radialGradient id="clock-glass" cx=".3" cy=".18" r=".88"><stop stop-color="#fff"/><stop offset=".16" stop-color="#f1dbff"/><stop offset=".58" stop-color="#b79bfa"/><stop offset="1" stop-color="#4c49a0"/></radialGradient><filter id="clock-glow" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<path d="M25 7h18v9H25z" fill="url(#clock-case)" stroke="#fff4b5" stroke-width="2.5"/><path d="M27 5h14m-12-3h10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="34" cy="38" r="26" fill="#403570" opacity=".5"/><circle cx="33" cy="36" r="25" fill="url(#clock-case)" stroke="#fff1b1" stroke-width="3" filter="url(#clock-glow)"/>
+<circle cx="33" cy="36" r="19" fill="url(#clock-glass)" stroke="#fff" stroke-width="1.7"/><circle cx="33" cy="36" r="15.5" fill="none" stroke="#fff5c8" stroke-width="1" opacity=".78"/>
+<path d="M33 21v3m0 24v3M18 36h3m24 0h3m-25-10 2 2m17 17 2 2m0-21-2 2M23 45l-2 2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M33 25v12l10 7" fill="none" stroke="#fff" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33" cy="36" r="3" fill="#ffe89a" stroke="#fff" stroke-width="1.4"/>
+<path d="M20 21q7-8 15-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".72"/>
+</svg>`,
+gold: `<svg class="special-svg-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68" aria-hidden="true">
+<defs><linearGradient id="gold-coin" x1=".12" y1=".05" x2=".9" y2=".95"><stop stop-color="#fffbd0"/><stop offset=".2" stop-color="#ffe773"/><stop offset=".48" stop-color="#f9b919"/><stop offset=".73" stop-color="#cf7b16"/><stop offset="1" stop-color="#fff1a1"/></linearGradient><linearGradient id="gold-face" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4a8"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#e28c0e"/></linearGradient><filter id="gold-glow" x="-55%" y="-55%" width="210%" height="210%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<circle cx="34" cy="36" r="27" fill="#92520f" opacity=".56" transform="translate(1 2)"/><circle cx="33" cy="34" r="27" fill="url(#gold-coin)" stroke="#fff7bd" stroke-width="3" filter="url(#gold-glow)"/>
+<circle cx="33" cy="34" r="21.5" fill="url(#gold-face)" stroke="#b8741b" stroke-width="2.5"/><circle cx="33" cy="34" r="18.2" fill="none" stroke="#fff3aa" stroke-width="1.5" stroke-dasharray="2 2"/>
+<path d="m33 17 5.2 10.6 11.7 1.7-8.5 8.3 2 11.6-10.4-5.5-10.4 5.5 2-11.6-8.5-8.3 11.7-1.7z" fill="#fff2a1" stroke="#d38917" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="m33 21 3.8 8 8.8 1.2-6.3 6.2 1.5 8.7-7.8-4.1-7.8 4.1 1.5-8.7-6.3-6.2 8.8-1.2z" fill="#ffe46b"/>
+<path d="M18 22q6-8 14-8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" opacity=".88"/>
+<path class="star-glint" d="m11 12 2.2 5.1 5.2 1.9-5.2 1.8-2.2 5.2-1.8-5.2L5 19l5.2-1.9zM55 46l1.5 3.6 3.5 1.4-3.5 1.3-1.5 3.6-1.3-3.6-3.6-1.3 3.6-1.4z" fill="#fff" filter="url(#gold-glow)"/>
+</svg>`
+};
 let soundEnabled = localStorage.getItem("soundEnabled") !== "false";
 function updateAudioButton() {
 if (!audioToggleBtn) return;
@@ -872,10 +1433,23 @@ playSynthEffect("click");
 settingsModal.style.display = "none";
 });
 }
-// --- GESTIONE PULSANTI VERDI E ROSSI (5 TOTALI: 3 VERDI, 2 ROSSI, STESSA DIMENSIONE, ZERO SOVRAPPOSIZIONI E SCAMBIO POSIZIONE) ---
+// --- GESTIONE PULSANTI VERDI E ROSSI + TASTI PC UNICI (1, 0, J, S, Q) + PAUSA (D) ---
 const activeButtons = [];
-const arrows = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
-let baseButtonDuration = isDesktop ? 1650 : 750;
+const pcKeys = ["Digit1", "Digit0", "KeyJ", "KeyS", "KeyQ"];
+const KEY_LABELS = {
+Digit1: "1",
+Digit0: "0",
+KeyJ: "J",
+KeyS: "S",
+KeyQ: "Q"
+};
+let baseButtonDuration = isDesktop ? 2150 : 750;
+const DESKTOP_GREEN_PROFILES = [
+    { time: 0.420, points: 400 },
+    { time: 0.450, points: 380 },
+    { time: 0.500, points: 350 },
+    { time: 0.550, points: 325 }
+];
 const MAX_TOTAL_BUTTONS = 5;
 const TARGET_GREEN_COUNT = 3;
 const TARGET_RED_COUNT = 2;
@@ -885,231 +1459,412 @@ const vacatedSpotsByColor = { green: [], red: [] };
 const SPAWN_PATTERN = new Array("green", "red", "green", "red", "green");
 let spawnPatternIndex = 0;
 let pendingSpawnTimers = [];
-function clearPendingSpawns() {
-while (pendingSpawnTimers.length > 0) {
-clearTimeout(pendingSpawnTimers.pop());
-}
-}
-function scheduleCalmSpawn(delayMs = RESPAWN_CALM_DELAY_MS) {
-if (!running || isPaused) return;
-if (activeButtons.length + pendingSpawnTimers.length >= MAX_TOTAL_BUTTONS) return;
-const tid = setTimeout(() => {
-const idx = pendingSpawnTimers.indexOf(tid);
-if (idx > -1) pendingSpawnTimers.splice(idx, 1);
-if (!running || isPaused) return;
-if (activeButtons.length < MAX_TOTAL_BUTTONS) {
-createButton(getNextBalancedCategory());
-}
-}, delayMs);
-pendingSpawnTimers.push(tid);
-}
-function getNextBalancedCategory() {
-let greenSlots = 0;
-let redSlots = 0;
-for (let i = 0; i < activeButtons.length; i++) {
-const act = activeButtons[i].dataset.action;
-if (act === "green" || act === "gold" || act === "ice" || act === "clock") {
-greenSlots++;
-} else {
-redSlots++;
-}
-}
-if (greenSlots >= TARGET_GREEN_COUNT) return "red";
-if (redSlots >= TARGET_RED_COUNT) return "green";
-const nextCat = SPAWN_PATTERN[spawnPatternIndex % SPAWN_PATTERN.length];
-spawnPatternIndex++;
-return nextCat;
-}
-let audioCtx = null;
-function ensureAudioContext() {
-try {
-const AudioCtx = window.AudioContext || window.webkitAudioContext;
-if (!AudioCtx) return null;
-if (!audioCtx) audioCtx = new AudioCtx();
-if (audioCtx.state === "suspended") audioCtx.resume();
-return audioCtx;
-} catch (e) {
-return null;
-}
-}
-function initAudio() {
-const ctx = ensureAudioContext();
-if (!ctx) return;
-try {
-const buffer = ctx.createBuffer(1, 1, 22050);
-const source = ctx.createBufferSource();
-source.buffer = buffer;
-source.connect(ctx.destination);
-source.start(0);
-} catch (e) {}
-}
-let symphonyInterval = null;
-let symphonyStep = 0;
-function playSymphonyNote(freq, duration, startTime, vol, waveType = "triangle") {
-if (!audioCtx || !musicEnabled || !freq) return;
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = waveType;
-osc.frequency.setValueAtTime(freq, startTime);
-gain.gain.setValueAtTime(0.001, startTime);
-gain.gain.linearRampToValueAtTime(vol, startTime + 0.025);
-gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-osc.start(startTime);
-osc.stop(startTime + duration + 0.02);
-}
-function startHomeSymphony() {
-if (!musicEnabled || symphonyInterval) return;
-if (document.hidden) return;
-if (menu && menu.style.display === "none") return;
-const ctx = ensureAudioContext();
-if (!ctx) return;
-const melody = [
-523.25, 659.25, 783.99, 1046.50, 987.77, 783.99, 659.25, 0,
-587.33, 698.46, 880.00, 987.77, 783.99, 0, 659.25, 0,
-523.25, 659.25, 783.99, 1046.50, 1174.66, 1046.50, 880.00, 698.46,
-783.99, 659.25, 587.33, 493.88, 523.25, 0, 523.25, 0
-];
-const harmony = [
-261.63, 329.63, 392.00, 329.63, 293.66, 392.00, 493.88, 392.00,
-349.23, 440.00, 523.25, 440.00, 392.00, 493.88, 587.33, 493.88,
-261.63, 329.63, 392.00, 329.63, 349.23, 440.00, 523.25, 440.00,
-392.00, 329.63, 293.66, 246.94, 261.63, 196.00, 261.63, 0
-];
-const bass = [
-130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0,
-174.61, 0, 130.81, 0, 196.00, 0, 146.83, 0,
-130.81, 0, 196.00, 0, 174.61, 0, 220.00, 0,
-196.00, 0, 196.00, 0, 130.81, 0, 130.81, 0
-];
-symphonyStep = 0;
-const STEP_MS = 230;
-symphonyInterval = setInterval(() => {
-if (document.hidden || !musicEnabled || (menu && menu.style.display === "none")) {
-stopHomeSymphony();
-return;
-}
-if (!audioCtx || audioCtx.state !== "running") return;
-const now = audioCtx.currentTime;
-const i = symphonyStep % melody.length;
-symphonyStep++;
-if (melody[i] > 0) {
-playSymphonyNote(melody[i], 0.24, now, 0.13, "triangle");
-playSymphonyNote(melody[i] * 2, 0.18, now, 0.03, "sine");
-}
-if (harmony[i] > 0) {
-playSymphonyNote(harmony[i], 0.21, now, 0.055, "sine");
-}
-if (bass[i] > 0) {
-playSymphonyNote(bass[i], 0.34, now, 0.12, "sine");
-}
-}, STEP_MS);
-}
-function stopHomeSymphony() {
-if (symphonyInterval) {
-clearInterval(symphonyInterval);
-symphonyInterval = null;
-}
-}
-function handleFirstInteraction() {
-initAudio();
-startHomeSymphony();
-}
-document.addEventListener("touchstart", handleFirstInteraction, { once: true });
-document.addEventListener("pointerdown", handleFirstInteraction, { once: true });
-function playTone(freq, endFreq, type, startTime, duration, vol) {
-if (!audioCtx || !soundEnabled) return;
-const osc = audioCtx.createOscillator();
-const gain = audioCtx.createGain();
-osc.type = type;
-osc.frequency.setValueAtTime(freq, startTime);
-if (endFreq !== null) {
-osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
-}
-gain.gain.setValueAtTime(vol, startTime);
-gain.gain.exponentialRampToValueAtTime(0.008, startTime + duration);
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-osc.start(startTime);
-osc.stop(startTime + duration);
-}
-function playFeverRushBeat() {
-if (!soundEnabled) return;
-initAudio();
-if (!audioCtx) return;
-const now = audioCtx.currentTime;
-const leadMelody = [440, 523.25, 659.25, 880, 783.99, 659.25, 587.33, 659.25];
-const bassLine = [110, 110, 130.81, 130.81, 146.83, 146.83, 164.81, 164.81];
-const idx = feverNoteStep % leadMelody.length;
-feverNoteStep++;
-playTone(leadMelody[idx], leadMelody[idx] * 1.02, "triangle", now, 0.14, 0.24);
-playTone(bassLine[idx], null, "sine", now, 0.15, 0.28);
-}
-function playSynthEffect(type) {
-if (!soundEnabled) return;
-initAudio();
-if (!audioCtx) return;
-const now = audioCtx.currentTime;
-if (type === "green") {
-const step = Math.min(comboCount * 10, 160);
-playTone(260 + step, 440 + step, "sine", now, 0.11, 0.55);
-playTone(150 + step * 0.4, 90, "triangle", now, 0.08, 0.35);
-} else if (type === "red") {
-playTone(190, 75, "sawtooth", now, 0.22, 0.45);
-} else if (type === "gold") {
-[440, 554.37, 659.25, 880].forEach((f, i) => {
-playTone(f, null, "sine", now + i * 0.045, 0.16, 0.42);
+// Pulsante e Finestra Legenda HOW TO PLAY (visibili SOLO su Computer, in inglese)
+if (isDesktop) {
+const topRightBar = document.querySelector(".top-right-group") || menu;
+if (topRightBar && !document.getElementById("pcControlsBtn")) {
+const controlsBtn = document.createElement("button");
+controlsBtn.id = "pcControlsBtn";
+controlsBtn.type = "button";
+controlsBtn.className = "pc-controls-legend-btn";
+controlsBtn.textContent = "HOW TO PLAY";
+topRightBar.insertBefore(controlsBtn, topRightBar.firstChild);
+const controlsModal = document.createElement("div");
+controlsModal.id = "pcControlsModal";
+controlsModal.className = "modal-overlay";
+controlsModal.style.zIndex = "850";
+controlsModal.innerHTML =
+'<div class="modal-card" style="max-width: 450px;">' +
+'<div class="modal-header">' +
+'<h3>HOW TO PLAY (PC)</h3>' +
+'<button type="button" id="closePcControlsBtn" class="close-modal-btn">X</button>' +
+'</div>' +
+'<div class="pc-legend-list">' +
+'<div class="pc-legend-row">' +
+'<span class="pc-legend-keys"><b>1</b> <b>0</b> <b>J</b> <b>S</b> <b>Q</b></span>' +
+'<span class="pc-legend-desc">Press the matching key on Green &amp; Bonus buttons to add time and score!</span>' +
+'</div>' +
+'<div class="pc-legend-row">' +
+'<span class="pc-legend-keys"><b>NO RED</b></span>' +
+'<span class="pc-legend-desc">Never press Red buttons (-time) or Bombs (instant game over)!</span>' +
+'</div>' +
+'<div class="pc-legend-row">' +
+'<span class="pc-legend-keys"><b>D</b></span>' +
+'<span class="pc-legend-desc">Pause / Resume the match</span>' +
+'</div>' +
+'</div>' +
+'</div>';
+document.body.appendChild(controlsModal);
+controlsBtn.addEventListener("click", () => {
+playSynthEffect("click");
+controlsModal.style.display = "flex";
 });
-} else if (type === "ice") {
-[880, 1174.66, 1318.51, 1760].forEach((f, i) => {
-playTone(f, null, "sine", now + i * 0.04, 0.22, 0.35);
+document.getElementById("closePcControlsBtn").addEventListener("click", () => {
+playSynthEffect("click");
+controlsModal.style.display = "none";
 });
-} else if (type === "clock") {
-playTone(720, 260, "sine", now, 0.45, 0.4);
-playTone(540, 195, "triangle", now + 0.06, 0.45, 0.35);
-} else if (type === "bomb" || type === "explosion180") {
-playTone(140, 35, "sawtooth", now, 0.48, 0.65);
-playTone(100, 28, "square", now, 0.48, 0.55);
-[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-playTone(f, null, "triangle", now + 0.12 + i * 0.05, 0.24, 0.38);
-});
-} else if (type === "xpclaim") {
-const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0];
-notes.forEach((f, i) => {
-playTone(f, f * 1.03, "sine", now + i * 0.055, 0.18, 0.42);
-});
-} else if (type === "epic") {
-[392, 493.88, 587.33, 783.99].forEach((f) => {
-playTone(f, null, "triangle", now, 0.3, 0.32);
-});
-} else if (type === "milestone") {
-[440, 587.33, 783.99].forEach((f, i) => {
-playTone(f, null, "sine", now + i * 0.055, 0.18, 0.28);
-});
-} else if (type === "newrecord") {
-[440, 554.37, 659.25, 880, 659.25, 880].forEach((f, i) => {
-playTone(f, null, "triangle", now + i * 0.085, 0.22, 0.38);
-});
-} else if (type === "tick") {
-playTone(620, null, "sine", now, 0.045, 0.2);
-} else if (type === "click") {
-playTone(420, 640, "sine", now, 0.075, 0.32);
-} else if (type === "beep") {
-playTone(392, null, "sine", now, 0.11, 0.32);
-} else if (type === "go") {
-playTone(659.25, null, "sine", now, 0.22, 0.42);
-} else if (type === "gameover") {
-playTone(293.66, null, "sawtooth", now, 0.24, 0.28);
-playTone(277.18, null, "sawtooth", now + 0.26, 0.24, 0.28);
-playTone(261.63, null, "sawtooth", now + 0.52, 0.24, 0.28);
-playTone(246.94, 190, "sawtooth", now + 0.78, 0.7, 0.28);
 }
 }
-function spawnFloatingText(x, y, text, color) {
-const el = document.createElement("div");
-el.className = "floating-text";
-el.textContent = text;
+ function clearPendingSpawns() {
+        while (pendingSpawnTimers.length > 0) {
+            clearTimeout(pendingSpawnTimers.pop());
+        }
+    }
+
+    function scheduleCalmSpawn(delayMs = RESPAWN_CALM_DELAY_MS) {
+        if (!running || isPaused) return;
+        if (activeButtons.length + pendingSpawnTimers.length >= MAX_TOTAL_BUTTONS) return;
+        const tid = setTimeout(() => {
+            const idx = pendingSpawnTimers.indexOf(tid);
+            if (idx > -1) pendingSpawnTimers.splice(idx, 1);
+            if (!running || isPaused) return;
+            if (activeButtons.length < MAX_TOTAL_BUTTONS) {
+                createButton(getNextBalancedCategory());
+            }
+        }, delayMs);
+        pendingSpawnTimers.push(tid);
+    }
+
+    function getNextBalancedCategory() {
+        let greenSlots = 0;
+        let redSlots = 0;
+        for (let i = 0; i < activeButtons.length; i++) {
+            const act = activeButtons[i].dataset.action;
+            if (act === "green" || act === "gold" || act === "ice" || act === "clock") {
+                greenSlots++;
+            } else {
+                redSlots++;
+            }
+        }
+        if (greenSlots >= TARGET_GREEN_COUNT) return "red";
+        if (redSlots >= TARGET_RED_COUNT) return "green";
+        const nextCat = SPAWN_PATTERN[spawnPatternIndex % SPAWN_PATTERN.length];
+        spawnPatternIndex++;
+        return nextCat;
+    }
+
+    let audioCtx = null;
+    let audioOutputNode = null;
+    function ensureAudioContext() {
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            if (!audioCtx) {
+                audioCtx = new AudioCtx();
+                try {
+                    audioOutputNode = audioCtx.createDynamicsCompressor();
+                    audioOutputNode.threshold.setValueAtTime(-10, audioCtx.currentTime);
+                    audioOutputNode.knee.setValueAtTime(18, audioCtx.currentTime);
+                    audioOutputNode.ratio.setValueAtTime(10, audioCtx.currentTime);
+                    audioOutputNode.attack.setValueAtTime(0.003, audioCtx.currentTime);
+                    audioOutputNode.release.setValueAtTime(0.18, audioCtx.currentTime);
+                    audioOutputNode.connect(audioCtx.destination);
+                } catch (e) {
+                    audioOutputNode = audioCtx.destination;
+                }
+            }
+            if (audioCtx.state === "suspended" && !cgAudioMutedByAd && !cgAudioMutedBySdk && !cgAudioMutedByFocus && !cgAudioPausedByGame && !document.hidden) {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function initAudio() {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+            const buffer = ctx.createBuffer(1, 1, 22050);
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(audioOutputNode || ctx.destination);
+            source.start(0);
+        } catch (e) {}
+    }
+
+    let symphonyInterval = null;
+    let symphonyStep = 0;
+    function playSymphonyNote(freq, duration, startTime, vol, waveType = "triangle") {
+        if (!audioCtx || !musicEnabled || cgAudioMutedByAd || cgAudioMutedBySdk || cgAudioMutedByFocus || cgAudioPausedByGame || document.hidden || !freq) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = waveType;
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(vol, startTime + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        osc.connect(gain);
+        gain.connect(audioOutputNode || audioCtx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+    }
+
+    function startHomeSymphony() {
+        if (!musicEnabled || cgAudioMutedByAd || cgAudioMutedBySdk || cgAudioMutedByFocus || cgAudioPausedByGame || symphonyInterval) return;
+        if (document.hidden) return;
+        if (menu && menu.style.display === "none") return;
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const melody = [
+            523.25, 659.25, 783.99, 1046.50, 987.77, 783.99, 659.25, 0,
+            587.33, 698.46, 880.00, 987.77, 783.99, 0, 659.25, 0,
+            523.25, 659.25, 783.99, 1046.50, 1174.66, 1046.50, 880.00, 698.46,
+            783.99, 659.25, 587.33, 493.88, 523.25, 0, 523.25, 0
+        ];
+        const harmony = [
+            261.63, 329.63, 392.00, 329.63, 293.66, 392.00, 493.88, 392.00,
+            349.23, 440.00, 523.25, 440.00, 392.00, 493.88, 587.33, 493.88,
+            261.63, 329.63, 392.00, 329.63, 349.23, 440.00, 523.25, 440.00,
+            392.00, 329.63, 293.66, 246.94, 261.63, 196.00, 261.63, 0
+        ];
+        const bass = [
+            130.81, 0, 196.00, 0, 146.83, 0, 196.00, 0,
+            174.61, 0, 130.81, 0, 196.00, 0, 146.83, 0,
+            130.81, 0, 196.00, 0, 174.61, 0, 220.00, 0,
+            196.00, 0, 196.00, 0, 130.81, 0, 130.81, 0
+        ];
+        symphonyStep = 0;
+        const STEP_MS = 230;
+        symphonyInterval = setInterval(() => {
+            if (document.hidden || !musicEnabled || cgAudioMutedByAd || cgAudioMutedBySdk || cgAudioMutedByFocus || cgAudioPausedByGame || (menu && menu.style.display === "none")) {
+                stopHomeSymphony();
+                return;
+            }
+            if (!audioCtx || audioCtx.state !== "running") return;
+            const now = audioCtx.currentTime;
+            const i = symphonyStep % melody.length;
+            symphonyStep++;
+            if (melody[i] > 0) {
+                playSymphonyNote(melody[i], 0.24, now, 0.13, "triangle");
+                playSymphonyNote(melody[i] * 2, 0.18, now, 0.03, "sine");
+            }
+            if (harmony[i] > 0) {
+                playSymphonyNote(harmony[i], 0.21, now, 0.055, "sine");
+            }
+            if (bass[i] > 0) {
+                playSymphonyNote(bass[i], 0.34, now, 0.12, "sine");
+            }
+        }, STEP_MS);
+    }
+
+    function stopHomeSymphony() {
+        if (symphonyInterval) {
+            clearInterval(symphonyInterval);
+            symphonyInterval = null;
+        }
+    }
+
+    function handleFirstInteraction() {
+        initAudio();
+        startHomeSymphony();
+    }
+    document.addEventListener("pointerdown", handleFirstInteraction, { once: true });
+
+    function playTone(freq, endFreq, type, startTime, duration, vol) {
+        if (!audioCtx || !soundEnabled || cgAudioMutedByAd || cgAudioMutedBySdk || cgAudioMutedByFocus || cgAudioPausedByGame || document.hidden) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+        if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+        }
+        gain.gain.setValueAtTime(Math.min(0.82, vol * 1.15), startTime);
+        gain.gain.exponentialRampToValueAtTime(0.008, startTime + duration);
+        osc.connect(gain);
+        gain.connect(audioOutputNode || audioCtx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+    }
+
+    let audioNoiseBuffer = null;
+    function playNoiseEnvelope(startTime, duration, volume, cutoff, endCutoff = cutoff) {
+        if (!audioCtx) return;
+        if (!audioNoiseBuffer) {
+            const length = Math.ceil(audioCtx.sampleRate * 0.24);
+            audioNoiseBuffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+            const samples = audioNoiseBuffer.getChannelData(0);
+            for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+        }
+        const source = audioCtx.createBufferSource();
+        const filter = audioCtx.createBiquadFilter();
+        const gain = audioCtx.createGain();
+        source.buffer = audioNoiseBuffer;
+        source.loop = true;
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(cutoff, startTime);
+        if (endCutoff !== cutoff) filter.frequency.exponentialRampToValueAtTime(endCutoff, startTime + duration);
+        filter.Q.setValueAtTime(0.55, startTime);
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(volume, startTime + Math.min(0.008, duration * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioOutputNode || audioCtx.destination);
+        source.start(startTime);
+        source.stop(startTime + duration + 0.005);
+    }
+
+    function playUiTap(startTime) {
+        const filter = audioCtx.createBiquadFilter();
+        const output = audioCtx.createGain();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(1850, startTime);
+        filter.frequency.exponentialRampToValueAtTime(1450, startTime + 0.055);
+        filter.Q.setValueAtTime(0.65, startTime);
+        output.gain.setValueAtTime(0.72, startTime);
+        filter.connect(output);
+        output.connect(audioOutputNode || audioCtx.destination);
+        [[420, "triangle", 0, 0.18], [630, "sine", 0.006, 0.055]].forEach(([frequency, wave, delay, volume]) => {
+            const noteStart = startTime + delay;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = wave;
+            osc.frequency.setValueAtTime(frequency, noteStart);
+            osc.frequency.exponentialRampToValueAtTime(frequency * 0.91, noteStart + 0.05);
+            gain.gain.setValueAtTime(0.0001, noteStart);
+            gain.gain.linearRampToValueAtTime(volume, noteStart + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.052);
+            osc.connect(gain);
+            gain.connect(filter);
+            osc.start(noteStart);
+            osc.stop(noteStart + 0.057);
+        });
+    }
+
+    function playFeverRushBeat() {
+        if (!soundEnabled || cgAudioMutedByAd || cgAudioMutedBySdk || cgAudioMutedByFocus || cgAudioPausedByGame || document.hidden) return;
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const leadMelody = [440, 523.25, 659.25, 880, 783.99, 659.25, 587.33, 659.25];
+        const bassLine = [110, 110, 130.81, 130.81, 146.83, 146.83, 164.81, 164.81];
+        const idx = feverNoteStep % leadMelody.length;
+        feverNoteStep++;
+        playTone(leadMelody[idx], leadMelody[idx] * 1.02, "triangle", now, 0.14, 0.24);
+        playTone(bassLine[idx], null, "sine", now, 0.15, 0.28);
+    }
+
+    let delegatedUiClick = null;
+    let delegatedUiClickAt = 0;
+    function playSynthEffect(type, fromUiDelegation = false) {
+        if (type === "click" && !fromUiDelegation && delegatedUiClick && performance.now() - delegatedUiClickAt < 100) {
+            delegatedUiClick = null;
+            return;
+        }
+        if (!soundEnabled || cgAudioMutedByAd || cgAudioMutedBySdk || cgAudioMutedByFocus || cgAudioPausedByGame || document.hidden) return;
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        if (type === "green") {
+            const step = Math.min(comboCount * 7, 280);
+            playTone(340 + step, 720 + step, "sine", now, 0.11, 0.5);
+            playTone(190 + step * 0.22, 105, "triangle", now, 0.13, 0.32);
+            playTone(760 + step * 0.35, null, "sine", now + 0.012, 0.065, 0.13);
+        } else if (type === "red") {
+            playTone(190, 75, "sawtooth", now, 0.22, 0.45);
+        } else if (type === "gold") {
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+                playTone(f, null, "sine", now + i * 0.035, 0.18, 0.3);
+            });
+        } else if (type === "ice") {
+            [659.25, 880, 1174.66, 1567.98].forEach((f, i) => {
+                playTone(f, f * 1.015, "sine", now + i * 0.035, 0.17, 0.24);
+            });
+        } else if (type === "clock") {
+            for (let i = 0; i < 5; i++) playTone(520 + i * 28, null, "sine", now + i * 0.065, 0.035, 0.11);
+            playTone(880, 1174.66, "sine", now + 0.34, 0.26, 0.24);
+            playTone(659.25, null, "triangle", now + 0.36, 0.22, 0.11);
+        } else if (type === "bomb" || type === "explosion180") {
+            playTone(62, 28, "sine", now, 0.48, 0.58);
+            playTone(142, 48, "triangle", now, 0.34, 0.32);
+            playNoiseEnvelope(now, 0.26, 0.16, 360, 95);
+            playTone(392, 196, "sine", now + 0.04, 0.24, 0.2);
+        } else if (type === "xpclaim") {
+            const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0];
+            notes.forEach((f, i) => {
+                playTone(f, f * 1.03, "sine", now + i * 0.055, 0.18, 0.42);
+            });
+        } else if (type === "epic") {
+            [392, 493.88, 587.33, 783.99].forEach((f) => {
+                playTone(f, null, "triangle", now, 0.3, 0.32);
+            });
+        } else if (type === "milestone") {
+            const rise = 1 + Math.min(0.35, Math.floor(comboCount / 5) * 0.07);
+            [440, 587.33, 783.99, 987.77].forEach((f, i) => {
+                playTone(f * rise, null, "sine", now + i * 0.05, 0.17, 0.25);
+            });
+        } else if (type === "newrecord") {
+            [440, 554.37, 659.25, 880, 659.25, 880].forEach((f, i) => {
+                playTone(f, null, "triangle", now + i * 0.085, 0.22, 0.38);
+            });
+        } else if (type === "tick") {
+            playTone(620, null, "sine", now, 0.045, 0.2);
+        } else if (type === "click") {
+            playUiTap(now);
+        } else if (type === "leaderboard") {
+            [587.33, 783.99, 987.77, 1174.66].forEach((f, i) => {
+                playTone(f, null, "triangle", now + i * 0.055, 0.16, 0.34);
+            });
+        } else if (type === "chest") {
+            for (let i = 0; i < 6; i++) {
+                const at = now + i * 0.095;
+                playNoiseEnvelope(at, 0.065, 0.08 + i * 0.012, 1450 + i * 90, 900 + i * 55);
+                playTone(86 + i * 13, 72 + i * 12, "triangle", at, 0.075, 0.14);
+            }
+        } else if (type.startsWith("chest-")) {
+            const chestNotes = {
+                "chest-common": [392, 523.25],
+                "chest-rare": [440, 587.33, 783.99],
+                "chest-epic": [523.25, 659.25, 783.99, 1046.5],
+                "chest-legendary": [587.33, 783.99, 987.77, 1174.66, 1567.98]
+            }[type] || [392, 523.25];
+            chestNotes.forEach((frequency, index) => {
+                playTone(frequency, frequency * 1.02, "triangle", now + index * 0.045, 0.2, 0.26);
+            });
+        } else if (type === "whoosh") {
+            playNoiseEnvelope(now, 0.16, 0.07, 1450, 420);
+            playTone(720, 310, "sine", now, 0.15, 0.12);
+        } else if (type === "miss" || type === "error") {
+            playNoiseEnvelope(now, 0.048, 0.045, 720, 360);
+            playTone(245, 155, "triangle", now, 0.09, 0.12);
+        } else if (type === "fever") {
+            [392, 523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((frequency, index) => {
+                playTone(frequency, frequency * 1.03, "triangle", now + index * 0.055, 0.3, 0.34);
+            });
+            playTone(130.81, 65.4, "sine", now, 0.42, 0.28);
+        } else if (type === "beep") {
+            playTone(392, null, "sine", now, 0.11, 0.32);
+        } else if (type === "go") {
+            playTone(659.25, null, "sine", now, 0.22, 0.42);
+        } else if (type === "gameover") {
+            playTone(293.66, null, "sawtooth", now, 0.24, 0.28);
+            playTone(277.18, null, "sawtooth", now + 0.26, 0.24, 0.28);
+            playTone(261.63, null, "sawtooth", now + 0.52, 0.24, 0.28);
+            playTone(246.94, 190, "sawtooth", now + 0.78, 0.7, 0.28);
+        }
+    }
+
+    document.addEventListener("click", (event) => {
+        const target = event.target instanceof Element ? event.target.closest("button") : null;
+        if (!target || target.disabled || target.classList.contains("button-circle")) return;
+        if (target.classList.contains("locked-action-btn")) return;
+        if (!soundEnabled || cgAudioMutedByAd || cgAudioMutedBySdk || cgAudioMutedByFocus || cgAudioPausedByGame || document.hidden) return;
+        delegatedUiClick = target;
+        delegatedUiClickAt = performance.now();
+        playSynthEffect("click", true);
+        setTimeout(() => {
+            if (delegatedUiClick === target) delegatedUiClick = null;
+        }, 0);
+    }, true);
+
+    function spawnFloatingText(x, y, text, color) {
+        if (window.timeTapFx && window.timeTapFx.text(x, y, text, color)) return;
+        const el = document.createElement("div");
+        el.className = "floating-text";
+        el.textContent = text;
 el.style.left = x + "px";
 el.style.top = y + "px";
 el.style.color = color;
@@ -1125,11 +1880,114 @@ ripple.style.borderColor = color;
 game.appendChild(ripple);
 setTimeout(() => { if (ripple.parentNode) ripple.remove(); }, 420);
 }
-function triggerScreenShake() {
-game.classList.remove("screen-shake");
-requestAnimationFrame(() => {
-if (running) game.classList.add("screen-shake");
-});
+function triggerWorldFlash(color, intensity) {
+const flash = document.createElement("div");
+flash.className = "world-impact-flash";
+flash.style.setProperty("--flash-color", color);
+flash.style.setProperty("--flash-opacity", String(intensity || 0.32));
+document.body.appendChild(flash);
+setTimeout(() => { if (flash.parentNode) flash.remove(); }, 360);
+}
+function spawnImpactBurst(x, y, color, count, power) {
+if (window.timeTapFx) window.timeTapFx.burst(x, y, color, count || 20, power || 1);
+const burst = document.createElement("div");
+burst.className = "impact-burst";
+burst.style.left = x + "px";
+burst.style.top = y + "px";
+burst.style.setProperty("--impact-color", color);
+const strength = power || 1;
+const ringCount = 2;
+for (let i = 0; i < ringCount; i++) {
+const ring = document.createElement("span");
+ring.className = "impact-ring";
+ring.style.setProperty("--ring-delay", (i * 65) + "ms");
+ring.style.setProperty("--ring-size", (70 + i * 48) * strength + "px");
+burst.appendChild(ring);
+}
+const particleCount = Math.min(42, count || 20, Math.max(0, 80 - activeDomImpactShards));
+const colors = [color, "#fff8d5", "#fff", "#79e6ff"];
+for (let i = 0; i < particleCount; i++) {
+activeDomImpactShards++;
+const shard = document.createElement("span");
+shard.className = "impact-shard";
+const angle = Math.PI * 2 * i / particleCount + Math.random() * 0.24;
+const distance = (42 + Math.random() * 90) * strength;
+const colorIndex = Math.floor(Math.random() * colors.length);
+shard.style.setProperty("--dx", (Math.cos(angle) * distance) + "px");
+shard.style.setProperty("--dy", (Math.sin(angle) * distance - 12) + "px");
+shard.style.setProperty("--gravity", (28 + Math.random() * 78) * strength + "px");
+shard.style.setProperty("--spin", (Math.random() * 820 - 410) + "deg");
+shard.style.setProperty("--shard-color", colors[colorIndex]);
+shard.style.setProperty("--shard-size", (3 + Math.random() * 6) + "px");
+shard.style.setProperty("--shard-duration", (570 + Math.random() * 320) + "ms");
+shard.style.setProperty("--shard-delay", (Math.random() * 90) + "ms");
+burst.appendChild(shard);
+setTimeout(() => { activeDomImpactShards = Math.max(0, activeDomImpactShards - 1); }, 1000);
+}
+document.body.appendChild(burst);
+if (window.timeTapShockwave) window.timeTapShockwave(x, y, color === "#ff5b36" ? 12 : 46, strength);
+setTimeout(() => { if (burst.parentNode) burst.remove(); }, 1050);
+}
+let activeDomImpactShards = 0;
+function triggerScreenShake(strength = 2.2) {
+if (screenShakeFrame) cancelAnimationFrame(screenShakeFrame);
+if (screenShakeCleanup) screenShakeCleanup();
+
+let target = null;
+let counterTargets = [];
+let originalTranslations = new Map();
+const startedAt = performance.now();
+
+function restoreTranslations() {
+for (const [element, value] of originalTranslations) {
+if (value) element.style.setProperty("translate", value);
+else element.style.removeProperty("translate");
+}
+originalTranslations.clear();
+screenShakeFrame = 0;
+screenShakeCleanup = null;
+}
+
+screenShakeCleanup = restoreTranslations;
+
+function animateShake(timestamp) {
+if (!target) {
+const gameIsVisible = game && getComputedStyle(game).display !== "none";
+const gameOverIsVisible = gameOverScreen && getComputedStyle(gameOverScreen).display !== "none";
+const rankUpIsVisible = rankUpCelebration && getComputedStyle(rankUpCelebration).display !== "none";
+target = gameIsVisible
+? game
+: (gameOverIsVisible
+? gameOverScreen.querySelector(".gameover-panel") || gameOverScreen
+: (rankUpIsVisible
+? rankUpCelebration.querySelector(".celebration-card") || rankUpCelebration
+: game));
+if (!target) {
+restoreTranslations();
+return;
+}
+counterTargets = target === game
+? [game.querySelector(".hud-top"), game.querySelector("#pauseBtn"), game.querySelector(".timer-wrapper")].filter(Boolean)
+: [];
+for (const element of [target].concat(counterTargets)) {
+originalTranslations.set(element, element.style.getPropertyValue("translate"));
+}
+}
+
+const progress = Math.min(1, (timestamp - startedAt) / 220);
+const envelope = 1 - progress;
+const x = Math.sin(progress * Math.PI * 10) * strength * envelope;
+const y = Math.cos(progress * Math.PI * 8) * strength * 0.3 * envelope;
+target.style.setProperty("translate", x.toFixed(2) + "px " + y.toFixed(2) + "px");
+for (const element of counterTargets) {
+element.style.setProperty("translate", (-x).toFixed(2) + "px " + (-y).toFixed(2) + "px");
+}
+
+if (progress < 1) screenShakeFrame = requestAnimationFrame(animateShake);
+else restoreTranslations();
+}
+
+screenShakeFrame = requestAnimationFrame(animateShake);
 }
 function triggerMaxCapFeedback() {
 if (navigator.vibrate) {
@@ -1147,6 +2005,7 @@ const savedButtons = activeButtons.map(btn => ({
 action: btn.dataset.action,
 key: btn.dataset.key,
 value: btn.dataset.value || "",
+points: btn.dataset.points || "",
 left: parseFloat(btn.style.left) || 0,
 top: parseFloat(btn.style.top) || 0,
 remainingMs: Math.max(250, Number(btn.dataset.remainingMs) || baseButtonDuration),
@@ -1177,16 +2036,36 @@ pauseBtn.classList.remove("on-cooldown");
 pauseBtn.textContent = "II";
 }
 }
-function pauseGame() {
-if (!running || isPaused || isResumingCountdown || pauseCooldownRemainingMs > 0) return;
+function pauseGame(automaticFocusPause = false) {
+if (!running || isPaused || isResumingCountdown || (!automaticFocusPause && pauseCooldownRemainingMs > 0)) return;
 isPaused = true;
+cgAudioPausedByGame = true;
+cgApplyAudioPolicy();
+if (!automaticFocusPause) cgGameplayStop();
+clearInterval(gameLoopInterval);
+gameLoopInterval = null;
 clearPendingSpawns();
 savePausedGameState();
 activeButtons.forEach(b => { b.style.visibility = "hidden"; });
 if (pauseOverlay) pauseOverlay.style.display = "flex";
 }
+function clearCountdownTimeouts() {
+while (countdownTimeouts.length > 0) {
+clearTimeout(countdownTimeouts.pop());
+}
+}
+function scheduleCountdownTimeout(callback, delay) {
+const timeoutId = setTimeout(() => {
+const index = countdownTimeouts.indexOf(timeoutId);
+if (index >= 0) countdownTimeouts.splice(index, 1);
+callback();
+}, delay);
+countdownTimeouts.push(timeoutId);
+return timeoutId;
+}
 function runResumeCountdown(onComplete) {
 if (isResumingCountdown) return;
+clearCountdownTimeouts();
 isResumingCountdown = true;
 initAudio();
 stopHomeSymphony();
@@ -1196,10 +2075,10 @@ if (game) game.style.display = "block";
 if (pauseBtn) pauseBtn.disabled = true;
 countdown.style.display = "block";
 triggerCountdownStep("3", "beep", "Three!", 1.0);
-setTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 1000);
-setTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
-setTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.2), 3000);
-setTimeout(() => {
+scheduleCountdownTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 1000);
+scheduleCountdownTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
+scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.15), 3000);
+scheduleCountdownTimeout(() => {
 countdown.style.display = "none";
 isResumingCountdown = false;
 onComplete();
@@ -1213,6 +2092,7 @@ activeButtons.forEach(b => { b.style.visibility = "visible"; });
 clearSavedPausedState();
 pauseCooldownRemainingMs = PAUSE_COOLDOWN_MS;
 updatePauseButtonUI();
+startGame(true);
 if (activeButtons.length < MAX_TOTAL_BUTTONS) {
 scheduleCalmSpawn(RESPAWN_CALM_DELAY_MS);
 }
@@ -1238,23 +2118,28 @@ startGame(true);
 }
 function finalizeRunStatsAndShowSummary() {
 const xpBeforeRun = calculateTotalXP();
-const isNewBest = score > record && score > 0;
+const previousRecord = record;
+const isNewBest = score > previousRecord && score > 0;
 const pcMultiplier = isDesktop ? 1.25 : 1.0;
 let comboBonusPct = 0;
 if (maxComboRun > 200) comboBonusPct = 20;
 else if (maxComboRun > 100) comboBonusPct = 10;
 gamesPlayed++;
+cgGamesPlayedCounter++;
 totalScoreAccumulated += score;
 if (isNewBest) {
 record = score;
 localStorage.setItem("record", record);
+cgHappyTime();
+if (window.timeTapFx) {
+window.timeTapFx.milestone(window.innerWidth / 2, window.innerHeight * 0.38, "NEW RECORD!", "#fde047", 1.3);
+}
 }
 const baseRunXP = 600 + Math.floor(score * 0.03) + (isNewBest ? 450 : 0);
 const withPcXP = Math.floor(baseRunXP * pcMultiplier);
 const comboBonusXP = Math.floor(withPcXP * (comboBonusPct / 100));
 const finalRunXP = withPcXP + comboBonusXP;
-const diffPart = isNewBest ? Math.floor((score - record) * 0.03) : 0;
-const naturalFormulaDiff = 600 + Math.floor(score * 0.012) + diffPart;
+const naturalFormulaDiff = Math.max(0, calculateTotalXP() - xpBeforeRun);
 const extraToStore = Math.max(0, finalRunXP - Math.max(0, naturalFormulaDiff));
 storedBonusXP += extraToStore;
 localStorage.setItem("gamesPlayed", gamesPlayed);
@@ -1273,6 +2158,13 @@ const comboLabel = comboBonusPct > 0 ? " + " + comboBonusPct + "% COMBO" : "";
 xpEarnedBadge.textContent = "+" + fmtNum(earnedXP) + " XP" + comboLabel;
 }
 const { currentTier: tierAfter, nextTier: nextAfter } = getCurrentAndNextTier(xpAfterRun);
+if (tierAfter.level > lastHappyTimeTier) {
+cgHappyTime();
+lastHappyTimeTier = tierAfter.level;
+if (window.timeTapFx) {
+window.timeTapFx.milestone(window.innerWidth / 2, window.innerHeight * 0.38, "LEVEL UP!", "#a8f4ff", 1.15);
+}
+}
 if (goRankFrom) goRankFrom.textContent = tierAfter.name;
 if (goRankTo) goRankTo.textContent = nextAfter ? nextAfter.name : "MAX";
 if (goXpProgressText) {
@@ -1317,11 +2209,15 @@ setTimeout(() => syncPlayerToCloud(playerUsername), 400);
 }
 function returnToHome(keepPausedRun = false) {
 const xpAtEnter = lastKnownXP;
+clearCountdownTimeouts();
 if (keepPausedRun) savePausedGameState();
 else clearSavedPausedState();
+clearTimeout(messageTimeout);
+specialMessage.style.display = "none";
 running = false;
 isPaused = false;
 isResumingCountdown = false;
+cgAudioPausedByGame = false;
 isFrozen = false;
 isSlowMo = false;
 doubleBonus = false;
@@ -1330,8 +2226,10 @@ pauseCooldownRemainingMs = 0;
 secondChanceUsed = false;
 lastDisplayedTimeStr = "";
 lastTimerVisualState = "";
+cgGameplayStop();
 updatePauseButtonUI();
 clearInterval(gameLoopInterval);
+gameLoopInterval = null;
 clearPendingSpawns();
 while (activeButtons.length > 0) {
 const b = activeButtons.shift();
@@ -1339,12 +2237,14 @@ if (b && b.parentNode) b.remove();
 }
 if (pauseOverlay) pauseOverlay.style.display = "none";
 if (gameOverScreen) gameOverScreen.style.display = "none";
+if (postGameItemPromptModal) postGameItemPromptModal.style.display = "none";
 if (game) {
 game.style.display = "none";
 game.classList.remove("overdrive-active", "slowmo-active");
 }
 if (countdown) countdown.style.display = "none";
 if (menu) menu.style.display = "flex";
+cgApplyAudioPolicy();
 time = baseTime;
 score = 0;
 comboCount = 0;
@@ -1369,6 +2269,18 @@ playSynthEffect("click");
 pauseGame();
 });
 }
+if (game) {
+game.addEventListener("pointerdown", (event) => {
+const target = event.target;
+if (!(target instanceof Element) || !running || isPaused) return;
+if (target.closest(".button-circle, #pauseBtn, .hud-top, .timer-wrapper")) return;
+if (event.clientY < GAMEPLAY_SAFE_TOP) return;
+const timerDx = event.clientX - window.innerWidth / 2;
+const timerDy = event.clientY - window.innerHeight / 2;
+if (timerDx * timerDx + timerDy * timerDy < Math.pow(isDesktop ? 102 : 80, 2)) return;
+playSynthEffect("miss");
+});
+}
 if (resumeBtn) {
 resumeBtn.addEventListener("click", () => {
 playSynthEffect("click");
@@ -1384,211 +2296,76 @@ returnToHome(true);
 window.addEventListener("beforeunload", () => {
 if (running && isPaused) savePausedGameState();
 });
+function handleFocusLoss() {
+cgAudioMutedByFocus = true;
+cgApplyAudioPolicy();
+if (isResumingCountdown) {
+clearCountdownTimeouts();
+isResumingCountdown = false;
+if (countdown) countdown.style.display = "none";
+if (running) {
+isPaused = true;
+cgAudioPausedByGame = true;
+activeButtons.forEach(b => { b.style.visibility = "hidden"; });
+if (pauseOverlay) pauseOverlay.style.display = "flex";
+savePausedGameState();
+} else {
+if (game) game.style.display = "none";
+if (menu) menu.style.display = "flex";
+}
+} else if (running && !isPaused) {
+pauseGame(true);
+}
+}
+function handleFocusReturn() {
+if (document.hidden) return;
+cgAudioMutedByFocus = false;
+cgApplyAudioPolicy();
+}
 document.addEventListener("visibilitychange", () => {
-if (document.hidden) {
-stopHomeSymphony();
-if (audioCtx && audioCtx.state === "running") {
-audioCtx.suspend().catch(() => {});
+if (document.hidden) handleFocusLoss();
+else handleFocusReturn();
+});
+window.addEventListener("blur", handleFocusLoss);
+window.addEventListener("focus", handleFocusReturn);
+document.addEventListener("freeze", handleFocusLoss);
+window.addEventListener("pagehide", handleFocusLoss);
+window.addEventListener("pageshow", handleFocusReturn);
+let englishVoice = null;
+function loadEnglishVoice() {
+if (!("speechSynthesis" in window)) return;
+const voices = window.speechSynthesis.getVoices();
+if (!voices.length) return;
+englishVoice =
+voices.find(v => v.lang === "en-US" && /Google|Samantha|Microsoft Zira|Natural|Daniel/i.test(v.name)) ||
+voices.find(v => v.lang.startsWith("en-")) ||
+voices[0] || null;
 }
 if ("speechSynthesis" in window) {
+loadEnglishVoice();
+window.speechSynthesis.onvoiceschanged = loadEnglishVoice;
+}
+function speakEnglish(text, rate = 1.05, pitch = 1.1) {
+if (!soundEnabled || cgAudioMutedByAd || cgAudioMutedBySdk || document.hidden || !("speechSynthesis" in window)) return;
+try {
 window.speechSynthesis.cancel();
-}
-} else if (musicEnabled && menu && menu.style.display !== "none") {
-if (audioCtx && audioCtx.state === "suspended") {
-audioCtx.resume().catch(() => {});
-}
-startHomeSymphony();
-}
-});
-window.addEventListener("pagehide", () => {
-stopHomeSymphony();
-if (audioCtx && audioCtx.state === "running") {
-audioCtx.suspend().catch(() => {});
-}
-});
-function resumeSavedRunFromHome() {
-const raw = localStorage.getItem(PAUSE_STATE_KEY);
-if (!raw) {
-startCountdown();
-return;
-}
-try {
-const saved = JSON.parse(raw);
-if (!saved || typeof saved.time !== "number" || saved.time <= 0) {
-clearSavedPausedState();
-startCountdown();
-return;
-}
-time = Math.min(MAX_TIME, saved.time);
-score = saved.score || 0;
-comboCount = saved.comboCount || 0;
-maxComboRun = saved.maxComboRun || 0;
-doubleBonus = Boolean(saved.doubleBonus);
-doubleBonusRemainingMs = saved.doubleBonusRemainingMs || 0;
-isFrozen = Boolean(saved.isFrozen);
-freezeRemainingMs = saved.freezeRemainingMs || 0;
-isSlowMo = Boolean(saved.isSlowMo);
-slowMoRemainingMs = saved.slowMoRemainingMs || 0;
-overdriveRemainingMs = saved.overdriveRemainingMs || 0;
-pauseCooldownRemainingMs = 0;
-secondChanceUsed = false;
-lastDisplayedTimeStr = "";
-lastTimerVisualState = "";
-stopHomeSymphony();
-if (window.ttProgressionEngine) window.ttProgressionEngine.onRunStart();
-if (menu) menu.style.display = "none";
-if (game) game.style.display = "block";
-timerCircle.textContent = time.toFixed(1);
-scoreText.textContent = "SCORE: " + fmtNum(score);
-comboText.textContent = "COMBO " + comboCount;
-updateTimerVisuals();
-if (Array.isArray(saved.buttons)) {
-saved.buttons.forEach(bData => createButton(bData));
-}
-while (activeButtons.length < MAX_TOTAL_BUTTONS) {
-createButton(getNextBalancedCategory());
-}
-running = true;
-isPaused = true;
-runResumeCountdown(() => {
-isPaused = false;
-clearSavedPausedState();
-startGame(true);
-pauseCooldownRemainingMs = PAUSE_COOLDOWN_MS;
-updatePauseButtonUI();
-});
-} catch (e) {
-clearSavedPausedState();
-startCountdown();
-}
-}
-if (playBtn) {
-playBtn.addEventListener("click", () => {
-playSynthEffect("click");
-if (hasSavedRun()) resumeSavedRunFromHome();
-else startCountdown();
-});
-}
-if (discardSavedBtn && confirmNewRunModal) {
-discardSavedBtn.addEventListener("click", () => {
-playSynthEffect("click");
-confirmNewRunModal.style.display = "flex";
-});
-}
-if (confirmNewRunNoBtn) {
-confirmNewRunNoBtn.addEventListener("click", () => {
-playSynthEffect("click");
-if (confirmNewRunModal) confirmNewRunModal.style.display = "none";
-});
-}
-if (confirmNewRunYesBtn) {
-confirmNewRunYesBtn.addEventListener("click", () => {
-playSynthEffect("click");
-if (confirmNewRunModal) confirmNewRunModal.style.display = "none";
-const raw = localStorage.getItem(PAUSE_STATE_KEY);
-clearSavedPausedState();
-if (raw) {
-try {
-const saved = JSON.parse(raw);
-score = saved.score || 0;
-maxComboRun = saved.maxComboRun || 0;
-} catch (e) {
-score = 0;
-maxComboRun = 0;
-}
-}
-finalizeRunStatsAndShowSummary();
-});
-}
-if (playAgainBtn) {
-playAgainBtn.addEventListener("click", () => {
-if (!isAnimatingRecord) {
-clearSavedPausedState();
-playSynthEffect("click");
-if (gameOverScreen) gameOverScreen.style.display = "none";
-if (game) game.style.display = "none";
-time = baseTime;
-score = 0;
-comboCount = 0;
-maxComboRun = 0;
-overdriveRemainingMs = 0;
-pauseCooldownRemainingMs = 0;
-secondChanceUsed = false;
-lastDisplayedTimeStr = "";
-lastTimerVisualState = "";
-updatePauseButtonUI();
-normalSpawnsSinceLastSpecial = 8;
-if (timerCircle) timerCircle.textContent = time.toFixed(1);
-if (scoreText) scoreText.textContent = "SCORE: 0";
-if (comboText) {
-comboText.textContent = "COMBO 0";
-comboText.classList.remove("combo-fire");
-}
-startCountdown();
-}
-});
-}
-if (homeBtn) {
-homeBtn.addEventListener("click", () => {
-if (!isAnimatingRecord) {
-playSynthEffect("click");
-returnToHome(false);
-}
-});
-}
-function speakEnglish(phrase, rate = 1.05, pitch = 1.08) {
-if (!soundEnabled || document.hidden) return;
-try {
-if (!("speechSynthesis" in window)) return;
-window.speechSynthesis.cancel();
-const utterance = new SpeechSynthesisUtterance(phrase);
-utterance.lang = "en-US";
-utterance.rate = rate;
-utterance.pitch = pitch;
-utterance.volume = 1;
-const voices = window.speechSynthesis.getVoices();
-const preferredVoices = [
-"Google US English", "Microsoft Aria", "Microsoft Jenny",
-"Samantha", "Karen", "Serena", "Natural"
-];
-const selectedVoice =
-voices.find(v => v.lang.startsWith("en") && preferredVoices.some(name => v.name.includes(name))) ||
-voices.find(v => v.lang === "en-US") ||
-voices.find(v => v.lang.startsWith("en"));
-if (selectedVoice) utterance.voice = selectedVoice;
-window.speechSynthesis.speak(utterance);
+const utter = new SpeechSynthesisUtterance(text);
+if (!englishVoice) loadEnglishVoice();
+if (englishVoice) utter.voice = englishVoice;
+utter.lang = "en-US";
+utter.rate = rate;
+utter.pitch = pitch;
+utter.volume = 1.0;
+window.speechSynthesis.speak(utter);
 } catch (e) {}
 }
-if ("speechSynthesis" in window) {
-window.speechSynthesis.getVoices();
-window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-}
-function triggerCountdownStep(text, synthType, spoken, pitch) {
+function triggerCountdownStep(text, soundType, spokenWord, pitch = 1.05) {
 countdown.textContent = text;
-countdown.classList.remove("countdown-pop");
+countdown.classList.remove("count-animate");
 void countdown.offsetWidth;
-countdown.classList.add("countdown-pop");
-playSynthEffect(synthType);
-speakEnglish(spoken, 1.08, pitch);
-}
-function startCountdown() {
-initAudio();
-stopHomeSymphony();
-if (window.ttProgressionEngine) window.ttProgressionEngine.onRunStart();
-secondChanceUsed = false;
-pauseCooldownRemainingMs = 0;
-updatePauseButtonUI();
-menu.style.display = "none";
-countdown.style.display = "block";
-triggerCountdownStep("3", "beep", "Three!", 1.0);
-setTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 1000);
-setTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
-setTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.2), 3000);
-setTimeout(() => {
-countdown.style.display = "none";
-game.style.display = "block";
-startGame(false);
-}, 4000);
+countdown.classList.add("count-animate");
+playSynthEffect(soundType);
+speakEnglish(spokenWord, 1.05, pitch);
 }
 function updateTimerVisuals() {
 if (timerRingProgress) {
@@ -1598,12 +2375,8 @@ timerRingProgress.style.strokeDashoffset = offset.toFixed(1);
 }
 const currentState = isFrozen
 ? "frozen"
-: (isSlowMo
-? "slowmo"
-: (time <= 1.0
-? "panic"
-: (time <= 3.0 ? "warn" : "normal")));
-if (currentState === lastTimerVisualState && !(overdriveRemainingMs > 0)) return;
+: (isSlowMo ? "slowmo" : (time <= 1.0 ? "panic" : (time <= 3.0 ? "warn" : "normal")));
+if (currentState === lastTimerVisualState) return;
 lastTimerVisualState = currentState;
 if (timerRingProgress) {
 if (currentState === "frozen") timerRingProgress.style.stroke = "#7dd3fc";
@@ -1636,154 +2409,12 @@ timerCircle.style.boxShadow = "inset 0 6px 0 rgba(255, 255, 255, 0.32), 0 11px 0
 timerCircle.classList.remove("timer-panic");
 }
 }
-function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCategory, btnSize) {
-const timerRadius = isDesktop ? 102 : 80;
-const minCenterDist = timerRadius + btnSize / 2 + 16;
-const minSameColorDist = isDesktop ? 310 : 175;
-const minSameHistoryDist = isDesktop ? 230 : 165;
-const colAlignTol = isDesktop ? 115 : 75;
-const rowAlignTol = isDesktop ? 80 : 48;
-const margin = 10;
-const topHudMargin = 76;
-const bottomSafeMargin = 14;
-const screenW = window.innerWidth;
-const screenH = window.innerHeight;
-const centerX = screenW / 2;
-const centerY = screenH / 2;
-const cornerBlockX = screenW * 0.14;
-const cornerBlockY = screenH * 0.16;
-const minX = margin;
-const maxX = Math.max(margin + 4, screenW - btnSize - margin);
-const minY = topHudMargin;
-const maxY = Math.max(topHudMargin + 4, screenH - btnSize - bottomSafeMargin);
-const swapPool = vacatedSpotsByColor[oppositeCategory];
-const swapTarget = swapPool.length > 0 ? swapPool[swapPool.length - 1] : null;
-const sameHistory = recentSameColorCoords[currentCategory];
-const activeInfo = activeButtons.map(b => {
-const bx = parseFloat(b.style.left) || 0;
-const by = parseFloat(b.style.top) || 0;
-const bSz = Number(b.dataset.btnSize) || btnSize;
-const bPos = b.dataset.isPos === "1";
-return {
-cx: bx + bSz / 2,
-cy: by + bSz / 2,
-size: bSz,
-isPos: bPos,
-inTopHalf: (by + bSz / 2) < centerY
-};
-});
-const maxPerHalf = isPositiveType ? 2 : 1;
-let topSameCount = 0;
-let bottomSameCount = 0;
-for (let i = 0; i < activeInfo.length; i++) {
-if (activeInfo[i].isPos === isPositiveType) {
-if (activeInfo[i].inTopHalf) topSameCount++;
-else bottomSameCount++;
-}
-}
-function evaluateCandidate(cxCandidate, cyCandidate, strictMode) {
-if (isDesktop) {
-const inLeft = cxCandidate < cornerBlockX;
-const inRight = cxCandidate > screenW - cornerBlockX;
-const inTop = cyCandidate < cornerBlockY;
-const inBottom = cyCandidate > screenH - cornerBlockY;
-if ((inLeft || inRight) && (inTop || inBottom)) return false;
-}
-if (Math.hypot(cxCandidate - centerX, cyCandidate - centerY) < minCenterDist) {
-return false;
-}
-if (strictMode) {
-const inTop = cyCandidate < centerY;
-if (inTop && topSameCount >= maxPerHalf) return false;
-if (!inTop && bottomSameCount >= maxPerHalf) return false;
-}
-for (let i = 0; i < activeInfo.length; i++) {
-const ex = activeInfo[i];
-const dist = Math.hypot(cxCandidate - ex.cx, cyCandidate - ex.cy);
-const minNoOverlapDist = (btnSize + ex.size) / 2 + 18;
-if (dist < minNoOverlapDist) return false;
-if (strictMode && ex.isPos === isPositiveType) {
-if (dist < minSameColorDist) return false;
-if (Math.abs(cxCandidate - ex.cx) < colAlignTol) return false;
-if (Math.abs(cyCandidate - ex.cy) < rowAlignTol) return false;
-}
-}
-if (strictMode) {
-for (let j = 0; j < sameHistory.length; j++) {
-if (Math.hypot(cxCandidate - sameHistory[j].cx, cyCandidate - sameHistory[j].cy) < minSameHistoryDist) {
-return false;
-}
-}
-}
-return true;
-}
-if (swapTarget) {
-const spread = isDesktop ? 115 : 70;
-for (let t = 0; t < 26; t++) {
-const rx = Math.max(minX, Math.min(maxX, swapTarget.x + (Math.random() * 2 - 1) * spread));
-const ry = Math.max(minY, Math.min(maxY, swapTarget.y + (Math.random() * 2 - 1) * spread));
-const cx = rx + btnSize / 2;
-const cy = ry + btnSize / 2;
-if (evaluateCandidate(cx, cy, true)) {
-swapPool.pop();
-return { x: rx, y: ry, cx, cy };
-}
-}
-}
-for (let t = 0; t < 65; t++) {
-const rx = minX + Math.random() * (maxX - minX);
-const ry = minY + Math.random() * (maxY - minY);
-const cx = rx + btnSize / 2;
-const cy = ry + btnSize / 2;
-if (evaluateCandidate(cx, cy, true)) {
-return { x: rx, y: ry, cx, cy };
-}
-}
-for (let t = 0; t < 90; t++) {
-const rx = minX + Math.random() * (maxX - minX);
-const ry = minY + Math.random() * (maxY - minY);
-const cx = rx + btnSize / 2;
-const cy = ry + btnSize / 2;
-if (evaluateCandidate(cx, cy, false)) {
-return { x: rx, y: ry, cx, cy };
-}
-}
-const stepX = Math.max(14, (maxX - minX) / 10);
-const stepY = Math.max(14, (maxY - minY) / 14);
-for (let gx = minX; gx <= maxX; gx += stepX) {
-for (let gy = minY; gy <= maxY; gy += stepY) {
-const cx = gx + btnSize / 2;
-const cy = gy + btnSize / 2;
-if (evaluateCandidate(cx, cy, false)) {
-return { x: gx, y: gy, cx, cy };
-}
-}
-}
-let bestPoint = { x: minX, y: minY, cx: minX + btnSize / 2, cy: minY + btnSize / 2 };
-let bestMinDist = -1;
-for (let gx = minX; gx <= maxX; gx += stepX) {
-for (let gy = minY; gy <= maxY; gy += stepY) {
-const cx = gx + btnSize / 2;
-const cy = gy + btnSize / 2;
-if (Math.hypot(cx - centerX, cy - centerY) < minCenterDist) continue;
-let localMin = Infinity;
-for (let i = 0; i < activeInfo.length; i++) {
-const d = Math.hypot(cx - activeInfo[i].cx, cy - activeInfo[i].cy);
-if (d < localMin) localMin = d;
-}
-if (localMin > bestMinDist) {
-bestMinDist = localMin;
-bestPoint = { x: gx, y: gy, cx, cy };
-}
-}
-}
-return bestPoint;
-}
 function startGame(isRestored = false) {
 running = true;
-clearPendingSpawns();
 lastDisplayedTimeStr = "";
 lastTimerVisualState = "";
+cgGameplayStart();
+clearPendingSpawns();
 if (!isRestored) {
 pauseCooldownRemainingMs = 0;
 normalSpawnsSinceLastSpecial = 8;
@@ -1864,23 +2495,21 @@ return;
 }
 for (let i = activeButtons.length - 1; i >= 0; i--) {
 const btn = activeButtons[i];
-if (!btn || btn.dataset.consumed === "1") continue;
 const rem = Number(btn.dataset.remainingMs) - TICK_MS * speedFactor;
-const tot = Number(btn.dataset.totalMs) || baseButtonDuration;
 btn.dataset.remainingMs = rem;
-const ringCircle = btn.querySelector(".btn-expiry-ring circle");
-if (ringCircle) {
-const frac = Math.max(0, Math.min(1, rem / tot));
-ringCircle.style.strokeDashoffset = (BTN_RING_CIRCUMFERENCE * (1 - frac)).toFixed(1);
+const totalMs = Math.max(1, Number(btn.dataset.totalMs) || baseButtonDuration);
+const expiryRing = btn.querySelector(".btn-expiry-ring circle");
+if (expiryRing) {
+const ratio = Math.max(0, Math.min(1, rem / totalMs));
+expiryRing.style.strokeDashoffset = (295.31 * (1 - ratio)).toFixed(1);
 }
-if (rem <= 0) {
-removeButton(btn);
-}
+if (rem <= 0) removeButton(btn);
 }
 if (activeButtons.length + pendingSpawnTimers.length < MAX_TOTAL_BUTTONS) {
 scheduleCalmSpawn(RESPAWN_CALM_DELAY_MS);
 }
 }, TICK_MS);
+if (document.hidden) pauseGame(true);
 }
 function renderButtonInner(btn, type, valueText) {
 let contentHtml = "";
@@ -1889,61 +2518,268 @@ else if (type === "ice") contentHtml = SPECIAL_SVGS.ice + "FREEZE";
 else if (type === "clock") contentHtml = SPECIAL_SVGS.clock + "SLOW";
 else if (type === "gold") contentHtml = SPECIAL_SVGS.gold + "2X TIME";
 else contentHtml = valueText;
+if (isDesktop && btn.dataset.key && KEY_LABELS[btn.dataset.key]) {
+const keyChar = KEY_LABELS[btn.dataset.key];
+btn.innerHTML = '<span class="pc-key-badge">' + keyChar + '</span><span class="pc-btn-subval">' + contentHtml + '</span>';
+} else {
 btn.innerHTML = contentHtml;
 }
-function createButton(forcedCategoryOrConfig = null, initialPenaltyMs = 0) {
-let type = "green";
-let key = "";
-let valueStr = "";
-const isSavedObject = forcedCategoryOrConfig && typeof forcedCategoryOrConfig === "object";
-if (isSavedObject) {
-type = forcedCategoryOrConfig.action;
-key = forcedCategoryOrConfig.key;
-valueStr = forcedCategoryOrConfig.value;
-} else {
-if (activeButtons.length >= MAX_TOTAL_BUTTONS) return;
-const category = (forcedCategoryOrConfig === "green" || forcedCategoryOrConfig === "red")
-? forcedCategoryOrConfig
-: getNextBalancedCategory();
-let greenSlotsCount = 0;
-let redSlotsCount = 0;
-for (let i = 0; i < activeButtons.length; i++) {
-const a = activeButtons[i].dataset.action;
-if (a === "green" || a === "gold" || a === "ice" || a === "clock") greenSlotsCount++;
-else redSlotsCount++;
 }
-if (category === "green" && greenSlotsCount >= TARGET_GREEN_COUNT) return;
-if (category === "red" && redSlotsCount >= TARGET_RED_COUNT) return;
-type = category;
-const hasSpecialOnScreen = activeButtons.some(b =>
-["gold", "ice", "bomb", "clock"].includes(b.dataset.action)
-);
-const canSpawnPowerup = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 8 && time < 3.0;
-const canSpawnBomb = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 8;
-if (type === "green" && canSpawnPowerup) {
-const rand = Math.random();
-if (rand < 0.008 && !isSlowMo) type = "clock";
-else if (rand < 0.017 && !isFrozen) type = "ice";
-else if (rand < 0.027 && !doubleBonus) type = "gold";
-} else if (type === "red" && canSpawnBomb) {
-if (Math.random() < 0.014) type = "bomb";
-}
-if (["gold", "ice", "bomb", "clock"].includes(type)) normalSpawnsSinceLastSpecial = 0;
-else normalSpawnsSinceLastSpecial++;
-const freeArrows = arrows.filter(a => !activeButtons.some(b => b.dataset.key === a));
-key = freeArrows.length > 0
-? freeArrows[Math.floor(Math.random() * freeArrows.length)]
-: arrows[Math.floor(Math.random() * arrows.length)];
-}
-const btn = document.createElement("button");
-btn.type = "button";
-btn.classList.add("button-circle");
-let valueText = "";
-if (type === "green") {
-btn.classList.add("green");
-const greenOptions = isDesktop ? [0.420, 0.450, 0.500, 0.550] : [0.200, 0.250, 0.280, 0.300];
-const value = isSavedObject ? Number(valueStr) : greenOptions[Math.floor(Math.random() * greenOptions.length)];
-btn.dataset.value = value;
+function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCategory, btnSize) {
+        const timerRadius = isDesktop ? 102 : 80;
+        const minCenterDist = timerRadius + btnSize / 2 + 16;
+        const minSameColorDist = isDesktop ? 310 : 175;
+        const minSameHistoryDist = isDesktop ? 230 : 165;
+        const colAlignTol = isDesktop ? 115 : 75;
+        const rowAlignTol = isDesktop ? 80 : 48;
+        const margin = 10;
+        const topHudMargin = GAMEPLAY_SAFE_TOP;
+        const bottomSafeMargin = 14;
+
+        const screenW = window.innerWidth;
+        const screenH = window.innerHeight;
+        const centerX = screenW / 2;
+        const centerY = screenH / 2;
+        const cornerBlockX = screenW * 0.14;
+        const cornerBlockY = screenH * 0.16;
+
+        const minX = margin;
+        const maxX = Math.max(margin + 4, screenW - btnSize - margin);
+        const minY = topHudMargin;
+        const maxY = Math.max(topHudMargin + 4, screenH - btnSize - bottomSafeMargin);
+
+        const swapPool = vacatedSpotsByColor[oppositeCategory];
+        const swapTarget = swapPool.length > 0 ? swapPool[swapPool.length - 1] : null;
+        const sameHistory = recentSameColorCoords[currentCategory];
+
+        const activeInfo = activeButtons.map(b => {
+            const bx = parseFloat(b.style.left) || 0;
+            const by = parseFloat(b.style.top) || 0;
+            const bSz = Number(b.dataset.btnSize) || btnSize;
+            const bPos = b.dataset.isPos === "1";
+            return {
+                cx: bx + bSz / 2,
+                cy: by + bSz / 2,
+                size: bSz,
+                isPos: bPos,
+                inTopHalf: (by + bSz / 2) < centerY
+            };
+        });
+
+        const maxPerHalf = isPositiveType ? 2 : 1;
+        let topSameCount = 0;
+        let bottomSameCount = 0;
+        for (let i = 0; i < activeInfo.length; i++) {
+            if (activeInfo[i].isPos === isPositiveType) {
+                if (activeInfo[i].inTopHalf) topSameCount++;
+                else bottomSameCount++;
+            }
+        }
+
+        function evaluateCandidate(cxCandidate, cyCandidate, strictMode) {
+            if (isDesktop) {
+                const inLeft = cxCandidate < cornerBlockX;
+                const inRight = cxCandidate > screenW - cornerBlockX;
+                const inTop = cyCandidate < cornerBlockY;
+                const inBottom = cyCandidate > screenH - cornerBlockY;
+                if ((inLeft || inRight) && (inTop || inBottom)) return false;
+            }
+
+            if (Math.hypot(cxCandidate - centerX, cyCandidate - centerY) < minCenterDist) {
+                return false;
+            }
+
+            if (strictMode) {
+                const inTop = cyCandidate < centerY;
+                if (inTop && topSameCount >= maxPerHalf) return false;
+                if (!inTop && bottomSameCount >= maxPerHalf) return false;
+            }
+
+            for (let i = 0; i < activeInfo.length; i++) {
+                const ex = activeInfo[i];
+                const dist = Math.hypot(cxCandidate - ex.cx, cyCandidate - ex.cy);
+                const minNoOverlapDist = (btnSize + ex.size) / 2 + 18;
+                if (dist < minNoOverlapDist) return false;
+
+                if (strictMode && ex.isPos === isPositiveType) {
+                    if (dist < minSameColorDist) return false;
+                    if (Math.abs(cxCandidate - ex.cx) < colAlignTol) return false;
+                    if (Math.abs(cyCandidate - ex.cy) < rowAlignTol) return false;
+                }
+            }
+
+            if (strictMode) {
+                for (let j = 0; j < sameHistory.length; j++) {
+                    if (Math.hypot(cxCandidate - sameHistory[j].cx, cyCandidate - sameHistory[j].cy) < minSameHistoryDist) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        if (swapTarget) {
+            const spread = isDesktop ? 115 : 70;
+            for (let t = 0; t < 30; t++) {
+                const rx = Math.max(minX, Math.min(maxX, swapTarget.x + (Math.random() * 2 - 1) * spread));
+                const ry = Math.max(minY, Math.min(maxY, swapTarget.y + (Math.random() * 2 - 1) * spread));
+                const cx = rx + btnSize / 2;
+                const cy = ry + btnSize / 2;
+                if (evaluateCandidate(cx, cy, true)) {
+                    swapPool.pop();
+                    return { x: rx, y: ry, cx, cy };
+                }
+            }
+        }
+
+        for (let t = 0; t < 80; t++) {
+            const rx = minX + Math.random() * (maxX - minX);
+            const ry = minY + Math.random() * (maxY - minY);
+            const cx = rx + btnSize / 2;
+            const cy = ry + btnSize / 2;
+            if (evaluateCandidate(cx, cy, true)) {
+                return { x: rx, y: ry, cx, cy };
+            }
+        }
+
+        for (let t = 0; t < 120; t++) {
+            const rx = minX + Math.random() * (maxX - minX);
+            const ry = minY + Math.random() * (maxY - minY);
+            const cx = rx + btnSize / 2;
+            const cy = ry + btnSize / 2;
+            if (evaluateCandidate(cx, cy, false)) {
+                return { x: rx, y: ry, cx, cy };
+            }
+        }
+
+        const stepX = Math.max(14, (maxX - minX) / 10);
+        const stepY = Math.max(14, (maxY - minY) / 14);
+        for (let gx = minX; gx <= maxX; gx += stepX) {
+            for (let gy = minY; gy <= maxY; gy += stepY) {
+                const cx = gx + btnSize / 2;
+                const cy = gy + btnSize / 2;
+                if (evaluateCandidate(cx, cy, false)) {
+                    return { x: gx, y: gy, cx, cy };
+                }
+            }
+        }
+
+        let bestPoint = { x: minX, y: minY, cx: minX + btnSize / 2, cy: minY + btnSize / 2 };
+        let bestMinDist = -1;
+        for (let gx = minX; gx <= maxX; gx += stepX) {
+            for (let gy = minY; gy <= maxY; gy += stepY) {
+                const cx = gx + btnSize / 2;
+                const cy = gy + btnSize / 2;
+                if (Math.hypot(cx - centerX, cy - centerY) < minCenterDist) continue;
+                let localMin = Infinity;
+                for (let i = 0; i < activeInfo.length; i++) {
+                    const d = Math.hypot(cx - activeInfo[i].cx, cy - activeInfo[i].cy);
+                    if (d < localMin) localMin = d;
+                }
+                if (localMin > bestMinDist) {
+                    bestMinDist = localMin;
+                    bestPoint = { x: gx, y: gy, cx, cy };
+                }
+            }
+        }
+        return bestPoint;
+    }
+
+    function createButton(forcedCategoryOrConfig = null, initialPenaltyMs = 0) {
+        let type = "green";
+        let key = "";
+        let valueStr = "";
+        const isSavedObject = forcedCategoryOrConfig && typeof forcedCategoryOrConfig === "object";
+
+        if (isSavedObject) {
+            type = forcedCategoryOrConfig.action;
+            key = forcedCategoryOrConfig.key;
+            valueStr = forcedCategoryOrConfig.value;
+        } else {
+            if (activeButtons.length >= MAX_TOTAL_BUTTONS) return;
+            const category = (forcedCategoryOrConfig === "green" || forcedCategoryOrConfig === "red")
+                ? forcedCategoryOrConfig
+                : getNextBalancedCategory();
+
+            let greenSlotsCount = 0;
+            let redSlotsCount = 0;
+            for (let i = 0; i < activeButtons.length; i++) {
+                if (activeButtons[i].dataset.isPos === "1") greenSlotsCount++;
+                else redSlotsCount++;
+            }
+            if (category === "green" && greenSlotsCount >= TARGET_GREEN_COUNT) return;
+            if (category === "red" && redSlotsCount >= TARGET_RED_COUNT) return;
+            type = category;
+
+            let hasSpecialOnScreen = false;
+            for (let i = 0; i < activeButtons.length; i++) {
+                const a = activeButtons[i].dataset.action;
+                if (a === "gold" || a === "ice" || a === "bomb" || a === "clock") {
+                    hasSpecialOnScreen = true;
+                    break;
+                }
+            }
+            const canSpawnPowerup = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 8 && time < 3.0;
+            const canSpawnBomb = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 8;
+
+            if (type === "green" && canSpawnPowerup) {
+                const rand = Math.random();
+                if (rand < 0.008 && !isSlowMo) type = "clock";
+                else if (rand < 0.017 && !isFrozen) type = "ice";
+                else if (rand < 0.027 && !doubleBonus) type = "gold";
+            } else if (type === "red" && canSpawnBomb) {
+                if (Math.random() < 0.014) type = "bomb";
+            }
+
+            if (type === "gold" || type === "ice" || type === "bomb" || type === "clock") {
+                normalSpawnsSinceLastSpecial = 0;
+            } else {
+                normalSpawnsSinceLastSpecial++;
+            }
+
+            // Assegna sempre un tasto unico tra (1, 0, J, S, Q): mai due lettere uguali sullo schermo
+            const usedKeys = activeButtons.map(b => b.dataset.key);
+            const freeKeys = pcKeys.filter(k => !usedKeys.includes(k));
+            key = freeKeys.length > 0
+                ? freeKeys[Math.floor(Math.random() * freeKeys.length)]
+                : pcKeys[Math.floor(Math.random() * pcKeys.length)];
+        }
+
+        const btn = document.createElement("button");
+        btn.classList.add("button-circle");
+        if (isSavedObject) btn.style.animation = "none";
+
+        // Anello di scadenza associato alla durata individuale del pulsante.
+        const ring = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        ring.setAttribute("class", "btn-expiry-ring");
+        ring.setAttribute("viewBox", "0 0 100 100");
+        const ringCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        ringCircle.setAttribute("cx", "50");
+        ringCircle.setAttribute("cy", "50");
+        ringCircle.setAttribute("r", "47");
+        ringCircle.style.strokeDasharray = "295.31";
+        ringCircle.style.strokeDashoffset = "0";
+        ring.appendChild(ringCircle);
+
+        let valueText = "";
+
+        if (type === "green") {
+            btn.classList.add("green");
+            let greenProfileIndex = isSavedObject
+                ? DESKTOP_GREEN_PROFILES.findIndex(profile => Math.abs(profile.time - Number(valueStr)) < 0.001)
+                : -1;
+            if (greenProfileIndex < 0) greenProfileIndex = Math.floor(Math.random() * DESKTOP_GREEN_PROFILES.length);
+            const greenProfile = DESKTOP_GREEN_PROFILES[greenProfileIndex];
+            const mobileGreenOptions = [0.290, 0.300, 0.320, 0.350];
+            const value = isSavedObject
+                ? Number(valueStr)
+                : (isDesktop ? greenProfile.time : mobileGreenOptions[Math.floor(Math.random() * mobileGreenOptions.length)]);
+            if (isDesktop) {
+                const savedPoints = Number(forcedCategoryOrConfig && forcedCategoryOrConfig.points);
+                btn.dataset.points = String(savedPoints > 0 ? savedPoints : greenProfile.points);
+            }
+            btn.dataset.value = value;
 valueText = "+" + value.toFixed(3);
 } else if (type === "red") {
 btn.classList.add("red");
@@ -1975,19 +2811,22 @@ const btnSize = isDesktop ? 184 : 118;
 btn.dataset.key = key;
 btn.dataset.action = type;
 btn.dataset.isPos = isPositiveType ? "1" : "0";
-btn.dataset.btnSize = String(btnSize);
+btn.dataset.btnSize = btnSize;
 btn.dataset.totalMs = isSavedObject ? (forcedCategoryOrConfig.totalMs || individualTotalMs) : individualTotalMs;
 btn.dataset.remainingMs = isSavedObject ? forcedCategoryOrConfig.remainingMs : effectiveRemMs;
 btn.style.width = btnSize + "px";
 btn.style.height = btnSize + "px";
-btn.style.touchAction = "none";
-btn.style.userSelect = "none";
 renderButtonInner(btn, type, valueText);
+const expiryRatio = Math.max(0, Math.min(1, Number(btn.dataset.remainingMs) / Math.max(1, Number(btn.dataset.totalMs))));
+ringCircle.style.strokeDashoffset = (295.31 * (1 - expiryRatio)).toFixed(1);
+btn.appendChild(ring);
 let x = 0;
 let y = 0;
 if (isSavedObject) {
-x = forcedCategoryOrConfig.left;
-y = forcedCategoryOrConfig.top;
+const maxSavedX = Math.max(10, window.innerWidth - btnSize - 10);
+const maxSavedY = Math.max(GAMEPLAY_SAFE_TOP, window.innerHeight - btnSize - 14);
+x = Math.min(maxSavedX, Math.max(10, Number(forcedCategoryOrConfig.left) || 10));
+y = Math.min(maxSavedY, Math.max(GAMEPLAY_SAFE_TOP, Number(forcedCategoryOrConfig.top) || GAMEPLAY_SAFE_TOP));
 } else {
 const pos = computeFastSwapPosition(isPositiveType, currentCategory, oppositeCategory, btnSize);
 x = pos.x;
@@ -1996,8 +2835,7 @@ recentSameColorCoords[currentCategory].push({
 x: pos.x,
 y: pos.y,
 cx: pos.cx,
-cy: pos.cy,
-category: currentCategory
+cy: pos.cy
 });
 if (recentSameColorCoords[currentCategory].length > 5) {
 recentSameColorCoords[currentCategory].shift();
@@ -2005,12 +2843,11 @@ recentSameColorCoords[currentCategory].shift();
 }
 btn.style.left = x + "px";
 btn.style.top = y + "px";
-const onTapHandler = (e) => {
-if (e.cancelable) e.preventDefault();
+btn.onpointerdown = (e) => {
+e.preventDefault();
 e.stopPropagation();
 activateButton(btn);
 };
-btn.addEventListener("pointerdown", onTapHandler, { passive: false });
 game.appendChild(btn);
 activeButtons.push(btn);
 }
@@ -2021,12 +2858,12 @@ let isDiamond = false;
 if (mode === "gold") { count = isDesktop ? 14 : 8; colors = ["#fde047", "#f59e0b", "#ffffff"]; isDiamond = true; }
 else if (mode === "ice") { count = isDesktop ? 14 : 8; colors = ["#ffffff", "#bae6fd", "#38bdf8", "#0284c7"]; isDiamond = true; }
 else if (mode === "clock") { count = isDesktop ? 12 : 7; colors = ["#f5d0fe", "#c084fc", "#fde047"]; isDiamond = true; }
-else if (mode === "bomb") { count = isDesktop ? 16 : 9; colors = ["#ef4444", "#f97316", "#facc15", "#1e293b"]; }
+else if (mode === "bomb") { count = isDesktop ? 16 : 10; colors = ["#ef4444", "#f97316", "#facc15", "#1e293b"]; }
 const frag = document.createDocumentFragment();
 for (let i = 0; i < count; i++) {
 const spark = document.createElement("span");
 spark.className = "fx-spark" + (isDiamond ? " diamond" : "");
-const size = (6 + Math.random() * 5).toFixed(0) + "px";
+const size = (6 + Math.random() * 6).toFixed(0) + "px";
 const color = colors[Math.floor(Math.random() * colors.length)];
 spark.style.width = size;
 spark.style.height = size;
@@ -2038,19 +2875,29 @@ spark.style.top = y + "px";
 spark.style.setProperty("--dx", (Math.cos(angle) * radius) + "px");
 spark.style.setProperty("--dy", (Math.sin(angle) * radius) + "px");
 frag.appendChild(spark);
-setTimeout(() => { if (spark.parentNode) spark.remove(); }, 440);
+setTimeout(() => { if (spark.parentNode) spark.remove(); }, 420);
 }
 game.appendChild(frag);
 }
 function activateButton(btn) {
-if (!btn || btn.dataset.consumed === "1" || !btn.parentNode || !running || isPaused) return;
-btn.dataset.consumed = "1";
+if (!btn || !btn.parentNode || !running || isPaused) return;
 const action = btn.dataset.action;
-const bx = parseFloat(btn.style.left) || 0;
-const by = parseFloat(btn.style.top) || 0;
-const bSz = Number(btn.dataset.btnSize) || (isDesktop ? 184 : 118);
-const centerX = bx + bSz / 2;
-const centerY = by + bSz / 2;
+const btnLeft = parseFloat(btn.style.left) || 0;
+const btnTop = parseFloat(btn.style.top) || 0;
+const btnSz = Number(btn.dataset.btnSize) || (isDesktop ? 184 : 118);
+const centerX = btnLeft + btnSz / 2;
+const centerY = btnTop + btnSz / 2;
+if (window.timeTapFx) {
+const impactColors = {
+green: "#4ade80",
+red: "#fb4b5b",
+ice: "#7dd3fc",
+clock: "#c084fc",
+bomb: "#ff5b36",
+gold: "#facc15"
+};
+window.timeTapFx.burst(centerX, centerY, impactColors[action] || "#ffffff", action === "bomb" ? 30 : 12, action === "bomb" ? 1.25 : 0.8);
+}
 if (action === "green") {
 const wasCritical = time <= 0.6 && !isFrozen;
 const value = Number(btn.dataset.value);
@@ -2064,8 +2911,14 @@ time = rawNextTime;
 }
 comboCount++;
 if (comboCount > maxComboRun) maxComboRun = comboCount;
+if (comboCount === 15 && window.timeTapFx) {
+window.timeTapFx.text(centerX, centerY - 24, "COMBO x15", "#fff4b1", 31);
+} else if ([5, 10, 20, 30].includes(comboCount) && window.timeTapFx) {
+const milestoneColor = comboCount >= 20 ? "#ffd84c" : "#7de8ff";
+window.timeTapFx.milestone(centerX, centerY, "COMBO x" + comboCount, milestoneColor, comboCount >= 20 ? 1.2 : 1);
+}
 const basePoints = 100 + comboCount * 20;
-const earnedPoints = isDesktop ? Math.round(basePoints * 1.5) : basePoints;
+const earnedPoints = isDesktop ? (Number(btn.dataset.points) || 400) : basePoints;
 score += earnedPoints;
 if (window.ttProgressionEngine) {
 window.ttProgressionEngine.onGreenHit(score, comboCount);
@@ -2076,9 +2929,7 @@ requestAnimationFrame(() => {
 if (running) timerCircle.classList.add("timer-bounce");
 });
 }
-if (isDesktop || comboCount % 2 === 0) {
 spawnTapRipple(centerX, centerY, doubleBonus ? "#fde047" : "#4ade80");
-}
 spawnStars(centerX, centerY, "green");
 spawnFloatingText(
 centerX,
@@ -2099,9 +2950,14 @@ showMessage("+20% XP BONUS!", "Twenty percent X P bonus!");
 } else if (comboCount > 0 && comboCount % 80 === 0) {
 overdriveRemainingMs = 6000;
 feverNoteStep = 0;
+playSynthEffect("fever");
 playFeverRushBeat();
+spawnImpactBurst(window.innerWidth / 2, window.innerHeight / 2, "#ffd84c", 34, 1.2);
+if (window.timeTapFx) window.timeTapFx.milestone(window.innerWidth / 2, window.innerHeight / 2, "FEVER!", "#ffd84c", 1.45);
+triggerWorldFlash("#ffe88a", 0.26);
 showMessage("FEVER x" + comboCount + "!", "Fever mode!");
 } else if (wasCritical) {
+if (window.timeTapFx) window.timeTapFx.text(centerX, centerY - 24, "PERFECT!", "#fff8d5", 31);
 triggerScreenShake();
 playSynthEffect("epic");
 showMessage("EPIC SAVE!", "Epic save!");
@@ -2130,6 +2986,7 @@ return;
 playSynthEffect("ice");
 isFrozen = true;
 freezeRemainingMs = isDesktop ? 1700 : 1000;
+lastTimerVisualState = "";
 updateTimerVisuals();
 spawnTapRipple(centerX, centerY, "#38bdf8");
 spawnStars(centerX, centerY, "ice");
@@ -2139,6 +2996,7 @@ showMessage("FREEZE!", "Freeze!");
 playSynthEffect("clock");
 isSlowMo = true;
 slowMoRemainingMs = isDesktop ? 2550 : 1500;
+lastTimerVisualState = "";
 updateTimerVisuals();
 spawnTapRipple(centerX, centerY, "#c084fc");
 spawnStars(centerX, centerY, "clock");
@@ -2147,6 +3005,8 @@ showMessage("SLOW TIME!", "Slow time!");
 } else if (action === "bomb") {
 triggerScreenShake();
 playSynthEffect("bomb");
+spawnImpactBurst(centerX, centerY, "#ff5b36", 38, 1.25);
+triggerWorldFlash("#ff593a", 0.34);
 spawnTapRipple(centerX, centerY, "#ef4444");
 spawnStars(centerX, centerY, "bomb");
 spawnFloatingText(centerX, centerY, "BOOM!", "#ef4444");
@@ -2165,9 +3025,9 @@ spawnStars(centerX, centerY, "gold");
 spawnFloatingText(centerX, centerY, isDesktop ? "2X TIME 1.7s!" : "2X TIME 1s!", "#facc15");
 showMessage("2X TIME!", "Double time!");
 }
-const formattedT = time.toFixed(1);
-lastDisplayedTimeStr = formattedT;
-timerCircle.textContent = formattedT;
+const fmtT = time.toFixed(1);
+lastDisplayedTimeStr = fmtT;
+timerCircle.textContent = fmtT;
 scoreText.textContent = "SCORE: " + fmtNum(score);
 comboText.textContent = "COMBO " + comboCount;
 comboText.classList.toggle("combo-fire", comboCount >= 10);
@@ -2187,6 +3047,8 @@ showMessage("LEGENDARY!", "Legendary!");
 function showMessage(text, spokenText = "") {
 clearTimeout(messageTimeout);
 specialMessage.textContent = text;
+specialMessage.style.display = "none";
+void specialMessage.offsetWidth;
 specialMessage.style.display = "block";
 if (spokenText) speakEnglish(spokenText, 1.08, 1.12);
 messageTimeout = setTimeout(() => {
@@ -2205,8 +3067,7 @@ const removedPos = {
 x: oldX,
 y: oldY,
 cx: oldX + size / 2,
-cy: oldY + size / 2,
-category: cat
+cy: oldY + size / 2
 };
 vacatedSpotsByColor[cat].push(removedPos);
 if (vacatedSpotsByColor[cat].length > 4) {
@@ -2224,61 +3085,264 @@ if (running && !isPaused) {
 scheduleCalmSpawn(RESPAWN_CALM_DELAY_MS);
 }
 }
-function animateScoreCounter(element, targetValue, onComplete) {
-let current = 0;
-const steps = 35;
-const increment = targetValue / steps;
-const counter = setInterval(() => {
-current += increment;
-if (current >= targetValue) {
-current = targetValue;
-clearInterval(counter);
-element.textContent = fmtNum(Math.round(current));
-if (onComplete) onComplete();
-} else {
-element.textContent = fmtNum(Math.round(current));
-}
-}, 25);
-}
 function gameOver() {
-if (!running) return;
 running = false;
 isPaused = false;
-isResumingCountdown = false;
 isFrozen = false;
 isSlowMo = false;
 doubleBonus = false;
 overdriveRemainingMs = 0;
 pauseCooldownRemainingMs = 0;
-updatePauseButtonUI();
+cgGameplayStop();
+cgAudioPausedByGame = false;
+cgApplyAudioPolicy();
 clearSavedPausedState();
+updatePauseButtonUI();
 clearInterval(gameLoopInterval);
+gameLoopInterval = null;
 clearPendingSpawns();
-timerCircle.classList.remove("timer-panic", "timer-frozen", "timer-slowmo", "timer-max-cap");
-game.classList.remove("slowmo-active", "overdrive-active");
 while (activeButtons.length > 0) {
-const firstBtn = activeButtons.shift();
-if (firstBtn && firstBtn.parentNode) firstBtn.remove();
+const b = activeButtons.shift();
+if (b && b.parentNode) b.remove();
 }
+game.style.display = "none";
+game.classList.remove("overdrive-active", "slowmo-active");
+timerCircle.classList.remove("timer-panic", "timer-frozen", "timer-slowmo", "timer-max-cap");
 finalizeRunStatsAndShowSummary();
 }
+function animateScoreCounter(element, target, onComplete) {
+let current = 0;
+const duration = 950;
+const steps = 28;
+const increment = Math.max(1, Math.ceil(target / steps));
+const intervalTime = duration / steps;
+const counter = setInterval(() => {
+current += increment;
+if (current >= target) {
+current = target;
+clearInterval(counter);
+element.textContent = fmtNum(current);
+if (onComplete) onComplete();
+} else {
+element.textContent = fmtNum(current);
+}
+}, intervalTime);
+}
+function launchFreshNewRun() {
+clearCountdownTimeouts();
+clearSavedPausedState();
+clearTimeout(messageTimeout);
+specialMessage.style.display = "none";
+initAudio();
+stopHomeSymphony();
+menu.style.display = "none";
+gameOverScreen.style.display = "none";
+if (pauseOverlay) pauseOverlay.style.display = "none";
+if (confirmNewRunModal) confirmNewRunModal.style.display = "none";
+if (postGameItemPromptModal) postGameItemPromptModal.style.display = "none";
+game.style.display = "block";
+game.classList.remove("overdrive-active", "slowmo-active");
+time = baseTime;
+score = 0;
+comboCount = 0;
+maxComboRun = 0;
+doubleBonus = false;
+isFrozen = false;
+isSlowMo = false;
+isPaused = false;
+cgAudioPausedByGame = false;
+cgApplyAudioPolicy();
+secondChanceUsed = false;
+normalSpawnsSinceLastSpecial = 8;
+freezeRemainingMs = 0;
+slowMoRemainingMs = 0;
+doubleBonusRemainingMs = 0;
+overdriveRemainingMs = 0;
+pauseCooldownRemainingMs = 0;
+lastDisplayedTimeStr = "";
+lastTimerVisualState = "";
+updatePauseButtonUI();
+if (window.ttProgressionEngine) {
+window.ttProgressionEngine.onRunStart();
+}
+timerCircle.textContent = time.toFixed(1);
+timerCircle.classList.remove("timer-panic", "timer-frozen", "timer-slowmo", "timer-max-cap");
+updateTimerVisuals();
+scoreText.textContent = "SCORE: 0";
+comboText.textContent = "COMBO 0";
+comboText.classList.remove("combo-fire");
+countdown.style.display = "block";
+triggerCountdownStep("3", "beep", "Three!", 1.0);
+scheduleCountdownTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 1000);
+scheduleCountdownTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
+scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.15), 3000);
+scheduleCountdownTimeout(() => {
+countdown.style.display = "none";
+startGame(false);
+}, 4000);
+}
+function restoreAndResumeSavedRun() {
+const raw = localStorage.getItem(PAUSE_STATE_KEY);
+if (!raw) {
+launchFreshNewRun();
+return;
+}
+let saved = null;
+try { saved = JSON.parse(raw); } catch (e) { saved = null; }
+if (!saved || typeof saved.time !== "number" || saved.time <= 0) {
+launchFreshNewRun();
+return;
+}
+time = saved.time;
+score = saved.score || 0;
+comboCount = saved.comboCount || 0;
+maxComboRun = saved.maxComboRun || comboCount;
+doubleBonus = Boolean(saved.doubleBonus);
+doubleBonusRemainingMs = saved.doubleBonusRemainingMs || 0;
+isFrozen = Boolean(saved.isFrozen);
+freezeRemainingMs = saved.freezeRemainingMs || 0;
+isSlowMo = Boolean(saved.isSlowMo);
+slowMoRemainingMs = saved.slowMoRemainingMs || 0;
+overdriveRemainingMs = saved.overdriveRemainingMs || 0;
+secondChanceUsed = false;
+lastDisplayedTimeStr = "";
+lastTimerVisualState = "";
+while (activeButtons.length > 0) {
+const b = activeButtons.shift();
+if (b && b.parentNode) b.remove();
+}
+if (Array.isArray(saved.buttons)) {
+saved.buttons.forEach(cfg => createButton(cfg));
+}
+activeButtons.forEach(b => { b.style.visibility = "hidden"; });
+timerCircle.textContent = time.toFixed(1);
+scoreText.textContent = "SCORE: " + fmtNum(score);
+comboText.textContent = "COMBO " + comboCount;
+comboText.classList.toggle("combo-fire", comboCount >= 10);
+updateTimerVisuals();
+running = true;
+isPaused = true;
+runResumeCountdown(() => {
+isPaused = false;
+activeButtons.forEach(b => { b.style.visibility = "visible"; });
+clearSavedPausedState();
+pauseCooldownRemainingMs = PAUSE_COOLDOWN_MS;
+updatePauseButtonUI();
+startGame(true);
+});
+}
+function concludeAbandonedSavedRun() {
+const raw = localStorage.getItem(PAUSE_STATE_KEY);
+clearSavedPausedState();
+if (!raw) return;
+let saved = null;
+try { saved = JSON.parse(raw); } catch (e) { saved = null; }
+if (!saved) return;
+const abandonedScore = Number(saved.score) || 0;
+const abandonedCombo = Number(saved.maxComboRun) || Number(saved.comboCount) || 0;
+const xpBefore = calculateTotalXP();
+const isNewBest = abandonedScore > record && abandonedScore > 0;
+gamesPlayed++;
+totalScoreAccumulated += abandonedScore;
+if (isNewBest) {
+record = abandonedScore;
+localStorage.setItem("record", record);
+}
+localStorage.setItem("gamesPlayed", gamesPlayed);
+localStorage.setItem("totalScoreAccumulated", totalScoreAccumulated);
+if (abandonedCombo > bestCombo) {
+bestCombo = abandonedCombo;
+localStorage.setItem("bestCombo", bestCombo);
+}
+if (window.ttProgressionEngine) {
+window.ttProgressionEngine.onRunEnd(abandonedScore, abandonedCombo, true, 0);
+}
+refreshAllProfileAndRankUI(xpBefore);
+syncPlayerToCloud(playerUsername);
+}
+playBtn.addEventListener("click", () => {
+playSynthEffect("click");
+if (hasSavedRun()) restoreAndResumeSavedRun();
+else launchFreshNewRun();
+});
+if (discardSavedBtn && confirmNewRunModal) {
+discardSavedBtn.addEventListener("click", () => {
+playSynthEffect("click");
+confirmNewRunModal.style.display = "flex";
+});
+}
+if (confirmNewRunYesBtn && confirmNewRunModal) {
+confirmNewRunYesBtn.addEventListener("click", () => {
+playSynthEffect("click");
+concludeAbandonedSavedRun();
+confirmNewRunModal.style.display = "none";
+launchFreshNewRun();
+});
+}
+if (confirmNewRunNoBtn && confirmNewRunModal) {
+confirmNewRunNoBtn.addEventListener("click", () => {
+playSynthEffect("click");
+confirmNewRunModal.style.display = "none";
+});
+}
+playAgainBtn.addEventListener("click", () => {
+if (isAnimatingRecord) return;
+playSynthEffect("click");
+if (cgGamesPlayedCounter > 0 && cgGamesPlayedCounter % 3 === 0) {
+cgShowMidgameAd(() => {
+launchFreshNewRun();
+});
+} else {
+launchFreshNewRun();
+}
+});
+if (homeBtn) {
+homeBtn.addEventListener("click", () => {
+if (isAnimatingRecord) return;
+playSynthEffect("click");
+returnToHome(false);
+});
+}
+// --- TASTIERA SU COMPUTER: 1, 0, J, S, Q PER I PULSANTI + D / SPAZIO PER PAUSA ---
 document.addEventListener("keydown", (event) => {
-        if (!running || isResumingCountdown) return;
-        const k = event.key.toLowerCase();
-        if (k === "d") {
-            event.preventDefault();
-            if (isPaused) { playSynthEffect("click"); resumeGame(); }
-            else if (pauseCooldownRemainingMs <= 0) { playSynthEffect("click"); pauseGame(); }
-        }
-    });
-
-    window.ttCoreBridge = {
+if (event.repeat) return;
+if ((event.code === "KeyD" || event.code === "Space") && running && !isResumingCountdown) {
+event.preventDefault();
+if (isPaused) { playSynthEffect("click"); resumeGame(); }
+else if (pauseCooldownRemainingMs <= 0) { playSynthEffect("click"); pauseGame(); }
+return;
+}
+if (!running || isPaused || isResumingCountdown) return;
+const codeMap = {
+Digit1: "Digit1", Numpad1: "Digit1",
+Digit0: "Digit0", Numpad0: "Digit0",
+KeyJ: "KeyJ",
+KeyS: "KeyS",
+KeyQ: "KeyQ"
+};
+const mappedCode = codeMap[event.code];
+if (mappedCode) {
+event.preventDefault();
+const targetBtn = activeButtons.find(b => b.dataset.key === mappedCode && b.parentNode);
+if (targetBtn) {
+activateButton(targetBtn);
+} else {
+playSynthEffect("miss");
+}
+}
+});
+window.ttCoreBridge = {
         playXpSound: () => playSynthEffect("xpclaim"),
         playClick: () => playSynthEffect("click"),
+        playWhoosh: () => playSynthEffect("whoosh"),
+        playError: () => playSynthEffect("error"),
+        playChestOpen: () => playSynthEffect("chest"),
+        playChestRarity: (rarity) => playSynthEffect("chest-" + rarity),
         playNewRecord: () => playSynthEffect("newrecord"),
         speak: (txt) => speakEnglish(txt, 1.08, 1.15),
         fireworks: (container) => launchFireworksShow(container),
         syncCloudNow: () => syncPlayerToCloud(playerUsername),
+        showRewardedAd: (onReward, onSkip) => cgShowRewardedAd(onReward, onSkip),
         setPlayerUsername: (newName, oldName = "") => {
             playerUsername = newName;
             localStorage.setItem("timeTapUsername", playerUsername);
@@ -2433,286 +3497,281 @@ document.addEventListener("keydown", (event) => {
         date.setUTCDate(date.getUTCDate() + 4 - dayNum);
         const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
         const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
-return date.getUTCFullYear() + "-W" + String(weekNo).padStart(2, "0");
-}
-function getTodayDateKey() {
-const d = new Date();
-return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-}
-function getPreviousMonthKey(monthKey) {
-const [y, m] = monthKey.split("-").map(Number);
-if (m === 1) return (y - 1) + "-12";
-return y + "-" + String(m - 1).padStart(2, "0");
-}
-function loadState() {
-    const curMonth = getCurrentMonthKey();
-    const curWeek = getCurrentWeekKey();
-    let state = {
-        monthKey: curMonth,
-        weekKey: curWeek,
-        lastDailyClaimDate: "",
-        weeklyGames: 0,
-        weeklyBestScore: 0,
-        weekly800kGames: 0,
-        monthlyGames: 0,
-        monthlyBestCombo: 0,
-        monthlyBestScore: 0,
-        monthlyTotalScore: 0,
-        claimedIds: {},
-        masterStreak: 0,
-        lastCompletedMonthKey: "",
-        activeMaestroRank: 0,
-        reviveTokens: 0,
-        xp15Tokens: 0,
-        xp2xTokens: 0,
-        luxuryChests: 0,
-        claimedLevelMilestones: {},
-        unlockedStyles: ["default"],
-        equippedColor: "default",
-        equippedFont: "",
-        equippedSymbol: ""
-    };
-    try {
-        const raw = localStorage.getItem(STATE_KEY) || localStorage.getItem("timeTapProgressionState_v2");
-        if (raw) state = Object.assign(state, JSON.parse(raw));
-    } catch (e) {}
-    state.reviveTokens = clampItemStack(state.reviveTokens);
-    state.xp15Tokens = clampItemStack(state.xp15Tokens);
-    state.xp2xTokens = clampItemStack(state.xp2xTokens);
-    state.luxuryChests = clampItemStack(state.luxuryChests);
-    if (state.weekKey !== curWeek) {
-        state.weekKey = curWeek;
-        state.weeklyGames = 0;
-        state.weeklyBestScore = 0;
-        state.weekly800kGames = 0;
-        delete state.claimedIds["w_40_games"];
+        return date.getUTCFullYear() + "-W" + String(weekNo).padStart(2, "0");
     }
-    if (state.monthKey !== curMonth) {
-        const prevMonth = getPreviousMonthKey(curMonth);
-        if (state.lastCompletedMonthKey !== prevMonth) {
-            state.masterStreak = 0;
-            state.activeMaestroRank = 0;
-        }
-        state.monthKey = curMonth;
-        state.monthlyGames = 0;
-        state.monthlyBestCombo = 0;
-        state.monthlyBestScore = 0;
-        state.monthlyTotalScore = 0;
-        state.claimedIds = {};
-    }
-    saveState(state);
-    return state;
-}
 
+    function getTodayDateKey() {
+        const d = new Date();
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+
+    function getPreviousMonthKey(monthKey) {
+        const [y, m] = monthKey.split("-").map(Number);
+        if (m === 1) return (y - 1) + "-12";
+        return y + "-" + String(m - 1).padStart(2, "0");
+    }
+
+    function loadState() {
+const curMonth = getCurrentMonthKey();
+const curWeek = getCurrentWeekKey();
+let state = {
+monthKey: curMonth,
+weekKey: curWeek,
+lastDailyClaimDate: "",
+weeklyGames: 0,
+weeklyBestScore: 0,
+weekly800kGames: 0,
+monthlyGames: 0,
+monthlyBestCombo: 0,
+monthlyBestScore: 0,
+monthlyTotalScore: 0,
+claimedIds: {},
+masterStreak: 0,
+lastCompletedMonthKey: "",
+activeMaestroRank: 0,
+reviveTokens: 0,
+xp15Tokens: 0,
+xp2xTokens: 0,
+luxuryChests: 0,
+claimedLevelMilestones: {},
+unlockedStyles: ["default"],
+equippedColor: "default",
+equippedFont: "",
+equippedSymbol: ""
+};
+try {
+const raw = localStorage.getItem(STATE_KEY) || localStorage.getItem("timeTapProgressionState_v2");
+if (raw) state = Object.assign(state, JSON.parse(raw));
+} catch (e) {}
+state.reviveTokens = clampItemStack(state.reviveTokens);
+state.xp15Tokens = clampItemStack(state.xp15Tokens);
+state.xp2xTokens = clampItemStack(state.xp2xTokens);
+state.luxuryChests = clampItemStack(state.luxuryChests);
+if (state.weekKey !== curWeek) {
+state.weekKey = curWeek;
+state.weeklyGames = 0;
+state.weeklyBestScore = 0;
+state.weekly800kGames = 0;
+delete state.claimedIds["w_40_games"];
+}
+if (state.monthKey !== curMonth) {
+const prevMonth = getPreviousMonthKey(curMonth);
+if (state.lastCompletedMonthKey !== prevMonth) {
+state.masterStreak = 0;
+state.activeMaestroRank = 0;
+}
+state.monthKey = curMonth;
+state.monthlyGames = 0;
+state.monthlyBestCombo = 0;
+state.monthlyBestScore = 0;
+state.monthlyTotalScore = 0;
+state.claimedIds = {};
+}
+saveState(state);
+return state;
+}
 function saveState(state) {
-    state.reviveTokens = clampItemStack(state.reviveTokens);
-    state.xp15Tokens = clampItemStack(state.xp15Tokens);
-    state.xp2xTokens = clampItemStack(state.xp2xTokens);
-    state.luxuryChests = clampItemStack(state.luxuryChests);
-    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+state.reviveTokens = clampItemStack(state.reviveTokens);
+state.xp15Tokens = clampItemStack(state.xp15Tokens);
+state.xp2xTokens = clampItemStack(state.xp2xTokens);
+state.luxuryChests = clampItemStack(state.luxuryChests);
+localStorage.setItem(STATE_KEY, JSON.stringify(state));
 }
-
 function showXpGainToast(text) {
-    const old = document.querySelector(".xp-claim-toast");
-    if (old) old.remove();
-    const toast = document.createElement("div");
-    toast.className = "xp-claim-toast";
-    toast.textContent = text;
-    document.body.appendChild(toast);
-    setTimeout(() => { if (toast.parentNode) toast.remove(); }, 2200);
+const old = document.querySelector(".xp-claim-toast");
+if (old) old.remove();
+const toast = document.createElement("div");
+toast.className = "xp-claim-toast";
+toast.textContent = text;
+document.body.appendChild(toast);
+setTimeout(() => { if (toast.parentNode) toast.remove(); }, 2200);
 }
-
 function grantBonusXPAnimated(amount, labelText) {
-    const beforeXP = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
-    const cur = Number(localStorage.getItem("storedBonusXP")) || 0;
-    localStorage.setItem("storedBonusXP", cur + amount);
-    if (window.ttCoreBridge) {
-        window.ttCoreBridge.playXpSound();
-        window.ttCoreBridge.refreshXPBar(beforeXP);
-    }
-    showXpGainToast(labelText || ("+" + amount.toLocaleString("it-IT") + " XP!"));
+const beforeXP = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
+const cur = Number(localStorage.getItem("storedBonusXP")) || 0;
+localStorage.setItem("storedBonusXP", cur + amount);
+if (window.ttCoreBridge) {
+window.ttCoreBridge.playXpSound();
+window.ttCoreBridge.refreshXPBar(beforeXP);
 }
-
+showXpGainToast(labelText || ("+" + amount.toLocaleString("it-IT") + " XP!"));
+}
 function syncLevelMilestones(currentLevel) {
-    const state = loadState();
-    let changed = false;
-    for (let lv = 20; lv <= currentLevel; lv += 20) {
-        const key = "revive20_" + lv;
-        if (!state.claimedLevelMilestones[key]) {
-            state.claimedLevelMilestones[key] = true;
-            state.reviveTokens = clampItemStack(state.reviveTokens + 2);
-            changed = true;
-        }
-    }
-    for (let lv = 25; lv <= currentLevel; lv += 25) {
-        const key = "xp15_" + lv;
-        if (!state.claimedLevelMilestones[key]) {
-            state.claimedLevelMilestones[key] = true;
-            state.xp15Tokens = clampItemStack(state.xp15Tokens + 1);
-            changed = true;
-        }
-    }
-    for (let lv = 20; lv <= currentLevel; lv += 20) {
-        const key = "chest_" + lv;
-        if (!state.claimedLevelMilestones[key]) {
-            state.claimedLevelMilestones[key] = true;
-            state.luxuryChests = clampItemStack(state.luxuryChests + 1);
-            changed = true;
-        }
-    }
-    if (changed) {
-        saveState(state);
-        updateAllAlertDots();
-    }
+const state = loadState();
+let changed = false;
+for (let lv = 20; lv <= currentLevel; lv += 20) {
+const key = "revive20_" + lv;
+if (!state.claimedLevelMilestones[key]) {
+state.claimedLevelMilestones[key] = true;
+state.reviveTokens = clampItemStack(state.reviveTokens + 2);
+changed = true;
 }
-
+}
+for (let lv = 25; lv <= currentLevel; lv += 25) {
+const key = "xp15_" + lv;
+if (!state.claimedLevelMilestones[key]) {
+state.claimedLevelMilestones[key] = true;
+state.xp15Tokens = clampItemStack(state.xp15Tokens + 1);
+changed = true;
+}
+}
+for (let lv = 20; lv <= currentLevel; lv += 20) {
+const key = "chest_" + lv;
+if (!state.claimedLevelMilestones[key]) {
+state.claimedLevelMilestones[key] = true;
+state.luxuryChests = clampItemStack(state.luxuryChests + 1);
+changed = true;
+}
+}
+if (changed) {
+saveState(state);
+updateAllAlertDots();
+}
+}
 function scaleMissionTarget(baseVal) {
-    return isDesktopDevice ? Math.max(1, Math.round(baseVal * 0.6)) : baseVal;
+return isDesktopDevice ? Math.max(1, Math.round(baseVal * 0.6)) : baseVal;
 }
-
 function fmtShortK(n) {
-    if (n >= 1000000) return (n / 1000000).toLocaleString("it-IT") + "M";
-    if (n >= 1000) return Math.round(n / 1000) + "K";
-    return String(n);
+if (n >= 1000000) return (n / 1000000).toLocaleString("it-IT") + "M";
+if (n >= 1000) return Math.round(n / 1000) + "K";
+return String(n);
 }
-
 function getMissionsCatalog(state) {
-    const wGamesTarget = scaleMissionTarget(40);
-    const wScoreMin = scaleMissionTarget(800000);
-    const g50 = scaleMissionTarget(50);
-    const c150 = scaleMissionTarget(150);
-    const s250k = scaleMissionTarget(250000);
-    const tot3m = scaleMissionTarget(3000000);
-    const g150 = scaleMissionTarget(150);
-    const c250 = scaleMissionTarget(250);
-    const s600k = scaleMissionTarget(600000);
-    const tot10m = scaleMissionTarget(10000000);
-    const g300 = scaleMissionTarget(300);
-    const c360 = scaleMissionTarget(360);
-    const s1m = scaleMissionTarget(1000000);
-    const tot25m = scaleMissionTarget(25000000);
-    const c540 = scaleMissionTarget(540);
-    const g500 = scaleMissionTarget(500);
-    const s1_5m = scaleMissionTarget(1500000);
-    const c720 = scaleMissionTarget(720);
-    const tot50m = scaleMissionTarget(50000000);
-    const s2_2m = scaleMissionTarget(2200000);
-    const c900 = scaleMissionTarget(900);
-    const g800 = scaleMissionTarget(800);
-
-    return [
-        {
-            id: "w_40_games",
-            type: "WEEKLY",
-            title: t("CAMPIONE SETTIMANALE", "WEEKLY CHAMPION"),
-            desc: t("Gioca " + wGamesTarget + " partite ognuna da almeno " + fmtShortK(wScoreMin) + " punti", "Play " + wGamesTarget + " games with at least " + fmtShortK(wScoreMin) + " points each"),
-            progress: state.weekly800kGames || 0,
-            target: wGamesTarget,
-            rewardType: "xp_and_chest",
-            rewardAmount: 500000,
-            chestCount: 1,
-            rewardLabel: t("+500K XP & 1 CASSA", "+500K XP & 1 CHEST")
-        },
-        {
-            id: "m_games_50",
-            type: "MONTHLY",
-            title: t("RISCALDAMENTO", "WARM UP"),
-            desc: t("Gioca " + g50 + " partite questo mese", "Play " + g50 + " games this month"),
-            progress: state.monthlyGames,
-            target: g50,
-            rewardType: "xp",
-            rewardAmount: 75000,
-            chestCount: 0,
-            rewardLabel: "+75.000 XP"
-        },
-        {
-            id: "m_combo_150",
-            type: "MONTHLY",
-            title: t("MANO FERMA", "STEADY HAND"),
-            desc: t("Raggiungi Combo " + c150 + " in una partita", "Reach " + c150 + " Combo in one run"),
-            progress: state.monthlyBestCombo,
-            target: c150,
-            rewardType: "xp",
-            rewardAmount: 100000,
-            chestCount: 0,
-            rewardLabel: "+100.000 XP"
-        },
-        {
-            id: "m_score_250k",
-            type: "MONTHLY",
-            title: t("SCALATORE", "CLIMBER"),
-            desc: t("Fai " + s250k.toLocaleString("it-IT") + " punti in una partita", "Score " + s250k.toLocaleString("en-US") + " points in one run"),
-            progress: state.monthlyBestScore,
-            target: s250k,
-            rewardType: "xp",
-            rewardAmount: 120000,
-            chestCount: 0,
-            rewardLabel: "+120.000 XP"
-        },
-        {
-            id: "m_total_3m",
-            type: "MONTHLY",
-            title: t("ACCUMULATORE", "ACCUMULATOR"),
-            desc: t("Accumula " + tot3m.toLocaleString("it-IT") + " punti nel mese", "Accumulate " + tot3m.toLocaleString("en-US") + " score this month"),
-            progress: state.monthlyTotalScore,
-            target: tot3m,
-            rewardType: "xp",
-            rewardAmount: 150000,
-            chestCount: 0,
-            rewardLabel: "+150.000 XP"
-        },
-        {
-            id: "m_games_150",
-            type: "MONTHLY",
-            title: t("GIOCATORE ASSIDUO", "DEDICATED PLAYER"),
-            desc: t("Gioca " + g150 + " partite questo mese", "Play " + g150 + " games this month"),
-            progress: state.monthlyGames,
-            target: g150,
-            rewardType: "xp",
-            rewardAmount: 200000,
-            chestCount: 0,
-            rewardLabel: "+200.000 XP"
-        },
-        {
-            id: "m_combo_250",
-            type: "MONTHLY",
-            title: t("RITMO PERFETTO", "PERFECT RHYTHM"),
-            desc: t("Raggiungi Combo " + c250 + " in una partita", "Reach " + c250 + " Combo in one run"),
-            progress: state.monthlyBestCombo,
-            target: c250,
-            rewardType: "xp",
-            rewardAmount: 250000,
-            chestCount: 0,
-            rewardLabel: "+250.000 XP"
-        },
-        {
-            id: "m_score_600k",
-            type: "MONTHLY",
-            title: t("CECCHINO VELOCE", "SPEED SNIPER"),
-            desc: t("Fai " + s600k.toLocaleString("it-IT") + " punti in una partita", "Score " + s600k.toLocaleString("en-US") + " points in one run"),
-            progress: state.monthlyBestScore,
-            target: s600k,
-            rewardType: "xp",
-            rewardAmount: 300000,
-            chestCount: 0,
-            rewardLabel: "+300.000 XP"
-        },
-        {
-            id: "m_total_10m",
-            type: "MONTHLY",
-            title: t("BANCHIERE D'ORO", "GOLD BANKER"),
-            desc: t("Accumula " + tot10m.toLocaleString("it-IT") + " punti nel mese", "Accumulate " + tot10m.toLocaleString("en-US") + " score this month"),
-            progress: state.monthlyTotalScore,
-            target: tot10m,
-            rewardType: "xp",
-            rewardAmount: 400000,
-            chestCount: 0,
-            rewardLabel: "+400.000 XP"
-        },
-        {
-            id: "m_games_300",
-            type: "MONTHLY",
-            title: t("INSTANCABILE", "RELENTLESS"),
+const wGamesTarget = scaleMissionTarget(40);
+const wScoreMin = scaleMissionTarget(800000);
+const g50 = scaleMissionTarget(50);
+const c150 = scaleMissionTarget(150);
+const s250k = scaleMissionTarget(250000);
+const tot3m = scaleMissionTarget(3000000);
+const g150 = scaleMissionTarget(150);
+const c250 = scaleMissionTarget(250);
+const s600k = scaleMissionTarget(600000);
+const tot10m = scaleMissionTarget(10000000);
+const g300 = scaleMissionTarget(300);
+const c360 = scaleMissionTarget(360);
+const s1m = scaleMissionTarget(1000000);
+const tot25m = scaleMissionTarget(25000000);
+const c540 = scaleMissionTarget(540);
+const g500 = scaleMissionTarget(500);
+const s1_5m = scaleMissionTarget(1500000);
+const c720 = scaleMissionTarget(720);
+const tot50m = scaleMissionTarget(50000000);
+const s2_2m = scaleMissionTarget(2200000);
+const c900 = scaleMissionTarget(900);
+const g800 = scaleMissionTarget(800);
+return [
+{
+id: "w_40_games",
+type: "WEEKLY",
+title: t("CAMPIONE SETTIMANALE", "WEEKLY CHAMPION"),
+desc: t("Gioca " + wGamesTarget + " partite ognuna da almeno " + fmtShortK(wScoreMin) + " punti", "Play " + wGamesTarget + " games with at least " + fmtShortK(wScoreMin) + " points each"),
+progress: state.weekly800kGames || 0,
+target: wGamesTarget,
+rewardType: "xp_and_chest",
+rewardAmount: 500000,
+chestCount: 1,
+rewardLabel: t("+500K XP & 1 CASSA", "+500K XP & 1 CHEST")
+},
+{
+id: "m_games_50",
+type: "MONTHLY",
+title: t("RISCALDAMENTO", "WARM UP"),
+desc: t("Gioca " + g50 + " partite questo mese", "Play " + g50 + " games this month"),
+progress: state.monthlyGames,
+target: g50,
+rewardType: "xp",
+rewardAmount: 75000,
+chestCount: 0,
+rewardLabel: "+75.000 XP"
+},
+{
+id: "m_combo_150",
+type: "MONTHLY",
+title: t("MANO FERMA", "STEADY HAND"),
+desc: t("Raggiungi Combo " + c150 + " in una partita", "Reach " + c150 + " Combo in one run"),
+progress: state.monthlyBestCombo,
+target: c150,
+rewardType: "xp",
+rewardAmount: 100000,
+chestCount: 0,
+rewardLabel: "+100.000 XP"
+},
+{
+id: "m_score_250k",
+type: "MONTHLY",
+title: t("SCALATORE", "CLIMBER"),
+desc: t("Fai " + s250k.toLocaleString("it-IT") + " punti in una partita", "Score " + s250k.toLocaleString("en-US") + " points in one run"),
+progress: state.monthlyBestScore,
+target: s250k,
+rewardType: "xp",
+rewardAmount: 120000,
+chestCount: 0,
+rewardLabel: "+120.000 XP"
+},
+{
+id: "m_total_3m",
+type: "MONTHLY",
+title: t("ACCUMULATORE", "ACCUMULATOR"),
+desc: t("Accumula " + tot3m.toLocaleString("it-IT") + " punti nel mese", "Accumulate " + tot3m.toLocaleString("en-US") + " score this month"),
+progress: state.monthlyTotalScore,
+target: tot3m,
+rewardType: "xp",
+rewardAmount: 150000,
+chestCount: 0,
+rewardLabel: "+150.000 XP"
+},
+{
+id: "m_games_150",
+type: "MONTHLY",
+title: t("GIOCATORE ASSIDUO", "DEDICATED PLAYER"),
+desc: t("Gioca " + g150 + " partite questo mese", "Play " + g150 + " games this month"),
+progress: state.monthlyGames,
+target: g150,
+rewardType: "xp",
+rewardAmount: 200000,
+chestCount: 0,
+rewardLabel: "+200.000 XP"
+},
+{
+id: "m_combo_250",
+type: "MONTHLY",
+title: t("RITMO PERFETTO", "PERFECT RHYTHM"),
+desc: t("Raggiungi Combo " + c250 + " in una partita", "Reach " + c250 + " Combo in one run"),
+progress: state.monthlyBestCombo,
+target: c250,
+rewardType: "xp",
+rewardAmount: 250000,
+chestCount: 0,
+rewardLabel: "+250.000 XP"
+},
+{
+id: "m_score_600k",
+type: "MONTHLY",
+title: t("CECCHINO VELOCE", "SPEED SNIPER"),
+desc: t("Fai " + s600k.toLocaleString("it-IT") + " punti in una partita", "Score " + s600k.toLocaleString("en-US") + " points in one run"),
+progress: state.monthlyBestScore,
+target: s600k,
+rewardType: "xp",
+rewardAmount: 300000,
+chestCount: 0,
+rewardLabel: "+300.000 XP"
+},
+{
+id: "m_total_10m",
+type: "MONTHLY",
+title: t("BANCHIERE D'ORO", "GOLD BANKER"),
+desc: t("Accumula " + tot10m.toLocaleString("it-IT") + " punti nel mese", "Accumulate " + tot10m.toLocaleString("en-US") + " score this month"),
+progress: state.monthlyTotalScore,
+target: tot10m,
+rewardType: "xp",
+rewardAmount: 400000,
+chestCount: 0,
+rewardLabel: "+400.000 XP"
+},
+{
+id: "m_games_300",
+type: "MONTHLY",
+title: t("INSTANCABILE", "RELENTLESS"),
 desc: t("Gioca " + g300 + " partite questo mese", "Play " + g300 + " games this month"),
 progress: state.monthlyGames,
 target: g300,
@@ -2891,8 +3950,8 @@ const textMap = {
 "#nameCustomModal .preview-label": "ANTEPRIMA LIVE",
 "#rankUpCelebration .celebration-tag": "LIVELLO AUMENTATO!",
 "#claimRankBtn": "FANTASTICO!",
-"#postGameItemPromptModal .postgame-prompt-title": "VUOI USARE UN OGGETTO?",
-"#postGameItemPromptModal .postgame-prompt-sub": "Hai oggetti speciali nello zaino! Vuoi usarne uno adesso?",
+"#postGameItemPromptModal .postgame-prompt-title": "CONTINUA O RADDOPPIA!",
+"#postGameItemPromptModal .postgame-prompt-sub": "Usa un oggetto dello zaino oppure guarda un breve video!",
 "#postGamePromptNoBtn": "NO, GRAZIE",
 "#newRecordMessage": "NUOVO RECORD!",
 "#playAgainBtn": "GIOCA",
@@ -3127,6 +4186,65 @@ row.appendChild(status);
 listEl.appendChild(row);
 });
 }
+const INVENTORY_ART_SVGS = {
+    "mini-chest-icon": `<svg class="inventory-art-svg" viewBox="0 0 100 86" aria-hidden="true">
+        <defs>
+            <linearGradient id="inv-crate" x1="0" y1="0" x2=".2" y2="1"><stop stop-color="#f4bd72"/><stop offset=".42" stop-color="#a95c32"/><stop offset="1" stop-color="#43272a"/></linearGradient>
+            <linearGradient id="inv-crate-metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff5c3"/><stop offset=".4" stop-color="#e4b54a"/><stop offset="1" stop-color="#805020"/></linearGradient>
+            <radialGradient id="inv-crate-gem" cx=".28" cy=".2"><stop stop-color="#fff"/><stop offset=".35" stop-color="#a8f6ff"/><stop offset="1" stop-color="#2184da"/></radialGradient>
+            <filter id="inv-crate-shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/><feOffset dy="4" result="o"/><feComponentTransfer in="o"><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <ellipse cx="50" cy="78" rx="35" ry="5" fill="#020617" opacity=".55"/>
+        <g filter="url(#inv-crate-shadow)">
+            <path d="M12 35 20 24h60l8 11v35H12z" fill="url(#inv-crate)" stroke="#391f20" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M17 37h66v7H17zm0 24h66v7H17z" fill="url(#inv-crate-metal)" stroke="#6b4225" stroke-width="1.5"/>
+            <path d="M26 34v34m48-34v34" stroke="url(#inv-crate-metal)" stroke-width="8"/>
+            <path d="M13 37h74v7H13z" fill="url(#inv-crate-metal)"/>
+            <path d="M18 34 24 20q2-5 8-5h36q6 0 8 5l8 15-7 6H24z" fill="url(#inv-crate)" stroke="#472527" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M22 35 30 19h40l8 16" fill="none" stroke="url(#inv-crate-metal)" stroke-width="5" stroke-linecap="round"/>
+            <path d="M44 38h12v17H44z" rx="3" fill="url(#inv-crate-metal)" stroke="#fff2b6" stroke-width="2"/>
+            <path d="m50 40 6 5-2 7h-8l-2-7z" fill="url(#inv-crate-gem)" stroke="#fff" stroke-width="1.4"/>
+            <circle cx="19" cy="40" r="1.8" fill="#fff"/><circle cx="81" cy="40" r="1.8" fill="#fff"/>
+        </g>
+    </svg>`,
+    "art-revive-heart": `<svg class="inventory-art-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+            <linearGradient id="inv-heart" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#fff3ff"/><stop offset=".23" stop-color="#ff9ed7"/><stop offset=".57" stop-color="#ed3e82"/><stop offset="1" stop-color="#84234e"/></linearGradient>
+            <linearGradient id="inv-heart-shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            <filter id="inv-heart-glow" x="-45%" y="-45%" width="190%" height="190%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="M50 85 17 55C-2 35 14 12 33 16c8 2 13 8 17 14 4-6 9-12 17-14 19-4 35 19 16 39z" fill="#551e49" opacity=".65" transform="translate(2 5)"/>
+        <path d="M50 82 18 53C0 35 14 14 32 17c8 1 14 7 18 14 4-7 10-13 18-14 18-3 32 18 14 36z" fill="url(#inv-heart)" stroke="#ffe0f4" stroke-width="3" filter="url(#inv-heart-glow)"/>
+        <path d="M24 33c3-8 12-11 20-6" fill="none" stroke="url(#inv-heart-shine)" stroke-width="7" stroke-linecap="round"/>
+        <path d="m54 36 7 12-6 2 4 12-14-17 7-1z" fill="#fff8d4" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="m17 18 2 5 5 2-5 2-2 5-2-5-5-2 5-2zM81 55l1.5 3.5L86 60l-3.5 1.5L81 65l-1.5-3.5L76 60l3.5-1.5z" fill="#fff" filter="url(#inv-heart-glow)"/>
+    </svg>`,
+    "art-xp-bolt": `<svg class="inventory-art-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+            <linearGradient id="inv-bolt" x1=".2" y1="0" x2=".7" y2="1"><stop stop-color="#fffbd0"/><stop offset=".28" stop-color="#ffe76c"/><stop offset=".65" stop-color="#f79b27"/><stop offset="1" stop-color="#bf4728"/></linearGradient>
+            <filter id="inv-bolt-glow" x="-55%" y="-45%" width="210%" height="190%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="M61 7 21 55h24l-7 38 43-55H54z" fill="#753a83" opacity=".75" transform="translate(3 4)"/>
+        <path d="M59 7 19 55h24l-7 38 43-55H52z" fill="url(#inv-bolt)" stroke="#fff3a7" stroke-width="4" stroke-linejoin="round" filter="url(#inv-bolt-glow)"/>
+        <path d="m56 21-23 29h18l-5 23 25-32H54z" fill="#fffde8" opacity=".92"/>
+        <path d="m20 22-4-7m66 5 6-5M16 74l-7 4" stroke="#fff" stroke-width="3" stroke-linecap="round" filter="url(#inv-bolt-glow)"/>
+    </svg>`,
+    "art-xp-star": `<svg class="inventory-art-svg" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+            <linearGradient id="inv-star-coin" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#fffbd0"/><stop offset=".22" stop-color="#ffe77a"/><stop offset=".55" stop-color="#ffbb27"/><stop offset="1" stop-color="#a65c18"/></linearGradient>
+            <radialGradient id="inv-star-face" cx=".3" cy=".2"><stop stop-color="#fff7bd"/><stop offset=".5" stop-color="#ffd047"/><stop offset="1" stop-color="#e58c18"/></radialGradient>
+            <filter id="inv-star-glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <circle cx="51" cy="54" r="39" fill="#653b25" opacity=".56"/>
+        <circle cx="48" cy="48" r="39" fill="url(#inv-star-coin)" stroke="#fff4b1" stroke-width="4" filter="url(#inv-star-glow)"/>
+        <circle cx="48" cy="48" r="31" fill="url(#inv-star-face)" stroke="#b8741b" stroke-width="2.5"/>
+        <circle cx="48" cy="48" r="27" fill="none" stroke="#fff5c7" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <path d="m48 24 7.3 14.8 16.3 2.4-11.8 11.5 2.8 16.2L48 61.2l-14.6 7.7 2.8-16.2-11.8-11.5 16.3-2.4z" fill="#fff3a3" stroke="#c37920" stroke-width="2" stroke-linejoin="round"/>
+        <path d="m48 30 4.7 9.5 10.5 1.5-7.6 7.4 1.8 10.4-9.4-5-9.4 5 1.8-10.4-7.6-7.4 10.5-1.5z" fill="#fffbdc"/>
+        <path d="M25 29q9-12 19-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        <path d="m81 20 2.2 5.2 5.3 2-5.3 1.9-2.2 5.3-1.9-5.3-5.3-1.9 5.3-2z" fill="#fff" filter="url(#inv-star-glow)"/>
+    </svg>`
+};
 function renderInventoryModal() {
 const state = loadState();
 const grid = document.getElementById("inventoryGridContainer");
@@ -3142,7 +4260,8 @@ isChest: true,
 showBtn: true,
 btnLabel: state.luxuryChests > 0 ? t("APRI CASSA!", "OPEN CHEST!") : t("NESSUNA CASSA", "NO CHESTS"),
 disabled: state.luxuryChests <= 0,
-onAction: () => openLuxuryChestModal()
+onAction: () => openLuxuryChestModal(),
+showAdBtn: state.luxuryChests < MAX_ITEM_STACK
 },
 {
 artClass: "art-revive-heart",
@@ -3178,6 +4297,7 @@ const artBox = document.createElement("div");
 artBox.className = "drawn-item-art";
 const artInner = document.createElement("div");
 artInner.className = it.artClass;
+artInner.innerHTML = INVENTORY_ART_SVGS[it.artClass] || "";
 artBox.appendChild(artInner);
 const qtyPill = document.createElement("div");
 qtyPill.className = "item-qty-pill" + (it.qty >= MAX_ITEM_STACK ? " max-cap-reached" : "");
@@ -3201,6 +4321,26 @@ btn.textContent = it.btnLabel;
 btn.disabled = it.disabled;
 if (!it.disabled && it.onAction) btn.addEventListener("click", it.onAction);
 infoCol.appendChild(btn);
+}
+if (it.showAdBtn) {
+const adBtn = document.createElement("button");
+adBtn.className = "item-action-btn";
+adBtn.style.background = "linear-gradient(180deg, #4ade80 0%, #15803d 100%)";
+adBtn.textContent = t("🎬 VIDEO: +1 CASSA GRATIS", "🎬 WATCH AD: +1 FREE CHEST");
+adBtn.addEventListener("click", () => {
+if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
+window.ttCoreBridge.showRewardedAd(() => {
+const fresh = loadState();
+fresh.luxuryChests = clampItemStack(fresh.luxuryChests + 1);
+saveState(fresh);
+updateAllAlertDots();
+if (window.ttCoreBridge) window.ttCoreBridge.playXpSound();
+showXpGainToast(t("+1 CASSA SFARZOSA OTTENUTA!", "+1 LUXURY CHEST GRANTED!"));
+renderInventoryModal();
+});
+}
+});
+infoCol.appendChild(adBtn);
 }
 card.appendChild(visualCol);
 card.appendChild(infoCol);
@@ -3251,6 +4391,7 @@ const openBtn = document.getElementById("openChestActionBtn");
 const closeBtn = document.getElementById("closeChestActionBtn");
 if (!modal) return;
 box.className = "luxury-chest-box";
+box.dataset.rarity = "rare";
 rewDisplay.style.display = "none";
 openBtn.style.display = "block";
 closeBtn.style.display = "none";
@@ -3258,8 +4399,10 @@ modal.style.display = "flex";
 openBtn.onclick = () => {
 const state = loadState();
 if (state.luxuryChests <= 0) return;
+if (window.ttCoreBridge) window.ttCoreBridge.playChestOpen();
 state.luxuryChests -= 1;
 const prize = rollLuxuryChestReward(state);
+box.dataset.rarity = prize.rarityClass.replace("rarity-", "");
 saveState(state);
 openBtn.style.display = "none";
 box.classList.add("chest-shaking");
@@ -3267,6 +4410,26 @@ if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 setTimeout(() => {
 box.classList.remove("chest-shaking");
 box.classList.add("chest-opened");
+const chestRect = box.getBoundingClientRect();
+const chestX = chestRect.left + chestRect.width / 2;
+const chestY = chestRect.top + chestRect.height / 2;
+const rarityEffects = {
+    "rarity-common": { color: "#cbd5e1", count: 10, power: 0.8, sound: "common" },
+    "rarity-rare": { color: "#38bdf8", count: 14, power: 0.95, sound: "rare" },
+    "rarity-epic": { color: "#c084fc", count: 22, power: 1.1, sound: "epic" },
+    "rarity-legendary": { color: "#facc15", count: 30, power: 1.25, sound: "legendary" }
+};
+const rarityEffect = rarityEffects[prize.rarityClass] || rarityEffects["rarity-common"];
+spawnImpactBurst(chestX, chestY, rarityEffect.color, rarityEffect.count, rarityEffect.power);
+if (window.ttCoreBridge) window.ttCoreBridge.playChestRarity(rarityEffect.sound);
+if (prize.rarityClass === "rarity-epic" || prize.rarityClass === "rarity-legendary") {
+cgHappyTime();
+if (window.timeTapFx) {
+const epicChest = prize.rarityClass === "rarity-epic";
+window.timeTapFx.milestone(chestX, chestY, epicChest ? "EPIC!" : "LEGENDARY!", epicChest ? "#c084fc" : "#ffd84c", 1.2);
+}
+}
+triggerWorldFlash("#ffe27a", 0.28);
 const rarEl = document.getElementById("chestRewardRarity");
 const nameEl = document.getElementById("chestRewardName");
 const descEl = document.getElementById("chestRewardDesc");
@@ -3380,7 +4543,8 @@ pill.addEventListener("click", () => {
 insertEmojiAtCursorInName(liveInput, cleanEmoji, preview);
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 });
-emojiRow.appendChild(pill);
+emojiRow.appendChild(
+pill);
 });
 }
 }
@@ -3413,7 +4577,11 @@ const btn = document.createElement("button");
 btn.className = "item-action-btn";
 if (!isUnlocked) {
 btn.textContent = t("NELLE CASSE", "IN CHESTS");
-btn.disabled = true;
+btn.classList.add("locked-action-btn");
+btn.setAttribute("aria-disabled", "true");
+btn.addEventListener("click", () => {
+    if (window.ttCoreBridge) window.ttCoreBridge.playError();
+});
 } else if (isEquipped) {
 btn.textContent = t("EQUIPAGGIATO", "EQUIPPED");
 btn.disabled = true;
@@ -3439,34 +4607,36 @@ card.appendChild(btn);
 container.appendChild(card);
 });
 }
-function createPromptChoiceBtn(className, labelText, qtyCount, onClickHandler) {
+function createPromptChoiceBtn(className, labelText, qtyBadgeText, onClickHandler) {
 const btn = document.createElement("button");
 btn.className = "postgame-choice-item-btn " + className;
 const leftSpan = document.createElement("span");
 leftSpan.textContent = labelText;
 const rightSpan = document.createElement("span");
-rightSpan.textContent = "x" + qtyCount;
+rightSpan.textContent = qtyBadgeText;
 btn.appendChild(leftSpan);
 btn.appendChild(rightSpan);
 btn.onclick = onClickHandler;
 return btn;
 }
 function showPostGameConsumablePrompt(runScore, secondChanceAlreadyUsed) {
-const promptOverlay = document.getElementById("postGameItemPromptModal");
+const promptOverlay = postGameItemPromptModal;
 const listEl = document.getElementById("postGamePromptItemsList");
 const noBtn = document.getElementById("postGamePromptNoBtn");
 if (!promptOverlay || !listEl || !noBtn) return;
 const state = loadState();
-const canRevive = !secondChanceAlreadyUsed && runScore > 0 && state.reviveTokens > 0;
-const canXp15 = state.xp15Tokens > 0;
-const canXp2x = state.xp2xTokens > 0;
-if (!canRevive && !canXp15 && !canXp2x) {
+const canReviveToken = !secondChanceAlreadyUsed && runScore > 0 && state.reviveTokens > 0;
+const canReviveAd = !secondChanceAlreadyUsed && runScore > 0;
+const canXp15Token = state.xp15Tokens > 0;
+const canXp2xToken = state.xp2xTokens > 0;
+const canXp2xAd = runScore > 0;
+if (!canReviveToken && !canReviveAd && !canXp15Token && !canXp2xToken && !canXp2xAd) {
 promptOverlay.style.display = "none";
 return;
 }
 listEl.innerHTML = "";
-if (canRevive) {
-listEl.appendChild(createPromptChoiceBtn("revive-btn-style", t("SÌ: CONTINUA (+3.0s)", "YES: CONTINUE (+3.0s)"), state.reviveTokens, () => {
+if (canReviveToken) {
+listEl.appendChild(createPromptChoiceBtn("revive-btn-style", t("SÌ: CONTINUA (+3.0s)", "YES: CONTINUE (+3.0s)"), "x" + state.reviveTokens, () => {
 const s = loadState();
 if (s.reviveTokens <= 0) return;
 s.reviveTokens -= 1;
@@ -3474,9 +4644,18 @@ saveState(s);
 promptOverlay.style.display = "none";
 if (window.ttCoreBridge) window.ttCoreBridge.reviveRun();
 }));
+} else if (canReviveAd) {
+listEl.appendChild(createPromptChoiceBtn("revive-btn-style", t("🎬 VIDEO: CONTINUA (+3.0s)", "🎬 WATCH AD: CONTINUE (+3.0s)"), "FREE", () => {
+if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
+window.ttCoreBridge.showRewardedAd(() => {
+promptOverlay.style.display = "none";
+window.ttCoreBridge.reviveRun();
+});
 }
-if (canXp15) {
-listEl.appendChild(createPromptChoiceBtn("xp15-btn-style", t("SÌ: USA BOOST +15% XP", "YES: USE +15% XP BOOST"), state.xp15Tokens, () => {
+}));
+}
+if (canXp15Token) {
+listEl.appendChild(createPromptChoiceBtn("xp15-btn-style", t("SÌ: USA BOOST +15% XP", "YES: USE +15% XP BOOST"), "x" + state.xp15Tokens, () => {
 const s = loadState();
 if (s.xp15Tokens <= 0) return;
 s.xp15Tokens -= 1;
@@ -3489,8 +4668,8 @@ showXpGainToast("+" + added.toLocaleString("it-IT") + " BONUS XP!");
 }
 }));
 }
-if (canXp2x) {
-listEl.appendChild(createPromptChoiceBtn("xp2x-btn-style", t("SÌ: USA RADDOPPIA 2X XP", "YES: USE 2X XP DOUBLER"), state.xp2xTokens, () => {
+if (canXp2xToken) {
+listEl.appendChild(createPromptChoiceBtn("xp2x-btn-style", t("SÌ: USA RADDOPPIA 2X XP", "YES: USE 2X XP DOUBLER"), "x" + state.xp2xTokens, () => {
 const s = loadState();
 if (s.xp2xTokens <= 0) return;
 s.xp2xTokens -= 1;
@@ -3500,6 +4679,17 @@ if (window.ttCoreBridge) {
 const added = window.ttCoreBridge.applyRunXpMultiplier(2.0);
 window.ttCoreBridge.playXpSound();
 showXpGainToast("2X XP! +" + added.toLocaleString("it-IT") + " XP!");
+}
+}));
+} else if (canXp2xAd) {
+listEl.appendChild(createPromptChoiceBtn("xp2x-btn-style", t("🎬 VIDEO: RADDOPPIA 2X XP", "🎬 WATCH AD: 2X XP"), "FREE", () => {
+if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
+window.ttCoreBridge.showRewardedAd(() => {
+promptOverlay.style.display = "none";
+const added = window.ttCoreBridge.applyRunXpMultiplier(2.0);
+window.ttCoreBridge.playXpSound();
+showXpGainToast("2X XP! +" + added.toLocaleString("it-IT") + " XP!");
+});
 }
 }));
 }
@@ -3513,14 +4703,13 @@ function triggerComboExplosion180(comboValue) {
 const gameEl = document.getElementById("game");
 if (!gameEl) return;
 const tier = Math.floor(comboValue / 180);
+spawnImpactBurst(window.innerWidth / 2, window.innerHeight / 2, "#ffd84c", 42, 1.35);
+triggerWorldFlash("#fff0a0", 0.3);
 const flash = document.createElement("div");
 flash.className = "combo-explosion-flash";
 gameEl.appendChild(flash);
 setTimeout(() => flash.remove(), 650);
-gameEl.classList.remove("mega-explosion-shake");
-void gameEl.offsetWidth;
-gameEl.classList.add("mega-explosion-shake");
-setTimeout(() => gameEl.classList.remove("mega-explosion-shake"), 550);
+triggerScreenShake(6);
 const banner = document.createElement("div");
 banner.className = "combo-explosion-banner";
 banner.textContent = "COMBO " + comboValue + " x" + tier + "!";
@@ -3707,6 +4896,7 @@ renderMissionsModal();
 document.addEventListener("click", (e) => {
 if (e.target.closest("#missionsBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
 renderMissionsModal();
 const m = document.getElementById("missionsModal");
 if (m) m.style.display = "flex";
@@ -3716,6 +4906,7 @@ const m = document.getElementById("missionsModal");
 if (m) m.style.display = "none";
 } else if (e.target.closest("#inventoryBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
 renderInventoryModal();
 const inv = document.getElementById("inventoryModal");
 if (inv) inv.style.display = "flex";
@@ -3725,6 +4916,7 @@ const inv = document.getElementById("inventoryModal");
 if (inv) inv.style.display = "none";
 } else if (e.target.closest("#levelRewardsBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
 renderLevelRewardsModal();
 const lr = document.getElementById("levelRewardsModal");
 if (lr) lr.style.display = "flex";
@@ -3734,6 +4926,7 @@ const lr = document.getElementById("levelRewardsModal");
 if (lr) lr.style.display = "none";
 } else if (e.target.closest("#openNameCustomBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
 renderNameCustomModal();
 const nc = document.getElementById("nameCustomModal");
 if (nc) nc.style.display = "flex";
@@ -3741,6 +4934,35 @@ if (nc) nc.style.display = "flex";
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 const nc = document.getElementById("nameCustomModal");
 if (nc) nc.style.display = "none";
+}
+});
+document.addEventListener("click", (event) => {
+const target = event.target;
+if (!(target instanceof Element)) return;
+if (target.matches("#pauseOverlay")) {
+if (resumeBtn) resumeBtn.click();
+return;
+}
+if (target.matches("#postGameItemPromptModal")) {
+const noBtn = document.getElementById("postGamePromptNoBtn");
+if (noBtn) noBtn.click();
+return;
+}
+if (target.matches("#chestOpenModal")) {
+const collectBtn = document.getElementById("closeChestActionBtn");
+if (collectBtn && collectBtn.style.display !== "none") collectBtn.click();
+return;
+}
+if (target.matches("#rankUpCelebration")) {
+if (claimRankBtn) claimRankBtn.click();
+return;
+}
+if (target.matches("#gameOverScreen")) {
+if (homeBtn) homeBtn.click();
+return;
+}
+if (target.matches(".modal-overlay, .fullscreen-modal")) {
+target.style.display = "none";
 }
 });
 applyAutoLanguageUI();

@@ -1,161 +1,68 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script src="https://crazygames.com"></script>
+    <script src=https://sdk.crazygames.com/crazygames-sdk-v3.js></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>TIME TAP</title>
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="preconnect" href="https://gstatic.com" crossorigin>
-    <link href="https://googleapis.com" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <style>
-.leaderboard-trigger {
-    background: linear-gradient(180deg, #fde047 0%, #d97706 100%) !important;
-    box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.55), 0 6px 0 #92400e, 0 10px 18px rgba(0, 0, 0, 0.45) !important;
-}
-
-.your-rank-banner {
-    font-family: 'Lilita One', 'Fredoka', sans-serif !important;
-    background: linear-gradient(90deg, rgba(250, 204, 21, 0.35) 0%, rgba(234, 88, 12, 0.28) 100%) !important;
-    border-bottom: 3px solid rgba(253, 224, 71, 0.75) !important;
-    color: #fef08a !important;
-    text-align: center !important;
-    padding: 14px 16px !important;
-    font-size: 22px !important;
-    letter-spacing: 1px !important;
-    -webkit-text-stroke: 1.6px #0f172a !important;
-    paint-order: stroke fill !important;
-    flex-shrink: 0 !important;
-}
-
-.leaderboard-list-body {
-    flex: 1 !important;
-    overflow-y: auto !important;
-    padding: 20px 18px 48px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 14px !important;
-    width: 100% !important;
-    max-width: 600px !important;
-    margin: 0 auto !important;
-}
-
-.lb-loading {
-    font-family: 'Lilita One', 'Fredoka', sans-serif !important;
-    text-align: center !important;
-    color: #ffffff !important;
-    font-size: 26px !important;
-    margin-top: 45px !important;
-    -webkit-text-stroke: 1.8px #0f172a !important;
-    paint-order: stroke fill !important;
-}
-
-@keyframes lbCardPop {
-    0% { opacity: 0; transform: translateY(18px) scale(0.94); }
-    100% { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.lb-row {
-    font-family: 'Lilita One', 'Fredoka', sans-serif !important;
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 14px !important;
-    width: 100% !important;
-    padding: 16px 20px !important;
-    border-radius: 28px !important;
-    border: 4px solid rgba(255, 255, 255, 0.55) !important;
-    background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%) !important;
-    box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.35), 0 7px 0 #1e3a8a, 0 12px 20px rgba(0, 0, 0, 0.4) !important;
-    animation: lbCardPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both !important;
-}
-
-.lb-row.top-1 {
-    background: linear-gradient(180deg, #fef08a 0%, #f59e0b 65%, #d97706 100%) !important;
-    border-color: #ffffff !important;
-    box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.65), 0 8px 0 #92400e, 0 0 28px rgba(253, 224, 71, 0.85) !important;
-}
-.lb-row.top-2 {
-    background: linear-gradient(180deg, #f1f5f9 0%, #94a3b8 100%) !important;
-    border-color: #ffffff !important;
-    box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.65), 0 7px 0 #334155 !important;
-}
-
-.lb-row.top-3 {
-    background: linear-gradient(180deg, #fed7aa 0%, #ea580c 100%) !important;
-    border-color: #ffffff !important;
-    box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.55), 0 7px 0 #7c2d12 !important;
-}
-
-.lb-row.is-me {
-    border-color: #86efac !important;
-    box-shadow: inset 0 5px 0 rgba(255, 255, 255, 0.45), 0 8px 0 #14532d, 0 0 24px rgba(74, 222, 128, 0.85) !important;
-}
-
-.lb-pos {
-    min-width: 54px !important;
-    height: 46px !important;
-    border-radius: 16px !important;
-    background: rgba(15, 23, 42, 0.4) !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 24px !important;
-    color: #ffffff !important;
-    -webkit-text-stroke: 1.8px #0f172a !important;
-    paint-order: stroke fill !important;
-}
-
-.lb-user-info {
-    flex: 1 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 5px !important;
-    overflow: hidden !important;
-}
-
-.lb-username {
-    font-size: 24px !important;
-    color: #ffffff !important;
-    letter-spacing: 0.6px !important;
-    -webkit-text-stroke: 1.8px #0f172a !important;
-    paint-order: stroke fill !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    max-width: 100% !important;
-}
-
-.lb-level-tag {
-    font-size: 13px !important;
-    color: #fef08a !important;
-    background: rgba(15, 23, 42, 0.65) !important;
-    border: 2px solid rgba(255, 255, 255, 0.35) !important;
-    padding: 3px 11px !important;
-    border-radius: 12px !important;
-}
-
-.lb-score-val {
-    font-size: 26px !important;
-    color: #ffffff !important;
-    -webkit-text-stroke: 2px #0f172a !important;
-    paint-order: stroke fill !important;
-    white-space: nowrap !important;
-    background: rgba(15, 23, 42, 0.32) !important;
-    padding: 6px 14px !important;
-    border-radius: 16px !important;
-    border: 2px solid rgba(255, 255, 255, 0.3) !important;
-}
-    </style>
 </head>
 <body>
-    <div class="bg-blocks">
-        <div class="b-tile t1"></div><div class="b-tile t2"></div><div class="b-tile t3"></div>
-        <div class="b-tile t4"></div><div class="b-tile t5"></div><div class="b-tile t6"></div>
-    </div>
+      <canvas id="bgCanvas" aria-hidden="true"></canvas>
+    <canvas id="fxCanvas" aria-hidden="true"></canvas>
+    <svg class="ui-icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="iconGold" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#fff5b2"/><stop offset=".38" stop-color="#f8cb4f"/><stop offset="1" stop-color="#a85a20"/></linearGradient>
+            <linearGradient id="iconBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ddf8ff"/><stop offset=".42" stop-color="#65c8ff"/><stop offset="1" stop-color="#2360b2"/></linearGradient>
+            <linearGradient id="iconSteel" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#f5fbff"/><stop offset=".45" stop-color="#9bb8d1"/><stop offset="1" stop-color="#405b7a"/></linearGradient>
+            <linearGradient id="iconEnergy" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#fff9b2"/><stop offset=".38" stop-color="#ffc84b"/><stop offset="1" stop-color="#ff743e"/></linearGradient>
+            <radialGradient id="iconGem" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff"/><stop offset=".32" stop-color="#a9f4ff"/><stop offset="1" stop-color="#2586d6"/></radialGradient>
+            <filter id="iconDepth" x="-35%" y="-35%" width="170%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.7" result="blur"/><feOffset dy="2" result="offset"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="iconGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.2" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <symbol id="icon-gear" viewBox="0 0 64 64">
+            <path d="m27 4 10 0 2.2 7.2 5.2 2.2 6.7-3.3 7.1 7.1-3.3 6.7 2.2 5.2L64 31.3v10l-7.2 2.2-2.2 5.2 3.3 6.7-7.1 7.1-6.7-3.3-5.2 2.2L36.7 68h-10l-2.2-8.6-5.2-2.2-6.7 3.3-7.1-7.1 3.3-6.7-2.2-5.2L0 39.3v-10l7.2-2.2 2.2-5.2-3.3-6.7 7.1-7.1 6.7 3.3 5.2-2.2z" transform="translate(0 -2)" fill="url(#iconSteel)" stroke="#f4fbff" stroke-width="2.4" stroke-linejoin="round" filter="url(#iconDepth)"/>
+            <circle cx="32" cy="32" r="13" fill="#172947" stroke="#d8efff" stroke-width="3"/><circle cx="32" cy="32" r="6.5" fill="url(#iconBlue)" stroke="#fff" stroke-width="1.5"/>
+        </symbol>
+        <symbol id="icon-trophy" viewBox="0 0 64 64">
+            <path d="M16 9h32v11c0 12-6.5 19-16 19s-16-7-16-19z" fill="url(#iconGold)" stroke="#fff2ad" stroke-width="2.5"/>
+            <path d="M16 15H7v7c0 9 5 14 14 14m27-21h9v7c0 9-5 14-14 14" fill="none" stroke="url(#iconGold)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M29 39v9m6-9v9m-15 7h28v5H20z" fill="url(#iconSteel)" stroke="#e9f4ff" stroke-width="2" stroke-linejoin="round"/>
+            <path d="m31 15 2.4 6 6.5.5-5 4.2 1.6 6.2-5.5-3.4-5.5 3.4 1.6-6.2-5-4.2 6.5-.5z" fill="#fff5ba"/><path d="M20 12h17" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+        </symbol>
+        <symbol id="icon-crown" viewBox="0 0 64 64">
+            <path d="m8 18 13 10 11-18 11 18 13-10-5 31H13z" fill="url(#iconGold)" stroke="#fff0a1" stroke-width="3" stroke-linejoin="round" filter="url(#iconDepth)"/>
+            <path d="M14 42h36l-2 8H16z" fill="#b46a21" stroke="#ffe89a" stroke-width="2"/>
+            <circle cx="8" cy="16" r="5" fill="#fff2a1" stroke="#ac6a24" stroke-width="2"/><circle cx="32" cy="8" r="5" fill="#fff2a1" stroke="#ac6a24" stroke-width="2"/><circle cx="56" cy="16" r="5" fill="#fff2a1" stroke="#ac6a24" stroke-width="2"/>
+            <path d="m18 22 9 8m19-8-9 8M22 44h20" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+        </symbol>
+        <symbol id="icon-shield" viewBox="0 0 64 64">
+            <path d="M32 5 54 14v16c0 14-9 24-22 30C19 54 10 44 10 30V14z" fill="url(#iconBlue)" stroke="#e6f8ff" stroke-width="3" stroke-linejoin="round" filter="url(#iconDepth)"/>
+            <path d="M32 12 48 18v12c0 10-6 18-16 24-10-6-16-14-16-24V18z" fill="#286cb8" stroke="#9be4ff" stroke-width="2"/>
+            <path d="m32 18 4.2 9 10 1.2-7.3 6.7 2 9.8-8.9-4.8-8.9 4.8 2-9.8-7.3-6.7 10-1.2z" fill="url(#iconGold)" stroke="#fff3b1" stroke-width="1.5" stroke-linejoin="round"/><path d="M20 18 31 14" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+        </symbol>
+        <symbol id="icon-bolt" viewBox="0 0 64 64">
+            <path d="M37 3 12 37h15l-2 24 28-37H37z" fill="#c65328" opacity=".8" transform="translate(2 3)"/>
+            <path d="M37 3 12 37h15l-2 24 28-37H37z" fill="url(#iconEnergy)" stroke="#fff3a7" stroke-width="3" stroke-linejoin="round" filter="url(#iconGlow)"/>
+            <path d="m34 15-12 17h12l-2 15 15-21H35z" fill="#fffde1" opacity=".96"/><path d="m13 13-5-4m45 5 5-4M13 51l-5 4" stroke="#a9edff" stroke-width="3" stroke-linecap="round" filter="url(#iconGlow)"/>
+        </symbol>
+        <symbol id="icon-mission" viewBox="0 0 64 64">
+            <path d="M15 7h34v48l-17-9-17 9z" fill="url(#iconBlue)" stroke="#e4f7ff" stroke-width="3" stroke-linejoin="round" filter="url(#iconDepth)"/>
+            <path d="M22 16h21m-21 8h17m-17 8h12" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+            <path d="m32 38 3.4 6.5 7.2 1-5.2 5 .9 7-6.3-3.3-6.3 3.3.9-7-5.2-5 7.2-1z" fill="url(#iconGold)" stroke="#fff2ad" stroke-width="1.6" stroke-linejoin="round"/><path d="M19 11h18" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+        </symbol>
+        <symbol id="icon-chest" viewBox="0 0 64 64">
+            <path d="M8 24 13 12h38l5 12v29H8z" fill="#994e2e" stroke="#ffe19a" stroke-width="3" stroke-linejoin="round" filter="url(#iconDepth)"/>
+            <path d="M9 24h46v10H9z" fill="url(#iconGold)" stroke="#fff0ae" stroke-width="2"/><path d="M15 13v39m34-39v39" stroke="url(#iconSteel)" stroke-width="5"/>
+            <path d="M17 37h30v14H17z" fill="#75402d" stroke="#c88947" stroke-width="2"/><rect x="27" y="32" width="10" height="14" rx="3" fill="url(#iconGold)" stroke="#fff5c2" stroke-width="2"/>
+            <path d="m32 34 3 4-3 5-3-5z" fill="url(#iconGem)" stroke="#fff" stroke-width="1"/><circle cx="14" cy="28" r="2" fill="#fff4c2"/><circle cx="50" cy="28" r="2" fill="#fff4c2"/>
+        </symbol>
+        <symbol id="icon-star" viewBox="0 0 64 64">
+            <path d="m32 4 8.4 17.1 18.9 2.8-13.7 13.3 3.2 18.8L32 47.1 15.2 56l3.2-18.8L4.7 23.9l18.9-2.8z" fill="#9d5a22" transform="translate(1 2)"/>
+            <path d="m32 4 8.4 17.1 18.9 2.8-13.7 13.3 3.2 18.8L32 47.1 15.2 56l3.2-18.8L4.7 23.9l18.9-2.8z" fill="url(#iconGold)" stroke="#fff4b1" stroke-width="3" stroke-linejoin="round" filter="url(#iconGlow)"/>
+            <path d="m32 13 5.2 11 12.1 1.7-8.7 8.3 2 11.9L32 37.3l-10.6 5.6 2-11.9-8.7-8.3 12.1-1.7z" fill="#ffe991"/><path d="m23 24 8-2" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".85"/>
+        </symbol>
+    </svg>
      <div id="onboardingScreen" class="fullscreen-screen" style="display: none;">
         <div class="onboarding-card">
             <h1 class="onboarding-title">CREATE PROFILE</h1>
@@ -178,21 +85,21 @@
 
         <div class="right-top-stack">
             <button id="missionsBtn" class="top-icon-btn missions-trigger" aria-label="Missions">
-                <span class="mission-css-icon"></span>
+                <svg class="mission-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-mission"></use></svg>
                 <span id="missionsAlertDot" class="missions-alert-dot" style="display: none;">!</span>
             </button>
             <button id="levelRewardsBtn" class="top-icon-btn level-rewards-trigger" aria-label="Level Rewards">
-                <span class="star-css-icon"></span>
+                <svg class="star-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-star"></use></svg>
             </button>
             <button id="inventoryBtn" class="top-icon-btn inventory-trigger" aria-label="Items">
-                <span class="chest-css-icon"></span>
+                <svg class="chest-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-chest"></use></svg>
                 <span id="inventoryAlertDot" class="missions-alert-dot" style="display: none;">!</span>
             </button>
             <button id="leaderboardBtn" class="top-icon-btn leaderboard-trigger" aria-label="Leaderboard">
-                <span class="trophy-css-icon"></span>
+                <svg class="trophy-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-trophy"></use></svg>
             </button>
             <button id="settingsBtn" class="top-icon-btn" aria-label="Settings">
-                <span class="gear-css-icon"></span>
+                <svg class="gear-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-gear"></use></svg>
             </button>
         </div>
 
@@ -207,8 +114,8 @@
         </div>
 
         <div class="home-stats-centered">
-            <div class="stat-pill gold-pill"><span class="trophy-css-icon"></span><span id="record">0</span></div>
-            <div class="stat-pill fire-pill"><span class="bolt-css-icon"></span><span id="bestComboHome">0</span></div>
+            <div class="stat-pill gold-pill"><svg class="trophy-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-trophy"></use></svg><span id="record">0</span></div>
+            <div class="stat-pill fire-pill"><svg class="bolt-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-bolt"></use></svg><span id="bestComboHome">0</span></div>
         </div>
 
         <div id="homeXpWidget" class="home-xp-widget">
@@ -280,7 +187,7 @@
     <div id="leaderboardModal" class="fullscreen-modal">
         <div class="fullscreen-header">
             <div class="header-title-group">
-                <span class="trophy-css-icon"></span>
+                <svg class="trophy-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-trophy"></use></svg>
                 <h2>GLOBAL TOP 50</h2>
             </div>
             <button id="closeLeaderboardBtn" class="close-fullscreen-btn">X</button>
@@ -294,7 +201,7 @@
     <div id="profileModal" class="fullscreen-modal">
         <div class="fullscreen-header">
             <div class="header-title-group">
-                <span class="shield-css-icon"></span>
+                <svg class="shield-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-shield"></use></svg>
                 <h2>PLAYER PROFILE</h2>
             </div>
             <button id="closeProfileBtn" class="close-fullscreen-btn">X</button>
@@ -328,7 +235,7 @@
     <div id="missionsModal" class="fullscreen-modal">
         <div class="fullscreen-header">
             <div class="header-title-group">
-                <span class="mission-css-icon"></span>
+                <svg class="mission-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-mission"></use></svg>
                 <h2>MISSIONS</h2>
             </div>
             <button id="closeMissionsBtn" class="close-fullscreen-btn">X</button>
@@ -355,7 +262,7 @@
     <div id="levelRewardsModal" class="fullscreen-modal">
         <div class="fullscreen-header">
             <div class="header-title-group">
-                <span class="star-css-icon"></span>
+                <svg class="star-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-star"></use></svg>
                 <h2>LEVEL REWARDS</h2>
             </div>
             <button id="closeLevelRewardsBtn" class="close-fullscreen-btn">X</button>
@@ -376,7 +283,7 @@
     <div id="inventoryModal" class="fullscreen-modal">
         <div class="fullscreen-header">
             <div class="header-title-group">
-                <span class="chest-css-icon"></span>
+                <svg class="chest-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-chest"></use></svg>
                 <h2>ITEMS &amp; CHESTS</h2>
             </div>
             <button id="closeInventoryBtn" class="close-fullscreen-btn">X</button>
@@ -402,8 +309,67 @@
                 <div class="chest-light-rays"></div>
                 <div id="chestVisualBox" class="luxury-chest-box">
                     <div class="chest-inner-glow"></div>
-                    <div class="chest-lid"></div>
-                    <div class="chest-lock"></div>
+                    <svg class="chest-illustration" viewBox="0 0 240 180" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="crateWood" x1="0" y1="0" x2="0.15" y2="1">
+                                <stop offset="0" stop-color="#e0a05a"/><stop offset=".36" stop-color="#9d522d"/><stop offset="1" stop-color="#442522"/>
+                            </linearGradient>
+                            <linearGradient id="crateLid" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#f2ba70"/><stop offset=".24" stop-color="#bd6d39"/><stop offset="1" stop-color="#683124"/>
+                            </linearGradient>
+                            <linearGradient id="crateSteel" x1="0" y1="0" x2="0.8" y2="1">
+                                <stop offset="0" stop-color="#fff7d1"/><stop offset=".25" stop-color="#e6c46c"/><stop offset=".58" stop-color="#9d6d32"/><stop offset="1" stop-color="#53341e"/>
+                            </linearGradient>
+                            <linearGradient id="crateGem" x1="0.1" y1="0" x2="0.9" y2="1">
+                                <stop offset="0" stop-color="#fff"/><stop offset=".28" stop-color="var(--crate-gem, #82f2ff)"/><stop offset="1" stop-color="var(--crate-gem-dark, #1679b9)"/>
+                            </linearGradient>
+                            <radialGradient id="crateGloss" cx=".28" cy=".15" r=".9">
+                                <stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="#ffe4a0" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                            </radialGradient>
+                            <filter id="crateShadow" x="-30%" y="-35%" width="160%" height="190%">
+                                <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="blur"/>
+                                <feOffset dy="7" result="offset"/>
+                                <feComponentTransfer in="offset" result="shadow"><feFuncA type="linear" slope=".58"/></feComponentTransfer>
+                                <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+                            </filter>
+                            <filter id="crateGemGlow" x="-80%" y="-80%" width="260%" height="260%">
+                                <feGaussianBlur stdDeviation="4" result="blur"/>
+                                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                            </filter>
+                        </defs>
+                        <ellipse cx="120" cy="162" rx="91" ry="12" fill="#080d18" opacity=".68"/>
+                        <g filter="url(#crateShadow)">
+                            <path d="M25 67 43 48h154l18 19v76q0 12-12 12H37q-12 0-12-12z" fill="url(#crateWood)" stroke="#301c1b" stroke-width="5" stroke-linejoin="round"/>
+                            <path d="M37 77h166v18H37zm0 48h166v17H37z" fill="#59302a" opacity=".62"/>
+                            <path d="M39 98h162v24H39z" fill="url(#crateWood)" stroke="#633926" stroke-width="2"/>
+                            <path d="M48 77v70m144-70v70" stroke="url(#crateSteel)" stroke-width="13"/>
+                            <path d="M51 79v66m138-66v66" stroke="#fff2ba" stroke-width="2" opacity=".7"/>
+                            <path d="M34 75h172v8H34zm0 62h172v8H34z" fill="url(#crateSteel)" stroke="#70451f" stroke-width="2"/>
+                            <g fill="#4a2c20" stroke="#f5d992" stroke-width="1.8">
+                                <circle cx="42" cy="79" r="3.2"/><circle cx="198" cy="79" r="3.2"/>
+                                <circle cx="42" cy="141" r="3.2"/><circle cx="198" cy="141" r="3.2"/>
+                            </g>
+                            <path d="M50 104h24m92 0h24" stroke="#e7b66b" stroke-width="3" opacity=".45"/>
+                            <g class="chest-lid-art">
+                                <path d="M24 69 36 42q4-9 14-9h140q10 0 14 9l12 27-16 13H40z" fill="url(#crateLid)" stroke="#321d1c" stroke-width="5" stroke-linejoin="round"/>
+                                <path d="M35 67 45 45q2-4 7-4h136q5 0 7 4l10 22" fill="none" stroke="url(#crateSteel)" stroke-width="8" stroke-linecap="round"/>
+                                <path d="M42 71h156v10H42z" fill="#743b28" stroke="#f3cb78" stroke-width="2"/>
+                                <path d="M57 42v25m126-25v25" stroke="url(#crateSteel)" stroke-width="10"/>
+                                <path d="M61 45v20m118-20v20" stroke="#fff4d1" stroke-width="2" opacity=".8"/>
+                                <path d="M49 49h32m78 0h32" stroke="#f6d692" stroke-width="2.4" opacity=".65"/>
+                                <circle cx="48" cy="70" r="3" fill="#fff2b5"/><circle cx="192" cy="70" r="3" fill="#fff2b5"/>
+                                <path d="M43 40q22-22 60-10" fill="none" stroke="url(#crateGloss)" stroke-width="13" stroke-linecap="round" opacity=".75"/>
+                            </g>
+                            <g class="chest-lock-art" filter="url(#crateGemGlow)">
+                                <path d="M105 75h30v28q0 6-6 6h-18q-6 0-6-6z" fill="url(#crateSteel)" stroke="#fff0af" stroke-width="3"/>
+                                <path d="M111 77v-8a9 9 0 0 1 18 0v8" fill="none" stroke="url(#crateSteel)" stroke-width="6"/>
+                                <path d="M120 80 134 90l-4 15h-20l-4-15z" fill="#563722" stroke="#fff1bc" stroke-width="3" stroke-linejoin="round"/>
+                                <path d="m120 83 9 7-3 11h-12l-3-11z" fill="url(#crateGem)" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+                                <path d="m120 83 0 18m-9-11 18 0" stroke="#fff" stroke-width="1.4" opacity=".72"/>
+                                <circle cx="120" cy="92" r="2.2" fill="#fff"/>
+                            </g>
+                        </g>
+                    </svg>
                 </div>
             </div>
             <div id="chestRewardDisplay" class="chest-reward-display" style="display: none;">
@@ -419,7 +385,7 @@
     <div id="nameCustomModal" class="fullscreen-modal">
         <div class="fullscreen-header">
             <div class="header-title-group">
-                <span class="crown-css-icon"></span>
+                <svg class="crown-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-crown"></use></svg>
                 <h2>NAME STYLE</h2>
             </div>
             <button id="closeNameCustomBtn" class="close-fullscreen-btn">X</button>
