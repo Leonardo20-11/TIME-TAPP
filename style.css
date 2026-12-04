@@ -5538,3 +5538,53 @@ button {
         overscroll-behavior: contain;
     }
 }
+
+#bgCanvas,
+#fxCanvas {
+    pointer-events: none !important;
+}
+
+@keyframes touchTargetSpawn {
+    from { transform: scale(0.78); opacity: 0.82; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+@media (pointer: coarse) {
+    .pc-key-badge,
+    .key-hint,
+    .btn-letter,
+    .keyboard-hint {
+        display: none !important;
+    }
+}
+
+@media (pointer: coarse), (max-width: 1024px) {
+    .button-circle,
+    .button-circle.green,
+    .button-circle.red,
+    .button-circle.gold,
+    .button-circle.ice,
+    .button-circle.clock,
+    .button-circle.bomb {
+        box-sizing: border-box;
+        width: clamp(62px, 16vw, 84px) !important;
+        height: clamp(62px, 16vw, 84px) !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        animation: touchTargetSpawn 220ms ease-out both;
+    }
+
+    .button-circle .value {
+        font-size: clamp(18px, 5.2vw, 24px) !important;
+    }
+
+    .button-circle .special-svg-icon {
+        width: clamp(28px, 8vw, 38px);
+        height: clamp(28px, 8vw, 38px);
+    }
+
+    #game {
+        height: 100vh;
+        height: 100dvh;
+    }
+}

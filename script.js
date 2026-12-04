@@ -11,20 +11,33 @@ let cgSdkReady = false;
     let cgAudioMutedByFocus = false;
     let cgAudioPausedByGame = false;
     let cgHappyTimePending = false;
+    let cgSdkFailureReported = false;
 
     function cgGetSdkGame() {
         return window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.game
             ? window.CrazyGames.SDK.game
             : null;
     }
+    function cgHandleSdkFailure(error) {
+        cgSdkReady = false;
+        cgSdkGameplayActive = false;
+        if (cgSdkFailureReported) return;
+        cgSdkFailureReported = true;
+        console.warn("CrazyGames SDK is unavailable; continuing without platform services.", error);
+    }
     function cgSyncGameplayState() {
-        const sdkGame = cgGetSdkGame();
-        if (!cgSdkReady || !sdkGame || cgSdkGameplayActive === cgGameplayActive) return;
+        if (!cgSdkReady || cgSdkGameplayActive === cgGameplayActive) return;
         try {
-            if (cgGameplayActive) sdkGame.gameplayStart();
-            else sdkGame.gameplayStop();
+            const sdkGame = cgGetSdkGame();
+            if (!sdkGame) return;
+            const result = cgGameplayActive ? sdkGame.gameplayStart() : sdkGame.gameplayStop();
             cgSdkGameplayActive = cgGameplayActive;
-        } catch (e) {}
+            if (result && typeof result.catch === "function") {
+                result.catch(cgHandleSdkFailure);
+            }
+        } catch (error) {
+            cgHandleSdkFailure(error);
+        }
     }
 
     function cgApplyAudioPolicy() {
@@ -63,8 +76,8 @@ let cgSdkReady = false;
                     cgHappyTime();
                 }
             }
-        } catch (e) {
-            cgSdkReady = false;
+        } catch (error) {
+            cgHandleSdkFailure(error);
         }
     }
     initCrazyGamesSDK();
@@ -407,7 +420,22 @@ let cgSdkReady = false;
     const PAUSE_COOLDOWN_MS = 5000;
     const GAMEPLAY_SAFE_TOP = 96;
 
-    const isDesktop = window.innerWidth >= 768;
+    const hasTouchInput = (navigator.maxTouchPoints || 0) > 0 ||
+        ("ontouchstart" in window) ||
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    const isDesktop = window.innerWidth >= 768 && !hasTouchInput;
+    function getPlayButtonSize() {
+        return hasTouchInput || window.innerWidth <= 1024
+            ? Math.max(62, Math.min(84, window.innerWidth * 0.16))
+            : 184;
+    }
+    function getViewportSize() {
+        const root = document.documentElement;
+        return {
+            width: Math.max(1, Number(window.innerWidth) || Number(root.clientWidth) || 1),
+            height: Math.max(1, Number(window.innerHeight) || Number(root.clientHeight) || 1)
+        };
+    }
     const baseTime = isDesktop ? 3.0 : 2.5;
     let time = baseTime;
     if (timerCircle) {
@@ -1443,7 +1471,7 @@ KeyJ: "J",
 KeyS: "S",
 KeyQ: "Q"
 };
-let baseButtonDuration = isDesktop ? 2150 : 750;
+let baseButtonDuration = isDesktop ? 2150 : 1100;
 const DESKTOP_GREEN_PROFILES = [
     { time: 0.420, points: 400 },
     { time: 0.450, points: 380 },
@@ -1656,11 +1684,48 @@ controlsModal.style.display = "none";
         }
     }
 
+    let firstInteractionHandled = false;
     function handleFirstInteraction() {
+        if (firstInteractionHandled) return;
+        firstInteractionHandled = true;
         initAudio();
         startHomeSymphony();
     }
-    document.addEventListener("pointerdown", handleFirstInteraction, { once: true });
+    document.addEventListener("pointerdown", handleFirstInteraction, { once: true, capture: true });
+    document.addEventListener("touchstart", handleFirstInteraction, { once: true, capture: true, passive: true });
+
+    const touchButtonActivationTimes = new WeakMap();
+    function getTouchButtonTarget(event) {
+        const target = event.target;
+        return target instanceof Element ? target.closest("button") : null;
+    }
+    function activateTouchUiButton(button) {
+        if (!button || button.disabled || button.classList.contains("button-circle")) return;
+        touchButtonActivationTimes.set(button, performance.now());
+        button.click();
+    }
+    document.addEventListener("pointerdown", (event) => {
+        if (event.pointerType !== "touch") return;
+        activateTouchUiButton(getTouchButtonTarget(event));
+    }, true);
+    if (!("PointerEvent" in window)) {
+        document.addEventListener("touchstart", (event) => {
+            const button = getTouchButtonTarget(event);
+            if (!button || button.disabled || button.classList.contains("button-circle")) return;
+            if (event.cancelable) event.preventDefault();
+            activateTouchUiButton(button);
+        }, { capture: true, passive: false });
+    }
+    document.addEventListener("click", (event) => {
+        if (event.detail === 0) return;
+        const button = getTouchButtonTarget(event);
+        if (!button || button.classList.contains("button-circle")) return;
+        const activatedAt = touchButtonActivationTimes.get(button);
+        if (activatedAt === undefined || performance.now() - activatedAt > 1200) return;
+        touchButtonActivationTimes.delete(button);
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }, true);
 
     function playTone(freq, endFreq, type, startTime, duration, vol) {
         if (!audioCtx || !soundEnabled || cgAudioMutedByAd || cgAudioMutedBySdk || cgAudioMutedByFocus || cgAudioPausedByGame || document.hidden) return;
@@ -2536,8 +2601,9 @@ function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCatego
         const topHudMargin = GAMEPLAY_SAFE_TOP;
         const bottomSafeMargin = 14;
 
-        const screenW = window.innerWidth;
-        const screenH = window.innerHeight;
+        const viewport = getViewportSize();
+        const screenW = viewport.width;
+        const screenH = viewport.height;
         const centerX = screenW / 2;
         const centerY = screenH / 2;
         const cornerBlockX = screenW * 0.14;
@@ -2807,7 +2873,7 @@ const effectiveRemMs = Math.max(260, individualTotalMs - initialPenaltyMs);
 const isPositiveType = (type === "green" || type === "gold" || type === "ice" || type === "clock");
 const currentCategory = isPositiveType ? "green" : "red";
 const oppositeCategory = isPositiveType ? "red" : "green";
-const btnSize = Math.round(Math.max(118, Math.min(184, Math.min(window.innerWidth, window.innerHeight) * 0.28)));
+const btnSize = getPlayButtonSize();
 btn.dataset.key = key;
 btn.dataset.action = type;
 btn.dataset.isPos = isPositiveType ? "1" : "0";
@@ -2823,19 +2889,27 @@ btn.appendChild(ring);
 let x = 0;
 let y = 0;
 if (isSavedObject) {
-const maxSavedX = Math.max(10, window.innerWidth - btnSize - 10);
-const maxSavedY = Math.max(GAMEPLAY_SAFE_TOP, window.innerHeight - btnSize - 14);
-x = Math.min(maxSavedX, Math.max(10, Number(forcedCategoryOrConfig.left) || 10));
-y = Math.min(maxSavedY, Math.max(GAMEPLAY_SAFE_TOP, Number(forcedCategoryOrConfig.top) || GAMEPLAY_SAFE_TOP));
+const savedX = Number(forcedCategoryOrConfig.left);
+const savedY = Number(forcedCategoryOrConfig.top);
+x = Number.isFinite(savedX) ? savedX : 10;
+y = Number.isFinite(savedY) ? savedY : GAMEPLAY_SAFE_TOP;
 } else {
 const pos = computeFastSwapPosition(isPositiveType, currentCategory, oppositeCategory, btnSize);
 x = pos.x;
 y = pos.y;
+}
+const viewport = getViewportSize();
+const maxX = Math.max(0, viewport.width - btnSize);
+const maxY = Math.max(0, viewport.height - btnSize);
+const minY = Math.min(GAMEPLAY_SAFE_TOP, maxY);
+x = Math.min(maxX, Math.max(0, Number.isFinite(x) ? x : 10));
+y = Math.min(maxY, Math.max(minY, Number.isFinite(y) ? y : minY));
+if (!isSavedObject) {
 recentSameColorCoords[currentCategory].push({
-x: pos.x,
-y: pos.y,
-cx: pos.cx,
-cy: pos.cy
+x,
+y,
+cx: x + btnSize / 2,
+cy: y + btnSize / 2
 });
 if (recentSameColorCoords[currentCategory].length > 5) {
 recentSameColorCoords[currentCategory].shift();
@@ -2843,11 +2917,23 @@ recentSameColorCoords[currentCategory].shift();
 }
 btn.style.left = x + "px";
 btn.style.top = y + "px";
-btn.onpointerdown = (e) => {
-e.preventDefault();
-e.stopPropagation();
+let lastActivationAt = -Infinity;
+const activateFromInput = (event) => {
+if (event.type === "pointerdown" && event.pointerType === "mouse" && event.button !== 0) return;
+if (event.cancelable) event.preventDefault();
+event.stopPropagation();
+const now = performance.now();
+if (now - lastActivationAt < 160) return;
+lastActivationAt = now;
 activateButton(btn);
 };
+btn.addEventListener("pointerdown", activateFromInput, { passive: false });
+if (!("PointerEvent" in window)) {
+btn.addEventListener("touchstart", activateFromInput, { passive: false });
+}
+btn.addEventListener("click", (event) => {
+if (event.detail === 0) activateFromInput(event);
+});
 game.appendChild(btn);
 activeButtons.push(btn);
 }
@@ -2884,7 +2970,7 @@ if (!btn || !btn.parentNode || !running || isPaused) return;
 const action = btn.dataset.action;
 const btnLeft = parseFloat(btn.style.left) || 0;
 const btnTop = parseFloat(btn.style.top) || 0;
-const btnSz = Number(btn.dataset.btnSize) || (isDesktop ? 184 : 118);
+const btnSz = Number(btn.dataset.btnSize) || getPlayButtonSize();
 const centerX = btnLeft + btnSz / 2;
 const centerY = btnTop + btnSz / 2;
 if (window.timeTapFx) {
@@ -3061,7 +3147,7 @@ const oldX = parseFloat(btn.style.left);
 const oldY = parseFloat(btn.style.top);
 const isPos = btn.dataset.isPos === "1";
 const cat = isPos ? "green" : "red";
-const size = Number(btn.dataset.btnSize) || (isDesktop ? 184 : 118);
+const size = Number(btn.dataset.btnSize) || getPlayButtonSize();
 if (!Number.isNaN(oldX) && !Number.isNaN(oldY)) {
 const removedPos = {
 x: oldX,
@@ -3444,7 +3530,10 @@ window.ttCoreBridge = {
     const STATE_KEY = "timeTapProgressionState_v3";
     const MAX_ITEM_STACK = 10;
     const ROMAN_NUMERALS = ["", "I", "II", "III", "IV", "V"];
-    const isDesktopDevice = window.innerWidth >= 768;
+    const hasTouchInput = (navigator.maxTouchPoints || 0) > 0 ||
+        ("ontouchstart" in window) ||
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    const isDesktopDevice = window.innerWidth >= 768 && !hasTouchInput;
     const userLang = (navigator.language || navigator.userLanguage || "").toLowerCase();
     const userTz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
     const USE_ITALIAN = userLang.startsWith("it") || userTz.includes("rome");
