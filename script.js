@@ -822,6 +822,15 @@ sym_crown: "👑 "
 function fmtNum(n) {
 return Number(n || 0).toLocaleString(LOCALE);
 }
+function formatVisibleUsername(name) {
+return String(name || "").replace(/[_#\/]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function formatProgress(current, total) {
+const lang = (navigator.language || "").toLowerCase();
+const timezone = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
+const connector = lang.startsWith("it") || timezone.includes("rome") ? "di" : "of";
+return fmtNum(current) + " " + connector + " " + fmtNum(total);
+}
 function sbHeaders(extra = {}) {
 return Object.assign({
 "apikey": SUPABASE_KEY,
@@ -1064,7 +1073,7 @@ if (isMe) row.classList.add("is-me");
 row.style.animationDelay = (idx * 0.03).toFixed(3) + "s";
 const posEl = document.createElement("div");
 posEl.className = "lb-pos";
-posEl.textContent = "#" + pos;
+posEl.textContent = String(pos);
 const userInfo = document.createElement("div");
 userInfo.className = "lb-user-info";
 const nameSpan = document.createElement("span");
@@ -1073,7 +1082,7 @@ const appliedColor = isMe ? myLocalCosmetics.color : (p.equipped_color || "defau
 const appliedFont = isMe ? myLocalCosmetics.font : (p.equipped_font || "");
 const appliedSymbol = isMe ? myLocalCosmetics.symbol : (p.equipped_symbol || "");
 const prefix = LB_SYMBOL_MAP[appliedSymbol] || "";
-nameSpan.textContent = prefix + p.username;
+nameSpan.textContent = prefix + formatVisibleUsername(p.username);
 if (LB_STYLE_MAP[appliedColor]) nameSpan.classList.add(LB_STYLE_MAP[appliedColor]);
 if (LB_STYLE_MAP[appliedFont]) nameSpan.classList.add(LB_STYLE_MAP[appliedFont]);
 userInfo.appendChild(nameSpan);
@@ -1144,16 +1153,16 @@ leaderboardListContainer.innerHTML = "";
 if (allPlayers.length === 0) {
 const emptyEl = document.createElement("div");
 emptyEl.className = "lb-loading";
-emptyEl.textContent = "NO PLAYERS YET!";
+emptyEl.textContent = "TAKE FIRST PLACE!";
 leaderboardListContainer.appendChild(emptyEl);
-if (yourRankBanner) yourRankBanner.textContent = "BE THE FIRST #1!";
+if (yourRankBanner) yourRankBanner.textContent = "TAKE FIRST PLACE!";
 return;
 }
 const myDevicePlat = isDesktop ? "pc" : "mobile";
 const myIndex = allPlayers.findIndex(p => p.username === playerUsername && myDevicePlat === platform);
 if (yourRankBanner) {
 if (myIndex >= 0) {
-yourRankBanner.textContent = "YOUR " + (isCombo ? "COMBO" : "RECORD") + " RANK: #" + (myIndex + 1) + " / " + allPlayers.length;
+yourRankBanner.textContent = "YOUR " + (isCombo ? "COMBO" : "RECORD") + " RANK " + formatProgress(myIndex + 1, allPlayers.length);
 } else {
 yourRankBanner.textContent = myDevicePlat === platform ? "PLAY A RUN TO ENTER THE RANKING!" : platLabel + " RANKING";
 }
@@ -1241,7 +1250,7 @@ function refreshAllProfileAndRankUI(animateHomeBarFromXP = null) {
 storedBonusXP = Number(localStorage.getItem("storedBonusXP")) || storedBonusXP;
 const currentXP = calculateTotalXP();
 const { currentTier, nextTier } = getCurrentAndNextTier(currentXP);
-const displayName = playerUsername || "PLAYER";
+const displayName = formatVisibleUsername(playerUsername || "PLAYER");
 if (homeProfileName) homeProfileName.textContent = displayName;
 if (homeProfileTitle) homeProfileTitle.textContent = currentTier.name;
 const targetPct = computeSegmentPercent(currentXP);
@@ -1251,7 +1260,7 @@ homeXpNextLevel.textContent = nextTier ? nextTier.name : "MAX";
 }
 if (homeXpNums) {
 homeXpNums.textContent = nextTier
-? fmtNum(currentXP) + " / " + fmtNum(nextTier.xpRequired) + " XP"
+? formatProgress(currentXP, nextTier.xpRequired) + " XP"
 : fmtNum(currentXP) + " XP (MAX)";
 }
 if (homeXpFill) {
@@ -1421,7 +1430,7 @@ syncPlayerToCloud(playerUsername);
 if (rankUpCelebration) {
 if (celebrationRankName) celebrationRankName.textContent = currentTier.name;
 if (celebrationTitleUnlocked) {
-celebrationTitleUnlocked.textContent = "LEVEL " + currentTier.level + " / " + MAX_LEVEL;
+celebrationTitleUnlocked.textContent = "LEVEL " + currentTier.level + " OF " + MAX_LEVEL;
 }
 rankUpCelebration.style.display = "flex";
 playSynthEffect("newrecord");
@@ -1592,7 +1601,7 @@ controlsModal.innerHTML =
 '</div>' +
 '<div class="pc-legend-row">' +
 '<span class="pc-legend-keys"><b>D</b></span>' +
-'<span class="pc-legend-desc">Pause / Resume the match</span>' +
+'<span class="pc-legend-desc">Pause and resume the match</span>' +
 '</div>' +
 '</div>' +
 '</div>';
@@ -2321,7 +2330,7 @@ if (goRankFrom) goRankFrom.textContent = tierAfter.name;
 if (goRankTo) goRankTo.textContent = nextAfter ? nextAfter.name : "MAX";
 if (goXpProgressText) {
 goXpProgressText.textContent = nextAfter
-? fmtNum(xpAfterRun) + " / " + fmtNum(nextAfter.xpRequired) + " XP"
+? formatProgress(xpAfterRun, nextAfter.xpRequired) + " XP"
 : fmtNum(xpAfterRun) + " XP";
 }
 if (menu) menu.style.display = "none";
@@ -3546,7 +3555,7 @@ window.ttCoreBridge = {
             const { nextTier: nAfter } = getCurrentAndNextTier(after);
             if (goXpProgressText) {
                 goXpProgressText.textContent = nAfter
-                    ? fmtNum(after) + " / " + fmtNum(nAfter.xpRequired) + " XP"
+                    ? formatProgress(after, nAfter.xpRequired) + " XP"
                     : fmtNum(after) + " XP";
             }
             if (goXpBarFill) {
@@ -4119,7 +4128,7 @@ const textMap = {
 "#missionsModal .daily-reward-sub": "+10.000 XP (Si azzera ogni giorno)",
 "#masterBannerDesc": "Completa tutte le missioni mensili per MAESTRO I - V e Nome Arcobaleno!",
 "#levelRewardsModal h2": "RICOMPENSE LIVELLO",
-"#levelRewardsModal .guide-title": "PREMI LIVELLO (MAX 10 / OGGETTO)",
+"#levelRewardsModal .guide-title": "PREMI LIVELLO (MAX 10 OGGETTI)",
 "#inventoryModal h2": "OGGETTI E CASSE",
 "#inventoryModal .guide-title": "IL TUO ZAINO (MAX 10 PER OGGETTO)",
 "#chestOpenModal .luxury-chest-tag": "CASSA SFARZOSA",
@@ -4155,7 +4164,7 @@ const modalTitle = document.getElementById("equippedTitleLabel");
 const symItem = NAME_STYLES_CATALOG.find(s => s.id === state.equippedSymbol);
 const colItem = NAME_STYLES_CATALOG.find(s => s.id === state.equippedColor);
 const fontItem = NAME_STYLES_CATALOG.find(s => s.id === state.equippedFont);
-const decoratedName = (symItem ? symItem.prefix : "") + rawUsername;
+const decoratedName = (symItem ? symItem.prefix : "") + rawUsername.replace(/[_#\/]+/g, " ").replace(/\s+/g, " ").trim();
 const styleClasses = [
 "name-style-gold", "name-style-emerald", "name-style-cyan", "name-style-amethyst",
 "name-style-inferno", "name-style-diamond", "rainbow-master-text",
@@ -4221,8 +4230,8 @@ claimDailyBtn.classList.remove("claimed-disabled");
 }
 if (streakBadge) {
 streakBadge.textContent = state.activeMaestroRank > 0
-? "MAESTRO " + ROMAN_NUMERALS[state.activeMaestroRank] + " (" + state.masterStreak + "/5)"
-: "MASTER STREAK: " + state.masterStreak + " / 5";
+? "MAESTRO " + ROMAN_NUMERALS[state.activeMaestroRank] + ", " + state.masterStreak + " DI 5"
+: "MASTER STREAK " + state.masterStreak + " OF 5";
 }
 if (!listContainer) return;
 listContainer.innerHTML = "";
@@ -4255,7 +4264,7 @@ barFill.style.width = pct + "%";
 barTrack.appendChild(barFill);
 const barText = document.createElement("span");
 barText.className = "mission-bar-text";
-barText.textContent = Math.min(m.progress, m.target).toLocaleString("it-IT") + " / " + m.target.toLocaleString("it-IT");
+barText.textContent = Math.min(m.progress, m.target).toLocaleString("it-IT") + " " + t("di", "of") + " " + m.target.toLocaleString("it-IT");
 barWrap.appendChild(barTrack);
 barWrap.appendChild(barText);
 const footer = document.createElement("div");
@@ -4480,7 +4489,7 @@ artInner.innerHTML = INVENTORY_ART_SVGS[it.artClass] || "";
 artBox.appendChild(artInner);
 const qtyPill = document.createElement("div");
 qtyPill.className = "item-qty-pill" + (it.qty >= MAX_ITEM_STACK ? " max-cap-reached" : "");
-qtyPill.textContent = it.qty + " / " + MAX_ITEM_STACK;
+qtyPill.textContent = it.qty + " " + t("di", "of") + " " + MAX_ITEM_STACK;
 visualCol.appendChild(artBox);
 visualCol.appendChild(qtyPill);
 const infoCol = document.createElement("div");
@@ -5007,7 +5016,7 @@ if (!nearComboToastShown && cachedTopComboPlayers.length > 0) {
 const nextComboRival = findNextRivalAbove(cachedTopComboPlayers, "best_combo", effectiveCombo);
 if (nextComboRival && nextComboRival.diff <= 50 && currentCombo > mySavedBestCombo - 50) {
 nearComboToastShown = true;
-showRivalInGameToast("ONLY " + nextComboRival.diff + " COMBO TO PASS " + nextComboRival.username + "!", "Only " + nextComboRival.diff + " combo left to pass " + nextComboRival.username + "!");
+showRivalInGameToast("ONLY " + nextComboRival.diff + " COMBO TO PASS " + formatVisibleUsername(nextComboRival.username) + "!", "Only " + nextComboRival.diff + " combo left to pass " + formatVisibleUsername(nextComboRival.username) + "!");
 }
 }
 const mySavedRecord = Number(localStorage.getItem("record")) || 0;
@@ -5016,7 +5025,7 @@ if (!nearRecordToastShown && cachedTopRecordPlayers.length > 0) {
 const nextRecRival = findNextRivalAbove(cachedTopRecordPlayers, "record", effectiveScore);
 if (nextRecRival && nextRecRival.diff <= 1500 && currentScore > mySavedRecord - 1500) {
 nearRecordToastShown = true;
-showRivalInGameToast("ONLY " + nextRecRival.diff.toLocaleString("it-IT") + " PTS TO PASS " + nextRecRival.username + "!", "Almost passed " + nextRecRival.username + "!");
+showRivalInGameToast("ONLY " + nextRecRival.diff.toLocaleString("it-IT") + " PTS TO PASS " + formatVisibleUsername(nextRecRival.username) + "!", "Almost passed " + formatVisibleUsername(nextRecRival.username) + "!");
 }
 }
 },
@@ -5041,8 +5050,8 @@ const bestComEver = Math.max(Number(localStorage.getItem("bestCombo")) || 0, run
 const recRival = findNextRivalAbove(cachedTopRecordPlayers, "record", bestRecEver);
 const comRival = findNextRivalAbove(cachedTopComboPlayers, "best_combo", bestComEver);
 const lines = [];
-if (recRival) lines.push("NEXT RECORD RIVAL (" + recRival.username + "): -" + recRival.diff.toLocaleString("it-IT") + " PTS");
-if (comRival) lines.push("NEXT COMBO RIVAL (" + comRival.username + "): -" + comRival.diff.toLocaleString("it-IT") + " COMBO");
+if (recRival) lines.push("NEXT RECORD RIVAL (" + formatVisibleUsername(recRival.username) + "): -" + recRival.diff.toLocaleString("it-IT") + " PTS");
+if (comRival) lines.push("NEXT COMBO RIVAL (" + formatVisibleUsername(comRival.username) + "): -" + comRival.diff.toLocaleString("it-IT") + " COMBO");
 if (lines.length > 0) {
 summaryBox.innerText = lines.join("\n");
 summaryBox.style.display = "block";
