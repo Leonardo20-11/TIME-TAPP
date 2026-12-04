@@ -5558,7 +5558,7 @@ button {
     }
 }
 
-@media (pointer: coarse), (max-width: 1024px) {
+@media (pointer: coarse), (max-width: 900px) {
     .button-circle,
     .button-circle.green,
     .button-circle.red,
@@ -5567,24 +5567,173 @@ button {
     .button-circle.clock,
     .button-circle.bomb {
         box-sizing: border-box;
-        width: clamp(62px, 16vw, 84px) !important;
-        height: clamp(62px, 16vw, 84px) !important;
+        width: clamp(68px, 18vw, 88px) !important;
+        height: clamp(68px, 18vw, 88px) !important;
         opacity: 1 !important;
         pointer-events: auto !important;
         animation: touchTargetSpawn 220ms ease-out both;
     }
 
-    .button-circle .value {
-        font-size: clamp(18px, 5.2vw, 24px) !important;
+    .button-circle,
+    .button-circle.green,
+    .button-circle.red,
+    .button-circle.gold,
+    .button-circle.ice,
+    .button-circle.clock,
+    .button-circle.bomb,
+    .button-circle .value,
+    .button-circle .pc-btn-subval {
+        font-size: clamp(1rem, 3.6vw, 1.35rem) !important;
     }
 
     .button-circle .special-svg-icon {
-        width: clamp(28px, 8vw, 38px);
-        height: clamp(28px, 8vw, 38px);
+        width: clamp(28px, 8vw, 40px);
+        height: clamp(28px, 8vw, 40px);
+    }
+
+    .special-subtag {
+        font-size: clamp(0.75rem, 2.4vw, 0.9rem);
+    }
+
+    .timer-wrapper {
+        width: clamp(130px, 34vw, 162px) !important;
+        height: clamp(130px, 34vw, 162px) !important;
+    }
+
+    #timerCircle {
+        width: clamp(115px, 30vw, 150px) !important;
+        height: clamp(115px, 30vw, 150px) !important;
+        font-size: clamp(2.2rem, 8vw, 3rem) !important;
+    }
+
+    #score,
+    #combo {
+        font-size: clamp(1.1rem, 4.2vw, 1.5rem) !important;
+    }
+
+    #game .pause-btn {
+        top: 12px !important;
+        right: 12px !important;
+        width: 46px !important;
+        height: 46px !important;
+        border-radius: 15px !important;
+    }
+
+    #menu .logo-wrapper {
+        gap: clamp(8px, 1.4dvh, 14px);
+    }
+
+    #menu .block-letter {
+        width: clamp(56px, 13vw, 100px);
+        height: clamp(58px, min(14vw, 13dvh), 104px);
+        font-size: clamp(3.2rem, min(13vw, 10dvh), 5rem);
+    }
+
+    #menu .home-stats-centered {
+        width: min(100%, 360px);
+        gap: clamp(6px, 1.5vw, 12px);
+    }
+
+    #menu .stat-pill {
+        gap: clamp(6px, 1.6vw, 10px);
+        padding: clamp(8px, 1.5dvh, 12px) clamp(12px, 3.5vw, 20px);
+        font-size: clamp(20px, 5.5vw, 28px);
+    }
+
+    #menu .stat-pill svg {
+        width: clamp(24px, 6.4vw, 32px);
+        height: clamp(24px, 6.4vw, 32px);
+    }
+
+    #menu .home-xp-widget {
+        width: min(86vw, 360px);
+        max-width: 360px;
+        padding: clamp(10px, 1.8dvh, 14px) clamp(14px, 4vw, 20px) !important;
+    }
+
+    #menu .home-xp-rank,
+    #menu .home-xp-next,
+    #menu .home-xp-nums {
+        font-size: clamp(12px, 3.2vw, 16px);
+    }
+
+    #menu .home-xp-track {
+        height: 18px;
+    }
+
+    #menu .home-play-area {
+        width: min(86vw, 360px);
+        gap: clamp(8px, 1.5dvh, 12px);
+    }
+
+    #menu #playBtn {
+        width: min(86vw, 360px);
+        min-width: 0;
+        min-height: 64px;
+        padding: clamp(14px, 2.2dvh, 20px) clamp(18px, 5vw, 32px);
+        font-size: clamp(34px, 9vw, 50px);
+        line-height: 1;
+    }
+
+    #menu .top-left-cluster {
+        position: absolute;
+        top: 12px !important;
+        left: 12px !important;
+        right: auto !important;
+        width: clamp(42px, calc(100vw - 292px), 140px);
+        z-index: 60 !important;
+    }
+
+    #menu .profile-corner-btn {
+        padding: clamp(4px, 1vw, 8px) clamp(5px, 1.3vw, 10px) !important;
+    }
+
+    #menu .home-profile-name {
+        font-size: clamp(11px, 3.2vw, 16px) !important;
+    }
+
+    #menu .home-profile-title {
+        font-size: clamp(10px, 2.7vw, 14px) !important;
+    }
+
+    #menu .right-top-stack {
+        position: fixed !important;
+        top: 12px !important;
+        right: 12px !important;
+        left: auto !important;
+        display: grid !important;
+        grid-template-columns: repeat(5, clamp(46px, 12vw, 50px)) !important;
+        gap: clamp(4px, 1vw, 8px) !important;
+        width: max-content;
+        z-index: 60 !important;
+    }
+
+    #menu .top-icon-btn {
+        width: clamp(46px, 12vw, 50px) !important;
+        height: clamp(46px, 12vw, 50px) !important;
+    }
+
+    #menu .right-top-stack .top-icon-btn > svg {
+        width: clamp(22px, 6vw, 30px) !important;
+        height: clamp(22px, 6vw, 30px) !important;
     }
 
     #game {
         height: 100vh;
         height: 100dvh;
     }
+}
+
+@media (pointer: coarse) and (max-height: 600px), (max-width: 900px) and (max-height: 600px) {
+    #menu .block-letter {
+        width: clamp(50px, 10dvh, 74px);
+        height: clamp(50px, 12dvh, 76px);
+        font-size: clamp(2.6rem, 10dvh, 3.2rem);
+    }
+
+    #menu .logo-wrapper {
+        gap: clamp(4px, 1dvh, 8px);
+    }
+
+    #menu #playBtn { min-height: 64px; }
 }

@@ -425,8 +425,8 @@ let cgSdkReady = false;
         (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     const isDesktop = window.innerWidth >= 768 && !hasTouchInput;
     function getPlayButtonSize() {
-        return hasTouchInput || window.innerWidth <= 1024
-            ? Math.max(62, Math.min(84, window.innerWidth * 0.16))
+        return hasTouchInput || window.innerWidth <= 900
+            ? Math.max(68, Math.min(88, window.innerWidth * 0.18))
             : 184;
     }
     function getViewportSize() {
@@ -2591,7 +2591,10 @@ btn.innerHTML = contentHtml;
 }
 }
 function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCategory, btnSize) {
-        const timerRadius = isDesktop ? 102 : 80;
+        const compactTimer = hasTouchInput || window.innerWidth <= 900;
+        const timerRadius = compactTimer
+            ? Math.max(130, Math.min(162, window.innerWidth * 0.34)) / 2
+            : (isDesktop ? 102 : 80);
         const minCenterDist = timerRadius + btnSize / 2 + 16;
         const minSameColorDist = isDesktop ? 310 : 175;
         const minSameHistoryDist = isDesktop ? 230 : 165;
