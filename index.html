@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>TIME TAP</title>
-    <link rel="stylesheet" href="style.css?v=21">
+    <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
       <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -147,6 +147,32 @@
             </svg>
             <div id="timerCircle">2.5</div>
         </div>
+        <svg class="freeze-crystal-frame" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+                <linearGradient id="ttFreezeFrostFill" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity=".96"/>
+                    <stop offset=".34" stop-color="#c9f3ff" stop-opacity=".86"/>
+                    <stop offset=".72" stop-color="#71d5f4" stop-opacity=".5"/>
+                    <stop offset="1" stop-color="#67c9ed" stop-opacity="0"/>
+                </linearGradient>
+                <linearGradient id="ttFreezeCrystalLine" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ffffff"/>
+                    <stop offset=".58" stop-color="#b9f1ff"/>
+                    <stop offset="1" stop-color="#57c6ed"/>
+                </linearGradient>
+                <g id="ttFreezeCorner">
+                    <path d="M0 0H330L308 18 280 14 259 40 232 33 210 62 180 53 158 84 130 74 108 105 78 94 58 125 30 115 0 166Z" fill="url(#ttFreezeFrostFill)"/>
+                    <path d="M0 0 260 132M40 0 202 104M0 52 151 151M330 0 240 28 221 52 188 50 168 79 135 75 110 107 78 102 55 130" fill="none" stroke="url(#ttFreezeCrystalLine)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".94"/>
+                    <path d="m260 132-28-3-18-22m18 22 4 28m-72-53-27-5-17-20m17 20-4 28M151 151l-25-3-15-18m15 18-3 25M188 50l-5-26m5 26 26 6m-79-7-8-24m8 24-23 13" fill="none" stroke="#f4fdff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>
+                    <path d="m229 29 12-16 13 19m-94 32 14-17 13 19m-83 42 13-16 13 18M18 94l22 4-8 20" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".82"/>
+                </g>
+            </defs>
+            <use href="#ttFreezeCorner"/>
+            <use href="#ttFreezeCorner" transform="translate(1000 0) scale(-1 1)"/>
+            <use href="#ttFreezeCorner" transform="translate(0 1000) scale(1 -1)"/>
+            <use href="#ttFreezeCorner" transform="translate(1000 1000) scale(-1 -1)"/>
+            <path d="M0 0H1000M0 1000H1000M0 0V1000M1000 0V1000" fill="none" stroke="url(#ttFreezeCrystalLine)" stroke-width="9" opacity=".72"/>
+        </svg>
     </div>
 
     <div id="pauseOverlay" class="pause-overlay">
@@ -451,7 +477,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=21"></script>
+    <script src="script.js?v=22"></script>
 </body>
 </html>
 
