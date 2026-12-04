@@ -2807,7 +2807,7 @@ const effectiveRemMs = Math.max(260, individualTotalMs - initialPenaltyMs);
 const isPositiveType = (type === "green" || type === "gold" || type === "ice" || type === "clock");
 const currentCategory = isPositiveType ? "green" : "red";
 const oppositeCategory = isPositiveType ? "red" : "green";
-const btnSize = isDesktop ? 184 : 118;
+const btnSize = Math.round(Math.max(118, Math.min(184, Math.min(window.innerWidth, window.innerHeight) * 0.28)));
 btn.dataset.key = key;
 btn.dataset.action = type;
 btn.dataset.isPos = isPositiveType ? "1" : "0";
