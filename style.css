@@ -5737,3 +5737,423 @@ button {
 
     #menu #playBtn { min-height: 64px; }
 }
+
+@media (pointer: coarse), (max-width: 900px) {
+    #menu .logo-row {
+        gap: clamp(6px, 1.6vw, 12px);
+    }
+
+    #menu .block-letter {
+        width: clamp(52px, 15vw, 72px);
+        height: clamp(56px, 16vw, 76px);
+        font-size: clamp(2rem, 6.5vw, 3rem);
+    }
+
+    #menu .stat-pill {
+        gap: clamp(8px, 2vw, 14px);
+        padding: clamp(10px, 2dvh, 14px) clamp(14px, 4vw, 22px);
+        font-size: clamp(1.25rem, 6vw, 1.8rem);
+    }
+
+    #menu .stat-pill svg {
+        width: clamp(28px, 8vw, 36px);
+        height: clamp(28px, 8vw, 36px);
+    }
+
+    #menu .home-xp-widget {
+        width: min(88vw, 390px);
+        max-width: 390px;
+        padding: clamp(10px, 1.8dvh, 14px) clamp(14px, 4vw, 20px) !important;
+    }
+
+    #menu .home-xp-rank,
+    #menu .home-xp-next,
+    #menu .home-xp-nums {
+        font-size: clamp(0.85rem, 3.2vw, 1.05rem);
+    }
+
+    #menu .home-xp-track {
+        height: 16px;
+    }
+
+    #menu .home-play-area {
+        width: min(88vw, 390px);
+    }
+
+    #menu #playBtn {
+        box-sizing: border-box;
+        width: min(88vw, 390px);
+        height: 74px;
+        min-height: 74px;
+        padding: 0 clamp(16px, 5vw, 32px);
+        font-size: clamp(1.7rem, 6.5vw, 2.2rem);
+        line-height: 1;
+    }
+
+    #menu .top-left-cluster {
+        width: clamp(42px, calc(100vw - 296px), 140px);
+    }
+
+    #menu .profile-corner-btn {
+        padding: clamp(6px, 1.5vw, 10px) clamp(8px, 2vw, 14px) !important;
+    }
+
+    #menu .home-profile-name {
+        font-size: clamp(12px, 3.6vw, 18px) !important;
+    }
+
+    #menu .home-profile-title {
+        font-size: clamp(11px, 3vw, 15px) !important;
+        padding: 3px clamp(7px, 1.8vw, 10px);
+    }
+
+    #menu .right-top-stack {
+        grid-template-columns: repeat(5, 48px) !important;
+        gap: 8px !important;
+    }
+
+    #menu .top-icon-btn {
+        width: 48px !important;
+        height: 48px !important;
+    }
+
+    #menu .right-top-stack .top-icon-btn > svg {
+        width: 30px !important;
+        height: 30px !important;
+    }
+}
+
+@media (max-width: 360px) {
+    #menu .top-left-cluster {
+        width: clamp(42px, calc(100vw - 296px), 140px);
+    }
+
+    #menu .right-top-stack {
+        grid-template-columns: repeat(5, clamp(42px, 13.333vw, 48px)) !important;
+        gap: clamp(4px, 2.5vw, 8px) !important;
+    }
+
+    #menu .top-icon-btn {
+        width: clamp(42px, 13.333vw, 48px) !important;
+        height: clamp(42px, 13.333vw, 48px) !important;
+    }
+
+    #menu .right-top-stack .top-icon-btn > svg {
+        width: clamp(24px, 8vw, 30px) !important;
+        height: clamp(24px, 8vw, 30px) !important;
+    }
+}
+
+@media (pointer: coarse) and (max-height: 600px), (max-width: 900px) and (max-height: 600px) {
+    #menu .block-letter {
+        width: clamp(50px, 10dvh, 74px);
+        height: clamp(50px, 12dvh, 76px);
+        font-size: clamp(2.6rem, 10dvh, 3.2rem);
+    }
+
+    #menu .home-xp-widget {
+        padding-top: 8px !important;
+        padding-bottom: 8px !important;
+    }
+}
+
+@media (max-width: 600px), (max-width: 900px) and (max-height: 500px) {
+    #menu .block-letter {
+        width: clamp(64px, 18.5vw, 84px);
+        height: clamp(64px, 18.5vw, 84px);
+        font-size: clamp(2.5rem, 8vw, 3.4rem);
+    }
+
+    #menu .logo-row {
+        gap: 8px;
+    }
+
+    #menu .stat-pill {
+        gap: 10px;
+        padding: 10px 20px;
+        font-size: 1.25rem;
+    }
+
+    #menu .stat-pill svg {
+        width: 32px;
+        height: 32px;
+    }
+
+    #menu .home-xp-widget {
+        width: min(90vw, 400px);
+        max-width: 400px;
+    }
+
+    #menu .home-xp-rank,
+    #menu .home-xp-next,
+    #menu .home-xp-nums {
+        font-size: 0.95rem;
+    }
+
+    #menu .home-xp-track {
+        height: 22px;
+    }
+
+    #menu .home-play-area {
+        width: min(90vw, 410px);
+    }
+
+    #menu #playBtn {
+        width: min(90vw, 410px);
+        height: 86px;
+        min-height: 86px;
+        border-radius: 26px;
+        font-size: 2.3rem;
+    }
+
+    #menu .top-left-cluster {
+        width: min(180px, calc(100vw - 316px));
+    }
+
+    #menu .profile-corner-btn {
+        padding: 12px 14px !important;
+    }
+
+    #menu .home-profile-name {
+        font-size: 0.95rem !important;
+    }
+
+    #menu .home-profile-title {
+        font-size: 0.82rem !important;
+        padding: 3px 8px;
+    }
+
+    #menu .right-top-stack {
+        grid-template-columns: repeat(5, 52px) !important;
+        gap: 8px !important;
+    }
+
+    #menu .top-icon-btn {
+        width: 52px !important;
+        height: 52px !important;
+    }
+
+    #menu .right-top-stack .top-icon-btn > svg {
+        width: 26px !important;
+        height: 26px !important;
+    }
+
+    .button-circle,
+    .button-circle.green,
+    .button-circle.red,
+    .button-circle.gold,
+    .button-circle.ice,
+    .button-circle.clock,
+    .button-circle.bomb {
+        width: clamp(82px, 22vw, 104px) !important;
+        height: clamp(82px, 22vw, 104px) !important;
+        font-size: clamp(1.1rem, 4.2vw, 1.5rem) !important;
+        line-height: 1.05;
+    }
+
+    .timer-wrapper {
+        width: clamp(150px, 40vw, 200px) !important;
+        height: clamp(150px, 40vw, 200px) !important;
+    }
+
+    #timerCircle {
+        width: clamp(135px, 36vw, 175px) !important;
+        height: clamp(135px, 36vw, 175px) !important;
+        font-size: clamp(2.8rem, 10vw, 3.8rem) !important;
+    }
+
+    #game #score {
+        font-size: clamp(1.35rem, 5vw, 1.8rem) !important;
+    }
+
+    #game #combo {
+        font-size: clamp(1.1rem, 4vw, 1.45rem) !important;
+    }
+
+    #game .pause-btn {
+        width: 54px !important;
+        height: 54px !important;
+        min-width: 54px !important;
+        min-height: 54px !important;
+    }
+
+    .fullscreen-modal {
+        box-sizing: border-box;
+        inset: 3dvh 3vw;
+        width: 94vw;
+        height: 94dvh;
+        max-width: 94vw;
+        max-height: 94dvh;
+        border: 1px solid rgba(226, 241, 255, 0.32);
+        border-radius: 20px;
+    }
+
+    .fullscreen-header {
+        min-height: 64px;
+        padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+        gap: 8px;
+    }
+
+    .header-title-group {
+        gap: 8px;
+    }
+
+    .fullscreen-header h2,
+    .modal-header h3 {
+        font-size: clamp(1.2rem, 5.5vw, 1.65rem);
+        line-height: 1.1;
+    }
+
+    .close-fullscreen-btn,
+    .close-modal-btn,
+    .lb-back-btn {
+        box-sizing: border-box;
+        width: 46px !important;
+        height: 46px !important;
+        min-width: 46px !important;
+        min-height: 46px !important;
+        font-size: 1.25rem;
+    }
+
+    .modal-overlay {
+        padding: 3vw;
+    }
+
+    .modal-overlay > .modal-card,
+    .pause-overlay > .modal-card,
+    .luxury-chest-card,
+    #gameOverScreen .gameover-panel,
+    #onboardingScreen .onboarding-card,
+    #rankUpCelebration .celebration-card,
+    .postgame-item-prompt-overlay .postgame-prompt-card {
+        box-sizing: border-box;
+        width: 94vw;
+        max-width: 94vw;
+        max-height: 94dvh;
+        padding: clamp(18px, 5vw, 26px) clamp(14px, 4vw, 22px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .modal-header {
+        margin-bottom: 18px;
+    }
+
+    .modal-card p,
+    .setting-row,
+    .pause-info,
+    .mission-desc,
+    .mission-reward-label,
+    .item-name,
+    .item-yellow-desc-box,
+    .style-option-card,
+    .lb-row {
+        font-size: clamp(1rem, 4vw, 1.2rem);
+    }
+
+    .modal-card button:not(.close-modal-btn),
+    .fullscreen-modal button:not(.close-fullscreen-btn) {
+        min-height: 52px;
+        font-size: clamp(1rem, 4.2vw, 1.25rem);
+    }
+}
+
+@media (max-width: 460px) {
+    #menu .top-left-cluster {
+        width: min(180px, calc(100vw - 200px));
+    }
+
+    #menu .right-top-stack {
+        grid-template-columns: repeat(3, 52px) !important;
+    }
+}
+
+@media (max-width: 900px) and (max-height: 500px) {
+    #menu.compact-landscape-home .block-letter {
+        width: clamp(60px, 16dvh, 78px);
+        height: clamp(60px, 16dvh, 78px);
+        font-size: clamp(2.4rem, 9dvh, 3.2rem);
+    }
+
+    #menu.compact-landscape-home .logo-wrapper {
+        gap: 4px;
+    }
+
+    #menu.compact-landscape-home .stat-pill {
+        padding: 7px 14px;
+    }
+
+    #menu.compact-landscape-home .home-xp-widget {
+        padding-top: 7px !important;
+        padding-bottom: 7px !important;
+    }
+
+    #menu.compact-landscape-home #playBtn {
+        height: 72px;
+        min-height: 72px;
+    }
+}
+
+@media (min-width: 601px) and (max-width: 900px) and (max-height: 500px) {
+    #menu.compact-landscape-home {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        align-content: center;
+        justify-content: center;
+        align-items: center;
+        justify-items: center;
+        padding: 78px 20px 10px;
+        gap: 8px 16px;
+    }
+
+    #menu.compact-landscape-home .logo-wrapper {
+        grid-column: 1;
+        grid-row: 1 / 4;
+        margin: 0 !important;
+    }
+
+    #menu.compact-landscape-home .home-stats-centered {
+        grid-column: 2;
+        grid-row: 1;
+        width: 100%;
+        gap: 8px;
+    }
+
+    #menu.compact-landscape-home .stat-pill {
+        padding: 7px 12px;
+        font-size: clamp(1rem, 3vw, 1.25rem);
+    }
+
+    #menu.compact-landscape-home .stat-pill svg {
+        width: 26px;
+        height: 26px;
+    }
+
+    #menu.compact-landscape-home .home-xp-widget {
+        grid-column: 2;
+        grid-row: 2;
+        width: 100%;
+        padding: 8px 12px !important;
+    }
+
+    #menu.compact-landscape-home .home-play-area {
+        grid-column: 2;
+        grid-row: 3;
+        width: 100%;
+        gap: 6px;
+    }
+
+    #menu.compact-landscape-home #playBtn {
+        width: 100%;
+        height: 68px;
+        min-height: 68px;
+        padding: 0 16px;
+        font-size: clamp(1.7rem, 4vw, 2.1rem);
+    }
+
+    #menu.compact-landscape-home #discardSavedBtn {
+        min-height: 40px;
+        padding: 6px 12px;
+    }
+}

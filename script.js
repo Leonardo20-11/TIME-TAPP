@@ -206,6 +206,11 @@ let cgSdkReady = false;
         }, { passive: true });
         window.addEventListener("pointerdown", (event) => {
             window.timeTapShockwave(event.clientX, event.clientY, (202 + comboCount * 1.15 + (overdriveRemainingMs > 0 ? 34 : 0)) % 360, 1);
+            const target = event.target instanceof Element ? event.target : null;
+            const isInteractiveTarget = target && target.closest("button, a, input, select, textarea, [role='button'], .modal-card");
+            if (menu && menu.style.display !== "none" && !running && !isInteractiveTarget) {
+                playSynthEffect("ambient-tap");
+            }
         });
         window.timeTapShockwave = (x, y, hue, strength) => {
             const power = strength || 1;
@@ -356,6 +361,24 @@ let cgSdkReady = false;
 
     const menu = document.getElementById("menu");
     const game = document.getElementById("game");
+    function isCompactTouchLandscape() {
+        return window.innerWidth > 600 && window.innerWidth <= 900 && window.innerHeight <= 500
+            && (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0);
+    }
+    function updateHomeLayout() {
+        if (!menu) return;
+        const compactLandscape = isCompactTouchLandscape();
+        menu.classList.toggle("compact-landscape-home", compactLandscape);
+        if (getComputedStyle(menu).display !== "none") {
+            menu.style.display = compactLandscape ? "grid" : "flex";
+        }
+    }
+    function showHomeMenu() {
+        if (!menu) return;
+        updateHomeLayout();
+        menu.style.display = isCompactTouchLandscape() ? "grid" : "flex";
+    }
+    window.addEventListener("resize", updateHomeLayout);
     if (game) game.addEventListener("contextmenu", (event) => event.preventDefault());
     const timerCircle = document.getElementById("timerCircle");
     const timerRingProgress = document.getElementById("timerRingProgress");
@@ -424,7 +447,19 @@ let cgSdkReady = false;
         ("ontouchstart" in window) ||
         (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
     const isDesktop = window.innerWidth >= 768 && !hasTouchInput;
+    function isExpandedPhoneViewport() {
+        return window.innerWidth <= 600 || (window.innerWidth <= 900 && window.innerHeight <= 500);
+    }
+    function getTimerWrapperSize() {
+        if (isExpandedPhoneViewport()) {
+            return Math.max(150, Math.min(200, window.innerWidth * 0.4));
+        }
+        return Math.max(130, Math.min(162, window.innerWidth * 0.34));
+    }
     function getPlayButtonSize() {
+        if (isExpandedPhoneViewport()) {
+            return Math.max(82, Math.min(104, window.innerWidth * 0.22));
+        }
         return hasTouchInput || window.innerWidth <= 900
             ? Math.max(68, Math.min(88, window.innerWidth * 0.18))
             : 184;
@@ -910,6 +945,7 @@ switchDeviceBtn.className = "lb-device-switch-btn";
 switchDeviceBtn.addEventListener("click", () => {
 playSynthEffect("click");
 playSynthEffect("leaderboard");
+playSynthEffect("whoosh");
 const nextPlat = currentLeaderboardPlatform === "pc" ? "mobile" : "pc";
 updateLeaderboardChoiceModalPlatform(nextPlat);
 });
@@ -965,6 +1001,7 @@ backBtn.textContent = "←";
 backBtn.addEventListener("click", (e) => {
 e.stopPropagation();
 playSynthEffect("click");
+playSynthEffect("whoosh");
 leaderboardModal.style.display = "none";
 updateLeaderboardChoiceModalPlatform(currentLeaderboardPlatform);
 if (chooseLeaderboardModal) chooseLeaderboardModal.style.display = "flex";
@@ -1814,7 +1851,7 @@ controlsModal.style.display = "none";
 
     let delegatedUiClick = null;
     let delegatedUiClickAt = 0;
-    function playSynthEffect(type, fromUiDelegation = false) {
+    function playSynthEffect(type, fromUiDelegation = false, pitchMultiplier = 1) {
         if (type === "click" && !fromUiDelegation && delegatedUiClick && performance.now() - delegatedUiClickAt < 100) {
             delegatedUiClick = null;
             return;
@@ -1869,6 +1906,15 @@ controlsModal.style.display = "none";
             playTone(620, null, "sine", now, 0.045, 0.2);
         } else if (type === "click") {
             playUiTap(now);
+        } else if (type === "ambient-tap") {
+            const pitch = 0.92 + Math.random() * 0.16;
+            playTone(680 * pitch, 980 * pitch, "sine", now, 0.12, 0.16);
+            playTone(1020 * pitch, 1360 * pitch, "sine", now + 0.012, 0.15, 0.08);
+        } else if (type === "equip") {
+            [523.25, 659.25, 783.99].forEach((frequency, index) => {
+                playTone(frequency, frequency * 1.025, "triangle", now + index * 0.045, 0.17, 0.26);
+            });
+            playTone(1046.5, null, "sine", now + 0.08, 0.2, 0.14);
         } else if (type === "leaderboard") {
             [587.33, 783.99, 987.77, 1174.66].forEach((f, i) => {
                 playTone(f, null, "triangle", now + i * 0.055, 0.16, 0.34);
@@ -1901,9 +1947,13 @@ controlsModal.style.display = "none";
             });
             playTone(130.81, 65.4, "sine", now, 0.42, 0.28);
         } else if (type === "beep") {
-            playTone(392, null, "sine", now, 0.11, 0.32);
+            playTone(392 * pitchMultiplier, 440 * pitchMultiplier, "triangle", now, 0.12, 0.38);
+            playTone(784 * pitchMultiplier, null, "sine", now + 0.012, 0.14, 0.18);
         } else if (type === "go") {
-            playTone(659.25, null, "sine", now, 0.22, 0.42);
+            playTone(523.25 * pitchMultiplier, 1046.5 * pitchMultiplier, "triangle", now, 0.25, 0.48);
+            playTone(659.25 * pitchMultiplier, null, "sine", now + 0.025, 0.28, 0.34);
+            playTone(130.81, 65.4, "sine", now, 0.32, 0.28);
+            playNoiseEnvelope(now, 0.09, 0.045, 1700, 620);
         } else if (type === "gameover") {
             playTone(293.66, null, "sawtooth", now, 0.24, 0.28);
             playTone(277.18, null, "sawtooth", now + 0.26, 0.24, 0.28);
@@ -2308,7 +2358,7 @@ game.style.display = "none";
 game.classList.remove("overdrive-active", "slowmo-active");
 }
 if (countdown) countdown.style.display = "none";
-if (menu) menu.style.display = "flex";
+showHomeMenu();
 cgApplyAudioPolicy();
 time = baseTime;
 score = 0;
@@ -2376,7 +2426,7 @@ if (pauseOverlay) pauseOverlay.style.display = "flex";
 savePausedGameState();
 } else {
 if (game) game.style.display = "none";
-if (menu) menu.style.display = "flex";
+showHomeMenu();
 }
 } else if (running && !isPaused) {
 pauseGame(true);
@@ -2429,7 +2479,7 @@ countdown.textContent = text;
 countdown.classList.remove("count-animate");
 void countdown.offsetWidth;
 countdown.classList.add("count-animate");
-playSynthEffect(soundType);
+playSynthEffect(soundType, false, pitch);
 speakEnglish(spokenWord, 1.05, pitch);
 }
 function updateTimerVisuals() {
@@ -2593,7 +2643,7 @@ btn.innerHTML = contentHtml;
 function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCategory, btnSize) {
         const compactTimer = hasTouchInput || window.innerWidth <= 900;
         const timerRadius = compactTimer
-            ? Math.max(130, Math.min(162, window.innerWidth * 0.34)) / 2
+            ? getTimerWrapperSize() / 2
             : (isDesktop ? 102 : 80);
         const minCenterDist = timerRadius + btnSize / 2 + 16;
         const minSameColorDist = isDesktop ? 310 : 175;
@@ -3472,7 +3522,7 @@ window.ttCoreBridge = {
 
     function enterHomeScreen() {
         refreshAllProfileAndRankUI();
-        if (menu) menu.style.display = "flex";
+        showHomeMenu();
         syncPlayerToCloud(playerUsername);
         checkAndTriggerRankUpCelebration();
         startHomeSymphony();
