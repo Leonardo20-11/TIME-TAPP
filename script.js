@@ -472,7 +472,7 @@ let cgSdkReady = false;
             scale = Math.max(minScale, Math.min(1.12, width / baseWidth, height / baseHeight));
         }
         if (Math.min(width, height) <= 768 && hasTouchInput) {
-            scale = Math.min(1.35, Math.max(1, scale) * 1.35);
+            scale = Math.min(1.15, Math.max(0.9, scale) * 1.15);
         }
         document.documentElement.style.setProperty("--responsive-scale", scale.toFixed(3));
         document.documentElement.dataset.deviceLayout = isMobileOrTablet ? "mobile-tablet" : "desktop";
@@ -1798,12 +1798,21 @@ controlsModal.style.display = "none";
     }
     function activateTouchUiButton(button) {
         if (!button || button.disabled || button.classList.contains("button-circle")) return;
-        touchButtonActivationTimes.set(button, performance.now());
+        const activatedAt = performance.now();
+        touchButtonActivationTimes.set(button, activatedAt);
         button.click();
+        setTimeout(() => {
+            if (touchButtonActivationTimes.get(button) === activatedAt) {
+                touchButtonActivationTimes.delete(button);
+            }
+        }, 1200);
     }
     document.addEventListener("pointerdown", (event) => {
         if (event.pointerType !== "touch") return;
-        activateTouchUiButton(getTouchButtonTarget(event));
+        const button = getTouchButtonTarget(event);
+        if (!button || button.disabled || button.classList.contains("button-circle")) return;
+        if (event.cancelable) event.preventDefault();
+        activateTouchUiButton(button);
     }, true);
     if (!("PointerEvent" in window)) {
         document.addEventListener("touchstart", (event) => {
