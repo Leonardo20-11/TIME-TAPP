@@ -444,7 +444,7 @@ let cgSdkReady = false;
     const RING_CIRCUMFERENCE = 427.25;
     const MAX_LEVEL = 100;
     const MAX_XP = 250000000;
-    const PAUSE_COOLDOWN_MS = 5000;
+    const PAUSE_COOLDOWN_MS = 10000;
     const GAMEPLAY_SAFE_TOP = 96;
 
     const hasTouchInput = (navigator.maxTouchPoints || 0) > 0 ||
@@ -542,10 +542,9 @@ let doubleBonusRemainingMs = 0;
 let overdriveRemainingMs = 0;
 let feverMusicTimer = 0;
 let feverNoteStep = 0;
-let pauseCooldownRemainingMs = 0;
-let pauseUsedThisRun = false;
-let pauseLockedForRun = false;
-let pauseLockDeadline = 0;
+let pauseCooldownUntil = 0;
+let autoStartNewRunAfterSummary = false;
+let pendingResultsAfterPrompt = false;
 let gameLoopInterval = null;
 const countdownTimeouts = [];
 let messageTimeout = null;
@@ -2205,7 +2204,7 @@ const payload = {
 time, score, comboCount, maxComboRun, doubleBonus,
 doubleBonusRemainingMs, isFrozen, freezeRemainingMs,
 isSlowMo, slowMoRemainingMs, overdriveRemainingMs,
-secondChanceUsed, pauseUsedThisRun, pauseLockedForRun, pauseLockDeadline,
+secondChanceUsed, pauseCooldownUntil,
 buttons: savedButtons
 };
 localStorage.setItem(PAUSE_STATE_KEY, JSON.stringify(payload));
@@ -2216,17 +2215,14 @@ updateHomePlayButtonState();
 }
 function updatePauseButtonUI() {
 if (!pauseBtn) return;
-if (pauseUsedThisRun && !pauseLockedForRun) {
-pauseCooldownRemainingMs = Math.max(0, pauseLockDeadline - Date.now());
-if (pauseCooldownRemainingMs === 0) pauseLockedForRun = true;
-}
-if (pauseLockedForRun) {
+const cooldownRemainingMs = Math.max(0, pauseCooldownUntil - Date.now());
+if (cooldownRemainingMs > 0) {
 pauseBtn.disabled = true;
 pauseBtn.classList.add("on-cooldown");
-pauseBtn.textContent = "🔒";
-pauseBtn.setAttribute("aria-label", localizedUiText("Pausa bloccata per questa partita", "Pause locked for this run"));
+pauseBtn.textContent = String(Math.ceil(cooldownRemainingMs / 1000));
+pauseBtn.setAttribute("aria-label", localizedUiText("Pausa disponibile tra " + Math.ceil(cooldownRemainingMs / 1000) + " secondi", "Pause available in " + Math.ceil(cooldownRemainingMs / 1000) + " seconds"));
 } else {
-pauseCooldownRemainingMs = pauseUsedThisRun ? Math.max(0, pauseLockDeadline - Date.now()) : 0;
+pauseCooldownUntil = 0;
 pauseBtn.disabled = false;
 pauseBtn.classList.remove("on-cooldown");
 pauseBtn.textContent = "II";
@@ -2235,12 +2231,8 @@ pauseBtn.setAttribute("aria-label", localizedUiText("Pausa", "Pause"));
 }
 function pauseGame(automaticFocusPause = false) {
 updatePauseButtonUI();
-if (!running || isPaused || isResumingCountdown || (!automaticFocusPause && pauseLockedForRun)) return;
-if (!automaticFocusPause && !pauseUsedThisRun) {
-pauseUsedThisRun = true;
-pauseLockDeadline = Date.now() + PAUSE_COOLDOWN_MS;
-pauseCooldownRemainingMs = PAUSE_COOLDOWN_MS;
-}
+if (!running || isPaused || isResumingCountdown) return;
+if (!automaticFocusPause && pauseCooldownUntil > Date.now()) return;
 isPaused = true;
 cgAudioPausedByGame = true;
 cgApplyAudioPolicy();
@@ -2283,6 +2275,8 @@ scheduleCountdownTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2
 scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.15), 3000);
 scheduleCountdownTimeout(() => {
 countdown.style.display = "none";
+pauseCooldownUntil = Date.now() + PAUSE_COOLDOWN_MS;
+updatePauseButtonUI();
 isResumingCountdown = false;
 onComplete();
 }, 4000);
@@ -2375,7 +2369,17 @@ goXpProgressText.textContent = nextAfter
 : fmtNum(xpAfterRun) + " XP";
 }
 if (menu) menu.style.display = "none";
-if (gameOverScreen) gameOverScreen.style.display = "flex";
+if (autoStartNewRunAfterSummary) {
+pendingResultsAfterPrompt = true;
+if (gameOverScreen) gameOverScreen.style.display = "none";
+} else if (gameOverScreen) {
+gameOverScreen.style.display = "flex";
+}
+if (playAgainBtn) {
+playAgainBtn.textContent = autoStartNewRunAfterSummary
+? localizedUiText("NUOVA PARTITA", "NEW RUN")
+: localizedUiText("GIOCA", "PLAY");
+}
 finalScore.textContent = fmtNum(score);
 finalCombo.textContent = fmtNum(maxComboRun);
 if (goXpBarFill) {
@@ -2406,6 +2410,16 @@ finalRecord.textContent = fmtNum(record);
 if (window.ttProgressionEngine) {
 window.ttProgressionEngine.onRunEnd(score, maxComboRun, secondChanceUsed, earnedXP);
 }
+if (pendingResultsAfterPrompt && (!postGameItemPromptModal || postGameItemPromptModal.style.display !== "flex")) {
+pendingResultsAfterPrompt = false;
+if (gameOverScreen) gameOverScreen.style.display = "flex";
+}
+setTimeout(() => {
+if (pendingResultsAfterPrompt && postGameItemPromptModal && postGameItemPromptModal.style.display !== "flex") {
+pendingResultsAfterPrompt = false;
+if (gameOverScreen) gameOverScreen.style.display = "flex";
+}
+}, 400);
 refreshAllProfileAndRankUI(xpBeforeRun);
 setTimeout(() => syncPlayerToCloud(playerUsername), 400);
 }
@@ -2424,11 +2438,9 @@ isFrozen = false;
 isSlowMo = false;
 doubleBonus = false;
 overdriveRemainingMs = 0;
-if (!keepPausedRun) {
-pauseUsedThisRun = false;
-pauseLockedForRun = false;
-pauseLockDeadline = 0;
-}
+pauseCooldownUntil = 0;
+autoStartNewRunAfterSummary = false;
+pendingResultsAfterPrompt = false;
 secondChanceUsed = false;
 lastDisplayedTimeStr = "";
 lastTimerVisualState = "";
@@ -2470,26 +2482,25 @@ checkAndTriggerRankUpCelebration();
 startHomeSymphony();
 }
 if (pauseBtn) {
-const pauseFromTouch = (event) => {
+let lastPausePressAt = 0;
+const handlePausePress = (event) => {
 event.preventDefault();
 event.stopPropagation();
+event.stopImmediatePropagation();
+const now = Date.now();
+if (now - lastPausePressAt < 300) return;
+lastPausePressAt = now;
 if (pauseBtn.disabled) return;
 playSynthEffect("click");
 pauseGame();
 };
 pauseBtn.addEventListener("pointerdown", (event) => {
-if (event.pointerType === "touch") pauseFromTouch(event);
+if (event.pointerType === "touch") handlePausePress(event);
 }, { passive: false });
 if (!("PointerEvent" in window)) {
-pauseBtn.addEventListener("touchstart", pauseFromTouch, { passive: false });
+pauseBtn.addEventListener("touchstart", handlePausePress, { passive: false });
 }
-pauseBtn.addEventListener("click", (event) => {
-event.preventDefault();
-event.stopPropagation();
-if (pauseBtn.disabled) return;
-playSynthEffect("click");
-pauseGame();
-});
+pauseBtn.addEventListener("click", handlePausePress);
 }
 if (game) {
 game.addEventListener("pointerdown", (event) => {
@@ -2639,10 +2650,7 @@ lastTimerVisualState = "";
 cgGameplayStart();
 clearPendingSpawns();
 if (!isRestored) {
-pauseCooldownRemainingMs = 0;
-pauseUsedThisRun = false;
-pauseLockedForRun = false;
-pauseLockDeadline = 0;
+pauseCooldownUntil = 0;
 normalSpawnsSinceLastSpecial = 8;
 spawnPatternIndex = 0;
 recentSameColorCoords.green.length = 0;
@@ -2663,7 +2671,7 @@ const TICK_MS = 50;
 clearInterval(gameLoopInterval);
 gameLoopInterval = setInterval(() => {
 if (!running || isPaused) return;
-if (pauseUsedThisRun && !pauseLockedForRun) updatePauseButtonUI();
+if (pauseCooldownUntil > 0) updatePauseButtonUI();
 if (overdriveRemainingMs > 0) {
 overdriveRemainingMs = Math.max(0, overdriveRemainingMs - TICK_MS);
 feverMusicTimer += TICK_MS;
@@ -3335,14 +3343,11 @@ function gameOver() {
 running = false;
 isPaused = false;
 clearSavedPausedState();
-pauseUsedThisRun = false;
-pauseLockedForRun = false;
-pauseLockDeadline = 0;
+pauseCooldownUntil = 0;
 isFrozen = false;
 isSlowMo = false;
 doubleBonus = false;
 overdriveRemainingMs = 0;
-pauseCooldownRemainingMs = 0;
 if (pauseOverlay) pauseOverlay.style.display = "none";
 cgGameplayStop();
 cgAudioPausedByGame = false;
@@ -3408,10 +3413,10 @@ freezeRemainingMs = 0;
 slowMoRemainingMs = 0;
 doubleBonusRemainingMs = 0;
 overdriveRemainingMs = 0;
-pauseCooldownRemainingMs = 0;
-pauseUsedThisRun = false;
-pauseLockedForRun = false;
-pauseLockDeadline = 0;
+pauseCooldownUntil = 0;
+autoStartNewRunAfterSummary = false;
+pendingResultsAfterPrompt = false;
+if (playAgainBtn) playAgainBtn.textContent = localizedUiText("GIOCA", "PLAY");
 lastDisplayedTimeStr = "";
 lastTimerVisualState = "";
 updatePauseButtonUI();
@@ -3451,11 +3456,7 @@ score = saved.score || 0;
 comboCount = saved.comboCount || 0;
 maxComboRun = saved.maxComboRun || comboCount;
 secondChanceUsed = Boolean(saved.secondChanceUsed);
-pauseUsedThisRun = Boolean(saved.pauseUsedThisRun);
-pauseLockDeadline = Number(saved.pauseLockDeadline) || 0;
-pauseLockedForRun = Boolean(saved.pauseLockedForRun) ||
-    (pauseUsedThisRun && pauseLockDeadline <= Date.now());
-pauseCooldownRemainingMs = pauseUsedThisRun ? Math.max(0, pauseLockDeadline - Date.now()) : 0;
+pauseCooldownUntil = Number(saved.pauseCooldownUntil) || 0;
 doubleBonus = Boolean(saved.doubleBonus);
 doubleBonusRemainingMs = saved.doubleBonusRemainingMs || 0;
 isFrozen = Boolean(saved.isFrozen);
@@ -3521,6 +3522,7 @@ if (confirmNewRunYesBtn && confirmNewRunModal) {
 confirmNewRunYesBtn.addEventListener("click", () => {
 playSynthEffect("click");
 confirmNewRunModal.style.display = "none";
+autoStartNewRunAfterSummary = true;
 if (!concludeAbandonedSavedRun()) launchFreshNewRun();
 });
 }
@@ -3548,13 +3550,22 @@ playSynthEffect("click");
 returnToHome(false);
 });
 }
+if (postGameItemPromptModal) {
+const revealPendingRunResults = () => {
+if (!pendingResultsAfterPrompt) return;
+if (postGameItemPromptModal.style.display === "flex") return;
+pendingResultsAfterPrompt = false;
+if (gameOverScreen) gameOverScreen.style.display = "flex";
+};
+new MutationObserver(revealPendingRunResults).observe(postGameItemPromptModal, { attributes: true, attributeFilter: ["style"] });
+}
 // --- TASTIERA SU COMPUTER: 1, 0, J, S, Q PER I PULSANTI + D / SPAZIO PER PAUSA ---
 document.addEventListener("keydown", (event) => {
 if (event.repeat) return;
 if ((event.code === "KeyD" || event.code === "Space") && running && !isResumingCountdown) {
 event.preventDefault();
 if (isPaused) { playSynthEffect("click"); resumeGame(); }
-else if (!pauseLockedForRun) { playSynthEffect("click"); pauseGame(); }
+else if (pauseCooldownUntil <= Date.now()) { playSynthEffect("click"); pauseGame(); }
 return;
 }
 if (!running || isPaused || isResumingCountdown) return;
