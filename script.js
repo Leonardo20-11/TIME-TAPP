@@ -502,7 +502,7 @@ let cgSdkReady = false;
             if (window.innerWidth > window.innerHeight && window.innerHeight <= 500) {
                 return Math.max(92, Math.min(108, window.innerWidth * 0.18)) * getResponsiveScale();
             }
-            return Math.max(108, Math.min(144, window.innerWidth * 0.31)) * getResponsiveScale();
+            return Math.max(118, Math.min(156, window.innerWidth * 0.335)) * getResponsiveScale();
         }
         if (hasTouchInput || window.innerWidth <= 900) {
             return Math.max(82, Math.min(104, window.innerWidth * 0.22)) * getResponsiveScale();
@@ -1797,6 +1797,8 @@ controlsModal.style.display = "none";
     document.addEventListener("touchstart", handleFirstInteraction, { once: true, capture: true, passive: true });
 
     const touchButtonActivationTimes = new WeakMap();
+    let touchUiSuppressUntil = 0;
+    let lastTouchActivatedButton = null;
     function getTouchButtonTarget(event) {
         const target = event.target;
         return target instanceof Element ? target.closest("button") : null;
@@ -1805,7 +1807,9 @@ controlsModal.style.display = "none";
         if (!button || button.disabled || button.classList.contains("button-circle")) return;
         const activatedAt = performance.now();
         touchButtonActivationTimes.set(button, activatedAt);
+        lastTouchActivatedButton = button;
         button.click();
+        touchUiSuppressUntil = performance.now() + 320;
         setTimeout(() => {
             if (touchButtonActivationTimes.get(button) === activatedAt) {
                 touchButtonActivationTimes.delete(button);
@@ -1829,6 +1833,14 @@ controlsModal.style.display = "none";
     }
     document.addEventListener("click", (event) => {
         if (event.detail === 0) return;
+        if (performance.now() < touchUiSuppressUntil) {
+            const suppressTargetBtn = getTouchButtonTarget(event);
+            if (suppressTargetBtn !== lastTouchActivatedButton) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                return;
+            }
+        }
         const button = getTouchButtonTarget(event);
         if (!button || button.classList.contains("button-circle")) return;
         const activatedAt = touchButtonActivationTimes.get(button);
@@ -2491,6 +2503,10 @@ const now = Date.now();
 if (now - lastPausePressAt < 300) return;
 lastPausePressAt = now;
 if (pauseBtn.disabled) return;
+if (event.type !== "click") {
+touchUiSuppressUntil = performance.now() + 320;
+lastTouchActivatedButton = pauseBtn;
+}
 playSynthEffect("click");
 pauseGame();
 };
