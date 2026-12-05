@@ -472,7 +472,7 @@ let cgSdkReady = false;
             scale = Math.max(minScale, Math.min(1.12, width / baseWidth, height / baseHeight));
         }
         if (Math.min(width, height) <= 768 && hasTouchInput) {
-            scale = Math.min(1.15, Math.max(0.9, scale) * 1.15);
+            scale = Math.min(1.03, Math.max(0.9, scale) * 1.03);
         }
         document.documentElement.style.setProperty("--responsive-scale", scale.toFixed(3));
         document.documentElement.dataset.deviceLayout = isMobileOrTablet ? "mobile-tablet" : "desktop";
@@ -1810,14 +1810,14 @@ controlsModal.style.display = "none";
     document.addEventListener("pointerdown", (event) => {
         if (event.pointerType !== "touch") return;
         const button = getTouchButtonTarget(event);
-        if (!button || button.disabled || button.classList.contains("button-circle")) return;
+        if (!button || button === pauseBtn || button.disabled || button.classList.contains("button-circle")) return;
         if (event.cancelable) event.preventDefault();
         activateTouchUiButton(button);
     }, true);
     if (!("PointerEvent" in window)) {
         document.addEventListener("touchstart", (event) => {
             const button = getTouchButtonTarget(event);
-            if (!button || button.disabled || button.classList.contains("button-circle")) return;
+            if (!button || button === pauseBtn || button.disabled || button.classList.contains("button-circle")) return;
             if (event.cancelable) event.preventDefault();
             activateTouchUiButton(button);
         }, { capture: true, passive: false });
@@ -2464,6 +2464,19 @@ checkAndTriggerRankUpCelebration();
 startHomeSymphony();
 }
 if (pauseBtn) {
+const pauseFromTouch = (event) => {
+if (pauseBtn.disabled) return;
+if (event.cancelable) event.preventDefault();
+event.stopPropagation();
+playSynthEffect("click");
+pauseGame();
+};
+pauseBtn.addEventListener("pointerdown", (event) => {
+if (event.pointerType === "touch") pauseFromTouch(event);
+}, { passive: false });
+if (!("PointerEvent" in window)) {
+pauseBtn.addEventListener("touchstart", pauseFromTouch, { passive: false });
+}
 pauseBtn.addEventListener("click", () => {
 playSynthEffect("click");
 pauseGame();
@@ -3314,15 +3327,19 @@ scheduleCalmSpawn(RESPAWN_CALM_DELAY_MS);
 function gameOver() {
 running = false;
 isPaused = false;
+clearSavedPausedState();
+pauseUsedThisRun = false;
+pauseLockedForRun = false;
+pauseLockDeadline = 0;
 isFrozen = false;
 isSlowMo = false;
 doubleBonus = false;
 overdriveRemainingMs = 0;
 pauseCooldownRemainingMs = 0;
+if (pauseOverlay) pauseOverlay.style.display = "none";
 cgGameplayStop();
 cgAudioPausedByGame = false;
 cgApplyAudioPolicy();
-clearSavedPausedState();
 updatePauseButtonUI();
 clearInterval(gameLoopInterval);
 gameLoopInterval = null;
