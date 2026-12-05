@@ -1575,6 +1575,12 @@ const DESKTOP_GREEN_PROFILES = [
     { time: 0.500, points: 350 },
     { time: 0.550, points: 325 }
 ];
+const MOBILE_GREEN_PROFILES = [
+    { time: 0.290, points: 300 },
+    { time: 0.300, points: 280 },
+    { time: 0.320, points: 250 },
+    { time: 0.350, points: 225 }
+];
 const MAX_TOTAL_BUTTONS = 5;
 const TARGET_GREEN_COUNT = 3;
 const TARGET_RED_COUNT = 2;
@@ -2465,9 +2471,9 @@ startHomeSymphony();
 }
 if (pauseBtn) {
 const pauseFromTouch = (event) => {
-if (pauseBtn.disabled) return;
-if (event.cancelable) event.preventDefault();
+event.preventDefault();
 event.stopPropagation();
+if (pauseBtn.disabled) return;
 playSynthEffect("click");
 pauseGame();
 };
@@ -2477,7 +2483,10 @@ if (event.pointerType === "touch") pauseFromTouch(event);
 if (!("PointerEvent" in window)) {
 pauseBtn.addEventListener("touchstart", pauseFromTouch, { passive: false });
 }
-pauseBtn.addEventListener("click", () => {
+pauseBtn.addEventListener("click", (event) => {
+event.preventDefault();
+event.stopPropagation();
+if (pauseBtn.disabled) return;
 playSynthEffect("click");
 pauseGame();
 });
@@ -2984,19 +2993,17 @@ function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCatego
 
         if (type === "green") {
             btn.classList.add("green");
+            const greenProfiles = isDesktop ? DESKTOP_GREEN_PROFILES : MOBILE_GREEN_PROFILES;
             let greenProfileIndex = isSavedObject
-                ? DESKTOP_GREEN_PROFILES.findIndex(profile => Math.abs(profile.time - Number(valueStr)) < 0.001)
+                ? greenProfiles.findIndex(profile => Math.abs(profile.time - Number(valueStr)) < 0.001)
                 : -1;
-            if (greenProfileIndex < 0) greenProfileIndex = Math.floor(Math.random() * DESKTOP_GREEN_PROFILES.length);
-            const greenProfile = DESKTOP_GREEN_PROFILES[greenProfileIndex];
-            const mobileGreenOptions = [0.290, 0.300, 0.320, 0.350];
+            if (greenProfileIndex < 0) greenProfileIndex = Math.floor(Math.random() * greenProfiles.length);
+            const greenProfile = greenProfiles[greenProfileIndex];
             const value = isSavedObject
                 ? Number(valueStr)
-                : (isDesktop ? greenProfile.time : mobileGreenOptions[Math.floor(Math.random() * mobileGreenOptions.length)]);
-            if (isDesktop) {
-                const savedPoints = Number(forcedCategoryOrConfig && forcedCategoryOrConfig.points);
-                btn.dataset.points = String(savedPoints > 0 ? savedPoints : greenProfile.points);
-            }
+                : greenProfile.time;
+            const savedPoints = Number(forcedCategoryOrConfig && forcedCategoryOrConfig.points);
+            btn.dataset.points = String(savedPoints > 0 ? savedPoints : greenProfile.points);
             btn.dataset.value = value;
 valueText = "+" + value.toFixed(3);
 } else if (type === "red") {
@@ -3156,7 +3163,7 @@ const milestoneColor = comboCount >= 20 ? "#ffd84c" : "#7de8ff";
 window.timeTapFx.milestone(centerX, centerY, "COMBO x" + comboCount, milestoneColor, comboCount >= 20 ? 1.2 : 1);
 }
 const basePoints = 100 + comboCount * 20;
-const rawPoints = isDesktop ? (Number(btn.dataset.points) || 400) : basePoints;
+const rawPoints = Number(btn.dataset.points) || basePoints;
 const earnedPoints = Math.round(rawPoints * SCORE_REWARD_MULTIPLIER);
 score += earnedPoints;
 if (window.ttProgressionEngine) {
@@ -4164,7 +4171,7 @@ const textMap = {
 "#discardSavedBtn": "NUOVA PARTITA",
 "#pauseOverlay h2": "PAUSA",
 "#pauseOverlay .pause-info": "Progressi salvati automaticamente.<br>Usa Continua per riprendere la partita.",
-"#resumeBtn": "CONTINUA",
+"#resumeBtn": "CONTINUA A GIOCARE",
 "#quitToHomeBtn": "TORNA ALLA HOME",
 "#confirmNewRunModal h3": "NUOVA PARTITA?",
 "#confirmNewRunModal .pause-info": "La partita in pausa verrà conclusa e risultati, XP e progressi saranno salvati prima della nuova partita.",
