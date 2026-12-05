@@ -6490,8 +6490,8 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(92px, 28vw, 116px) * var(--responsive-scale)) !important;
-        height: calc(clamp(92px, 28vw, 116px) * var(--responsive-scale)) !important;
+        width: calc(clamp(132px, 37vw, 172px) * var(--responsive-scale)) !important;
+        height: calc(clamp(132px, 37vw, 172px) * var(--responsive-scale)) !important;
     }
 }
 
@@ -6591,18 +6591,18 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(118px, 33.5vw, 156px) * var(--responsive-scale)) !important;
-        height: calc(clamp(118px, 33.5vw, 156px) * var(--responsive-scale)) !important;
-        font-size: calc(clamp(1.4rem, 5.4vw, 1.9rem) * var(--responsive-scale)) !important;
+        width: calc(clamp(132px, 37vw, 172px) * var(--responsive-scale)) !important;
+        height: calc(clamp(132px, 37vw, 172px) * var(--responsive-scale)) !important;
+        font-size: calc(clamp(1.5rem, 5.8vw, 2rem) * var(--responsive-scale)) !important;
     }
 
     html[data-phone-device="true"] .button-circle .value {
-        font-size: calc(clamp(1.3rem, 4.6vw, 1.7rem) * var(--responsive-scale)) !important;
+        font-size: calc(clamp(1.4rem, 5vw, 1.8rem) * var(--responsive-scale)) !important;
     }
 
     html[data-phone-device="true"] .button-circle .special-svg-icon {
-        width: calc(78px * var(--responsive-scale)) !important;
-        height: calc(78px * var(--responsive-scale)) !important;
+        width: calc(84px * var(--responsive-scale)) !important;
+        height: calc(84px * var(--responsive-scale)) !important;
     }
 
     html[data-phone-device="true"] #game .pause-btn {
@@ -7589,13 +7589,89 @@ button {
     }
 }
 
-/* 6. Home su telefono: blocco centrale piu' in basso */
-@media (max-width: 768px) {
+/* 6. Home su telefono portrait: piu' spazio sopra per non coprire le icone in alto */
+@media (max-width: 360px) and (orientation: portrait) {
     html[data-phone-device="true"] #menu {
-        padding-top: clamp(88px, 15dvh, 140px) !important;
+        padding-top: clamp(165px, 27dvh, 195px) !important;
+    }
+}
+
+@media (min-width: 361px) and (max-width: 460px) and (orientation: portrait) {
+    html[data-phone-device="true"] #menu {
+        padding-top: clamp(170px, 26dvh, 200px) !important;
+    }
+}
+
+@media (min-width: 461px) and (max-width: 600px) and (orientation: portrait) {
+    html[data-phone-device="true"] #menu {
+        padding-top: clamp(125px, 19dvh, 165px) !important;
+    }
+}
+
+/* 7. Modali telefono/tablet: le griglie non si restringono, il contenitore scorre
+   e ogni card si allunga per contenere testi e pulsanti */
+@media (max-width: 768px), (pointer: coarse) {
+    .fullscreen-modal .missions-body > * {
+        flex-shrink: 0;
     }
 
-    html[data-phone-device="true"] #menu .logo-wrapper {
-        margin-top: 0 !important;
+    #nameCustomModal .name-preview-card,
+    #nameCustomModal .name-styles-grid,
+    #inventoryModal .level-rewards-guide,
+    #inventoryModal .inventory-grid {
+        flex-shrink: 0;
+    }
+
+    #nameCustomModal .name-styles-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: minmax(min-content, auto);
+        align-content: start;
+        align-items: stretch;
+        width: 100%;
+    }
+
+    #nameCustomModal .style-option-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    #nameCustomModal .style-option-card .item-action-btn {
+        width: 100%;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.2;
+    }
+
+    #inventoryModal .inventory-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        align-items: stretch;
+        align-content: start;
+        width: 100%;
+    }
+
+    #inventoryModal .item-card {
+        display: flex;
+        flex-direction: row;
+        align-items: stretch;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    #inventoryModal .item-visual-col {
+        align-self: center;
+    }
+
+    #inventoryModal .item-info-col {
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: flex-start;
     }
 }

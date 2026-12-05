@@ -502,7 +502,7 @@ let cgSdkReady = false;
             if (window.innerWidth > window.innerHeight && window.innerHeight <= 500) {
                 return Math.max(92, Math.min(108, window.innerWidth * 0.18)) * getResponsiveScale();
             }
-            return Math.max(118, Math.min(156, window.innerWidth * 0.335)) * getResponsiveScale();
+            return Math.max(132, Math.min(172, window.innerWidth * 0.37)) * getResponsiveScale();
         }
         if (hasTouchInput || window.innerWidth <= 900) {
             return Math.max(82, Math.min(104, window.innerWidth * 0.22)) * getResponsiveScale();
