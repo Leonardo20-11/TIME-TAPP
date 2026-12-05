@@ -1575,10 +1575,10 @@ const DESKTOP_GREEN_PROFILES = [
     { time: 0.550, points: 325 }
 ];
 const MOBILE_GREEN_PROFILES = [
-    { time: 0.290, points: 300 },
-    { time: 0.300, points: 280 },
-    { time: 0.320, points: 250 },
-    { time: 0.350, points: 225 }
+    { time: 0.300, points: 300 },
+    { time: 0.275, points: 280 },
+    { time: 0.250, points: 250 },
+    { time: 0.225, points: 225 }
 ];
 const MAX_TOTAL_BUTTONS = 5;
 const TARGET_GREEN_COUNT = 3;

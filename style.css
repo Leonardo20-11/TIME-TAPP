@@ -6655,9 +6655,9 @@ button {
 
 @media (max-width: 600px) and (orientation: portrait) {
     html[data-phone-device="true"] #menu .block-letter {
-        width: min(92px, calc(clamp(70px, 22vw, 92px) * var(--responsive-scale))) !important;
-        height: min(92px, calc(clamp(70px, 22vw, 92px) * var(--responsive-scale))) !important;
-        font-size: min(64px, calc(clamp(3rem, 9vw, 4rem) * var(--responsive-scale))) !important;
+        width: min(100px, calc(clamp(76px, 23.5vw, 100px) * var(--responsive-scale))) !important;
+        height: min(100px, calc(clamp(76px, 23.5vw, 100px) * var(--responsive-scale))) !important;
+        font-size: min(70px, calc(clamp(3.2rem, 9.6vw, 4.2rem) * var(--responsive-scale))) !important;
     }
 
     html[data-phone-device="true"] #menu .stat-pill {
@@ -7518,5 +7518,84 @@ button {
         max-height: 92dvh;
         overflow-y: auto;
         overscroll-behavior: contain;
+    }
+}
+
+/* 5. Modali telefono/tablet: scroll fluido, card a tutta altezza, nessuna sovrapposizione */
+@media (max-width: 768px), (pointer: coarse) {
+    .fullscreen-modal .missions-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* STILE NOME: la griglia non si schiaccia piu', la finestra scorre */
+    #nameCustomModal .name-styles-grid {
+        max-height: none !important;
+        overflow: visible !important;
+        min-height: 0;
+    }
+
+    #nameCustomModal .style-option-card {
+        overflow: visible !important;
+        height: auto !important;
+        min-height: 0;
+    }
+
+    #nameCustomModal .missions-body {
+        padding-bottom: max(48px, calc(28px + env(safe-area-inset-bottom))) !important;
+    }
+
+    /* OGGETTI E CASSE: guide sopra, card a contenuto, bottoni dentro la card */
+    #inventoryModal .level-rewards-guide {
+        position: relative;
+        z-index: 2;
+        flex-shrink: 0;
+    }
+
+    #inventoryModal .inventory-grid {
+        position: relative;
+        z-index: 1;
+    }
+
+    #inventoryModal .item-card {
+        overflow: visible !important;
+        height: auto !important;
+        flex-wrap: wrap;
+    }
+
+    #inventoryModal .item-info-col {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    #inventoryModal .item-action-btn {
+        width: 100%;
+        max-width: 100%;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    #inventoryModal .item-yellow-desc-box {
+        overflow-wrap: anywhere;
+    }
+
+    #inventoryModal .missions-body {
+        padding-bottom: max(48px, calc(28px + env(safe-area-inset-bottom))) !important;
+    }
+}
+
+/* 6. Home su telefono: blocco centrale piu' in basso */
+@media (max-width: 768px) {
+    html[data-phone-device="true"] #menu {
+        padding-top: clamp(88px, 15dvh, 140px) !important;
+    }
+
+    html[data-phone-device="true"] #menu .logo-wrapper {
+        margin-top: 0 !important;
     }
 }
