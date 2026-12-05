@@ -447,9 +447,12 @@ let cgSdkReady = false;
     const PAUSE_COOLDOWN_MS = 10000;
     const GAMEPLAY_SAFE_TOP = 96;
 
+    const userAgentMobile = /Android|iPhone|iPad|iPod|Tablet|Mobile/i.test(navigator.userAgent || "");
+    const macIntelTouch = navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
     const hasTouchInput = (navigator.maxTouchPoints || 0) > 0 ||
         ("ontouchstart" in window) ||
-        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+        userAgentMobile || macIntelTouch;
     function applyResponsiveScale() {
         const width = Math.max(1, Number(window.innerWidth) || 1);
         const height = Math.max(1, Number(window.innerHeight) || 1);
@@ -519,7 +522,7 @@ let cgSdkReady = false;
             height: Math.max(1, Number(window.innerHeight) || Number(root.clientHeight) || 1)
         };
     }
-    const baseTime = isDesktop ? 3.5 : 2.5;
+    const baseTime = isDesktop ? 4.0 : 2.5;
     let time = baseTime;
     if (timerCircle) {
         timerCircle.textContent = time.toFixed(1);
@@ -2842,8 +2845,8 @@ function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCatego
         const timerRadius = compactTimer
             ? getTimerWrapperSize() / 2
             : (isDesktop ? 102 : 80);
-        const minCenterDist = timerRadius + btnSize / 2 + 16;
-        const minSameColorDist = isDesktop ? 310 : 175;
+        const minCenterDist = timerRadius + btnSize / 2 + (isDesktop ? 6 : 16);
+        const minSameColorDist = isDesktop ? 225 : 175;
         const minSameHistoryDist = isDesktop ? 230 : 165;
         const colAlignTol = isDesktop ? 115 : 75;
         const rowAlignTol = isDesktop ? 80 : 48;
@@ -2859,10 +2862,14 @@ function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCatego
         const cornerBlockX = screenW * 0.14;
         const cornerBlockY = screenH * 0.16;
 
-        const minX = margin;
-        const maxX = Math.max(margin + 4, screenW - btnSize - margin);
-        const minY = topHudMargin;
-        const maxY = Math.max(topHudMargin + 4, screenH - btnSize - bottomSafeMargin);
+        const minX = isDesktop ? screenW * 0.175 : margin;
+        const maxX = isDesktop
+            ? Math.max(minX + 4, screenW * 0.825 - btnSize)
+            : Math.max(margin + 4, screenW - btnSize - margin);
+        const minY = isDesktop ? Math.max(topHudMargin, screenH * 0.175) : topHudMargin;
+        const maxY = isDesktop
+            ? Math.max(minY + 4, Math.min(screenH - btnSize - bottomSafeMargin, screenH * 0.825 - btnSize))
+            : Math.max(topHudMargin + 4, screenH - btnSize - bottomSafeMargin);
 
         const swapPool = vacatedSpotsByColor[oppositeCategory];
         const swapTarget = swapPool.length > 0 ? swapPool[swapPool.length - 1] : null;
@@ -3809,9 +3816,12 @@ window.ttCoreBridge = {
     const MAX_ITEM_STACK = 10;
     const OSTRICH_TOTEM_MAX_STACK = 5;
     const ROMAN_NUMERALS = ["", "I", "II", "III", "IV", "V"];
+    const userAgentMobileV2 = /Android|iPhone|iPad|iPod|Tablet|Mobile/i.test(navigator.userAgent || "");
+    const macIntelTouchV2 = navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
     const hasTouchInput = (navigator.maxTouchPoints || 0) > 0 ||
         ("ontouchstart" in window) ||
-        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+        (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
+        userAgentMobileV2 || macIntelTouchV2;
     const isDesktopDevice = window.innerWidth >= 768 && !hasTouchInput;
     const userLang = (navigator.language || navigator.userLanguage || "").toLowerCase();
     const userTz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
