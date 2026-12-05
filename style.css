@@ -5136,7 +5136,8 @@ select {
 
 .art-revive-heart,
 .art-xp-bolt,
-.art-xp-star {
+.art-xp-star,
+.art-ostrich-totem {
     display: grid;
     place-items: center;
     width: 54px;
@@ -5144,6 +5145,16 @@ select {
     background: transparent !important;
     clip-path: none !important;
     filter: none !important;
+}
+
+.art-ostrich-totem {
+    width: 52px;
+    height: 58px;
+    filter: drop-shadow(0 0 8px rgba(245, 197, 66, 0.9)) !important;
+}
+.art-ostrich-totem .inventory-art-svg {
+    width: 100%;
+    height: 100%;
 }
 
 .inventory-art-svg {
@@ -5617,13 +5628,13 @@ button {
 }
 
 @media (pointer: coarse), (max-width: 900px) {
-    .button-circle,
-    .button-circle.green,
-    .button-circle.red,
-    .button-circle.gold,
-    .button-circle.ice,
-    .button-circle.clock,
-    .button-circle.bomb {
+    html[data-device-layout="mobile-tablet"] .button-circle,
+    html[data-device-layout="mobile-tablet"] .button-circle.green,
+    html[data-device-layout="mobile-tablet"] .button-circle.red,
+    html[data-device-layout="mobile-tablet"] .button-circle.gold,
+    html[data-device-layout="mobile-tablet"] .button-circle.ice,
+    html[data-device-layout="mobile-tablet"] .button-circle.clock,
+    html[data-device-layout="mobile-tablet"] .button-circle.bomb {
         box-sizing: border-box;
         width: calc(clamp(82px, 22vw, 104px) * var(--responsive-scale, 1)) !important;
         height: calc(clamp(82px, 22vw, 104px) * var(--responsive-scale, 1)) !important;
@@ -5632,19 +5643,19 @@ button {
         animation: touchTargetSpawn 220ms ease-out both;
     }
 
-    .button-circle,
-    .button-circle.green,
-    .button-circle.red,
-    .button-circle.gold,
-    .button-circle.ice,
-    .button-circle.clock,
-    .button-circle.bomb,
-    .button-circle .value,
-    .button-circle .pc-btn-subval {
+    html[data-device-layout="mobile-tablet"] .button-circle,
+    html[data-device-layout="mobile-tablet"] .button-circle.green,
+    html[data-device-layout="mobile-tablet"] .button-circle.red,
+    html[data-device-layout="mobile-tablet"] .button-circle.gold,
+    html[data-device-layout="mobile-tablet"] .button-circle.ice,
+    html[data-device-layout="mobile-tablet"] .button-circle.clock,
+    html[data-device-layout="mobile-tablet"] .button-circle.bomb,
+    html[data-device-layout="mobile-tablet"] .button-circle .value,
+    html[data-device-layout="mobile-tablet"] .button-circle .pc-btn-subval {
         font-size: clamp(1rem, 3.6vw, 1.35rem) !important;
     }
 
-    .button-circle .special-svg-icon {
+    html[data-device-layout="mobile-tablet"] .button-circle .special-svg-icon {
         width: clamp(28px, 8vw, 40px);
         height: clamp(28px, 8vw, 40px);
     }
@@ -7719,4 +7730,159 @@ textarea,
 .close-modal-btn,
 .lb-back-btn {
     touch-action: manipulation;
+}
+
+/* 10. Totem Struzzo: badge HUD, popup pre-partita e overlay resurrezione */
+.ostrich-totem-badge {
+    position: absolute;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 6px;
+    border-radius: 16px;
+    border: 2px solid #fde047;
+    background: linear-gradient(180deg, rgba(120, 72, 10, 0.95), rgba(45, 24, 4, 0.95));
+    color: #ffe9a0;
+    font-family: 'Lilita One', 'Fredoka', sans-serif;
+    font-size: clamp(11px, 3vw, 14px);
+    letter-spacing: 1px;
+    z-index: 60;
+    pointer-events: none;
+    box-shadow: 0 0 16px rgba(253, 224, 71, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    animation: totemBadgePulse 1.2s ease-in-out infinite alternate;
+}
+.ostrich-totem-badge svg {
+    width: 26px;
+    height: 28px;
+}
+@keyframes totemBadgePulse {
+    from { box-shadow: 0 0 10px rgba(253, 224, 71, 0.4), inset 0 1px 0 rgba(255,255,255,.25); }
+    to { box-shadow: 0 0 22px rgba(253, 224, 71, 0.85), inset 0 1px 0 rgba(255,255,255,.25); }
+}
+
+.totem-prompt-card {
+    border-color: #fde047 !important;
+    background: linear-gradient(160deg, #4a2c07 0%, #1c0f02 70%) !important;
+    text-align: center;
+}
+.totem-prompt-icon {
+    width: 84px;
+    height: 92px;
+    margin: 0 auto 6px;
+    filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.8));
+    animation: totemPromptFloat 1.6s ease-in-out infinite alternate;
+}
+.totem-prompt-icon svg { width: 100%; height: 100%; }
+@keyframes totemPromptFloat {
+    from { transform: translateY(0) scale(1); }
+    to { transform: translateY(-8px) scale(1.05); }
+}
+
+.ostrich-revive-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9990;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    background: radial-gradient(circle at 50% 40%, rgba(120, 72, 8, 0.55), rgba(5, 8, 20, 0.92) 75%);
+    pointer-events: none;
+}
+.ostrich-revive-overlay.show {
+    display: flex;
+    animation: totemReviveIn 2.6s ease-out both;
+}
+@keyframes totemReviveIn {
+    0% { opacity: 0; }
+    12% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+.ostrich-revive-flash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, #fff7c0 0%, #ffd84c 35%, rgba(255, 216, 76, 0) 75%);
+    opacity: 0;
+    animation: totemFlash 2.6s ease-out both;
+}
+@keyframes totemFlash {
+    0% { opacity: 0; }
+    18% { opacity: 0.95; }
+    45% { opacity: 0.35; }
+    100% { opacity: 0; }
+}
+.ostrich-revive-totem {
+    width: min(58vw, 300px);
+    height: auto;
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 0 40px rgba(255, 216, 76, 0.95)) drop-shadow(0 18px 30px rgba(0,0,0,0.6));
+    animation: totemTotemBurst 2.6s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.ostrich-revive-totem svg { width: 100%; height: auto; display: block; }
+@keyframes totemTotemBurst {
+    0% { transform: scale(0) rotate(-14deg); opacity: 0; }
+    18% { transform: scale(1.25) rotate(4deg); opacity: 1; }
+    30% { transform: scale(1) rotate(0deg); }
+    78% { transform: scale(1.04) translateY(-6px); opacity: 1; }
+    100% { transform: scale(1.15) translateY(-14px); opacity: 0; }
+}
+.ostrich-revive-feathers {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle at 20% 30%, rgba(255, 233, 160, 0.9) 0 3px, transparent 4px),
+        radial-gradient(circle at 70% 22%, rgba(255, 215, 100, 0.85) 0 2.5px, transparent 3.5px),
+        radial-gradient(circle at 82% 55%, rgba(255, 240, 190, 0.8) 0 3px, transparent 4px),
+        radial-gradient(circle at 35% 65%, rgba(255, 210, 90, 0.75) 0 2px, transparent 3px),
+        radial-gradient(circle at 55% 45%, rgba(255, 248, 210, 0.9) 0 2.5px, transparent 3.5px),
+        radial-gradient(circle at 12% 60%, rgba(255, 220, 120, 0.7) 0 2px, transparent 3px),
+        radial-gradient(circle at 90% 35%, rgba(255, 235, 170, 0.85) 0 2px, transparent 3px);
+    background-size: 340px 340px;
+    animation: totemFeathersFly 2.6s linear both;
+    opacity: 0;
+}
+@keyframes totemFeathersFly {
+    0% { opacity: 0; background-position: 0 0; }
+    15% { opacity: 1; }
+    100% { opacity: 0; background-position: -140px 220px; }
+}
+.ostrich-revive-text {
+    position: relative;
+    z-index: 2;
+    margin-top: 10px;
+    font-family: 'Lilita One', 'Fredoka', sans-serif;
+    font-size: clamp(2rem, 9vw, 3.6rem);
+    color: #ffe9a0;
+    -webkit-text-stroke: 2px #4a2c07;
+    paint-order: stroke fill;
+    text-shadow: 0 0 30px rgba(255, 216, 76, 0.9), 0 6px 0 #3d2208;
+    letter-spacing: 2px;
+    animation: totemTextPop 2.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes totemTextPop {
+    0% { transform: scale(0.3); opacity: 0; }
+    20% { transform: scale(1.15); opacity: 1; }
+    30% { transform: scale(1); }
+    80% { transform: scale(1.02); opacity: 1; }
+    100% { transform: scale(1.1); opacity: 0; }
+}
+.ostrich-revive-sub {
+    position: relative;
+    z-index: 2;
+    margin-top: 6px;
+    font-family: 'Fredoka', sans-serif;
+    font-size: clamp(0.95rem, 4vw, 1.3rem);
+    color: #fff3d0;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+    animation: totemTextPop 2.6s 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@media (max-width: 768px) {
+    .ostrich-revive-totem { width: min(64vw, 240px); }
 }

@@ -497,7 +497,10 @@ let cgSdkReady = false;
         }
         return Math.max(130, Math.min(162, window.innerWidth * 0.34));
     }
-    function getPlayButtonSize() {
+    function getPlayButtonSize(type) {
+        if (isDesktop) {
+            return (type === "red" || type === "bomb") ? 178 : 215;
+        }
         if (hasTouchInput && window.innerWidth <= 600) {
             if (window.innerWidth > window.innerHeight && window.innerHeight <= 500) {
                 return Math.max(92, Math.min(108, window.innerWidth * 0.18)) * getResponsiveScale();
@@ -516,7 +519,7 @@ let cgSdkReady = false;
             height: Math.max(1, Number(window.innerHeight) || Number(root.clientHeight) || 1)
         };
     }
-    const baseTime = isDesktop ? 3.0 : 2.5;
+    const baseTime = isDesktop ? 3.5 : 2.5;
     let time = baseTime;
     if (timerCircle) {
         timerCircle.textContent = time.toFixed(1);
@@ -545,6 +548,8 @@ let feverNoteStep = 0;
 let pauseCooldownUntil = 0;
 let autoStartNewRunAfterSummary = false;
 let pendingResultsAfterPrompt = false;
+let ostrichTotemActiveRun = false;
+let pendingOstrichActivation = false;
 let gameLoopInterval = null;
 const countdownTimeouts = [];
 let messageTimeout = null;
@@ -1569,10 +1574,10 @@ KeyQ: "Q"
 let baseButtonDuration = isDesktop ? 2150 : 1100;
 const SCORE_REWARD_MULTIPLIER = 1.35;
 const DESKTOP_GREEN_PROFILES = [
-    { time: 0.420, points: 400 },
+    { time: 0.500, points: 400 },
     { time: 0.450, points: 380 },
-    { time: 0.500, points: 350 },
-    { time: 0.550, points: 325 }
+    { time: 0.425, points: 350 },
+    { time: 0.400, points: 325 }
 ];
 const MOBILE_GREEN_PROFILES = [
     { time: 0.300, points: 300 },
@@ -2216,7 +2221,7 @@ const payload = {
 time, score, comboCount, maxComboRun, doubleBonus,
 doubleBonusRemainingMs, isFrozen, freezeRemainingMs,
 isSlowMo, slowMoRemainingMs, overdriveRemainingMs,
-secondChanceUsed, pauseCooldownUntil,
+secondChanceUsed, pauseCooldownUntil, ostrichTotemActive: ostrichTotemActiveRun,
 buttons: savedButtons
 };
 localStorage.setItem(PAUSE_STATE_KEY, JSON.stringify(payload));
@@ -2305,6 +2310,63 @@ if (activeButtons.length < MAX_TOTAL_BUTTONS) {
 scheduleCalmSpawn(RESPAWN_CALM_DELAY_MS);
 }
 });
+}
+function updateOstrichTotemHudBadge() {
+const badge = document.getElementById("ostrichTotemBadge");
+if (badge) badge.style.display = ostrichTotemActiveRun ? "flex" : "none";
+}
+function showOstrichTotemPrompt(onChoice) {
+const modal = document.getElementById("ostrichTotemPromptModal");
+if (!modal) { if (onChoice) onChoice(false); return; }
+modal.style.display = "flex";
+const yesBtn = document.getElementById("ostrichTotemYesBtn");
+const noBtn = document.getElementById("ostrichTotemNoBtn");
+const finish = (activated) => {
+modal.style.display = "none";
+if (yesBtn) yesBtn.onclick = null;
+if (noBtn) noBtn.onclick = null;
+if (onChoice) onChoice(activated);
+};
+if (yesBtn) yesBtn.onclick = () => { playSynthEffect("click"); finish(true); };
+if (noBtn) noBtn.onclick = () => { playSynthEffect("click"); finish(false); };
+}
+function triggerOstrichTotemRevive() {
+const overlay = document.getElementById("ostrichTotemReviveOverlay");
+clearPendingSpawns();
+while (activeButtons.length > 0) {
+const b = activeButtons.shift();
+if (b && b.parentNode) b.remove();
+}
+isFrozen = false;
+isSlowMo = false;
+doubleBonus = false;
+overdriveRemainingMs = 0;
+time = baseTime;
+lastDisplayedTimeStr = "";
+lastTimerVisualState = "";
+if (timerCircle) timerCircle.textContent = time.toFixed(1);
+updateTimerVisuals();
+if (game) game.style.display = "block";
+game.classList.remove("overdrive-active", "slowmo-active", "freeze-active");
+timerCircle.classList.remove("timer-panic", "timer-frozen", "timer-slowmo", "timer-max-cap");
+running = true;
+isPaused = true;
+playSynthEffect("newrecord");
+playSynthEffect("gold");
+triggerWorldFlash("#ffd84c", 0.4);
+if (window.ttCoreBridge) window.ttCoreBridge.speak("Ostrich Totem! You're back in the game!");
+if (overlay) {
+overlay.classList.remove("show");
+void overlay.offsetWidth;
+overlay.classList.add("show");
+}
+setTimeout(() => {
+if (overlay) overlay.classList.remove("show");
+runResumeCountdown(() => {
+isPaused = false;
+startGame(true);
+});
+}, 2600);
 }
 function reviveRunWithInventoryToken() {
 if (gameOverScreen) gameOverScreen.style.display = "none";
@@ -2453,6 +2515,9 @@ overdriveRemainingMs = 0;
 pauseCooldownUntil = 0;
 autoStartNewRunAfterSummary = false;
 pendingResultsAfterPrompt = false;
+ostrichTotemActiveRun = false;
+pendingOstrichActivation = false;
+updateOstrichTotemHudBadge();
 secondChanceUsed = false;
 lastDisplayedTimeStr = "";
 lastTimerVisualState = "";
@@ -3056,7 +3121,7 @@ const effectiveRemMs = Math.max(260, individualTotalMs - initialPenaltyMs);
 const isPositiveType = (type === "green" || type === "gold" || type === "ice" || type === "clock");
 const currentCategory = isPositiveType ? "green" : "red";
 const oppositeCategory = isPositiveType ? "red" : "green";
-const btnSize = getPlayButtonSize();
+const btnSize = getPlayButtonSize(type);
 btn.dataset.key = key;
 btn.dataset.action = type;
 btn.dataset.isPos = isPositiveType ? "1" : "0";
@@ -3356,6 +3421,13 @@ scheduleCalmSpawn(RESPAWN_CALM_DELAY_MS);
 }
 }
 function gameOver() {
+if (ostrichTotemActiveRun) {
+ostrichTotemActiveRun = false;
+pendingOstrichActivation = false;
+updateOstrichTotemHudBadge();
+triggerOstrichTotemRevive();
+return;
+}
 running = false;
 isPaused = false;
 clearSavedPausedState();
@@ -3399,7 +3471,19 @@ element.textContent = fmtNum(current);
 }
 }, intervalTime);
 }
-function launchFreshNewRun() {
+function launchFreshNewRun(skipOstrichPrompt = false) {
+if (!skipOstrichPrompt) {
+const totemApi = window.ttProgressionEngine;
+if (totemApi && typeof totemApi.getOstrichTotems === "function" && totemApi.getOstrichTotems() > 0) {
+showOstrichTotemPrompt((activated) => {
+if (activated && totemApi.consumeOstrichTotem && totemApi.consumeOstrichTotem()) {
+pendingOstrichActivation = true;
+}
+launchFreshNewRun(true);
+});
+return;
+}
+}
 clearCountdownTimeouts();
 clearSavedPausedState();
 clearTimeout(messageTimeout);
@@ -3432,6 +3516,9 @@ overdriveRemainingMs = 0;
 pauseCooldownUntil = 0;
 autoStartNewRunAfterSummary = false;
 pendingResultsAfterPrompt = false;
+ostrichTotemActiveRun = pendingOstrichActivation;
+pendingOstrichActivation = false;
+updateOstrichTotemHudBadge();
 if (playAgainBtn) playAgainBtn.textContent = localizedUiText("GIOCA", "PLAY");
 lastDisplayedTimeStr = "";
 lastTimerVisualState = "";
@@ -3473,6 +3560,8 @@ comboCount = saved.comboCount || 0;
 maxComboRun = saved.maxComboRun || comboCount;
 secondChanceUsed = Boolean(saved.secondChanceUsed);
 pauseCooldownUntil = Number(saved.pauseCooldownUntil) || 0;
+ostrichTotemActiveRun = Boolean(saved.ostrichTotemActive);
+updateOstrichTotemHudBadge();
 doubleBonus = Boolean(saved.doubleBonus);
 doubleBonusRemainingMs = saved.doubleBonusRemainingMs || 0;
 isFrozen = Boolean(saved.isFrozen);
@@ -3520,6 +3609,9 @@ score = Math.max(0, Number(saved.score) || 0);
 comboCount = Math.max(0, Number(saved.comboCount) || 0);
 maxComboRun = Math.max(comboCount, Number(saved.maxComboRun) || 0);
 secondChanceUsed = Boolean(saved.secondChanceUsed);
+ostrichTotemActiveRun = false;
+pendingOstrichActivation = false;
+updateOstrichTotemHudBadge();
 gameOver();
 return true;
 }
@@ -3715,6 +3807,7 @@ window.ttCoreBridge = {
     const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpuaGtrdHZ0eGJzZmJyYWZzbmlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NTMzNjAsImV4cCI6MjExMTAyOTM2MH0.xRde38jj8K1cBpbXIIDyc14OMSsjRVUMkqTEvwDq2Tw";
     const STATE_KEY = "timeTapProgressionState_v3";
     const MAX_ITEM_STACK = 10;
+    const OSTRICH_TOTEM_MAX_STACK = 5;
     const ROMAN_NUMERALS = ["", "I", "II", "III", "IV", "V"];
     const hasTouchInput = (navigator.maxTouchPoints || 0) > 0 ||
         ("ontouchstart" in window) ||
@@ -3808,6 +3901,7 @@ reviveTokens: 0,
 xp15Tokens: 0,
 xp2xTokens: 0,
 luxuryChests: 0,
+ostrichTotems: 0,
 claimedLevelMilestones: {},
 unlockedStyles: ["default"],
 equippedColor: "default",
@@ -3822,6 +3916,7 @@ state.reviveTokens = clampItemStack(state.reviveTokens);
 state.xp15Tokens = clampItemStack(state.xp15Tokens);
 state.xp2xTokens = clampItemStack(state.xp2xTokens);
 state.luxuryChests = clampItemStack(state.luxuryChests);
+state.ostrichTotems = Math.min(OSTRICH_TOTEM_MAX_STACK, Math.max(0, Number(state.ostrichTotems) || 0));
 if (state.weekKey !== curWeek) {
 state.weekKey = curWeek;
 state.weeklyGames = 0;
@@ -3850,6 +3945,7 @@ state.reviveTokens = clampItemStack(state.reviveTokens);
 state.xp15Tokens = clampItemStack(state.xp15Tokens);
 state.xp2xTokens = clampItemStack(state.xp2xTokens);
 state.luxuryChests = clampItemStack(state.luxuryChests);
+state.ostrichTotems = Math.min(OSTRICH_TOTEM_MAX_STACK, Math.max(0, Number(state.ostrichTotems) || 0));
 localStorage.setItem(STATE_KEY, JSON.stringify(state));
 }
 function showXpGainToast(text) {
@@ -4518,6 +4614,25 @@ const INVENTORY_ART_SVGS = {
         <path d="m48 30 4.7 9.5 10.5 1.5-7.6 7.4 1.8 10.4-9.4-5-9.4 5 1.8-10.4-7.6-7.4 10.5-1.5z" fill="#fffbdc"/>
         <path d="M25 29q9-12 19-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
         <path d="m81 20 2.2 5.2 5.3 2-5.3 1.9-2.2 5.3-1.9-5.3-5.3-1.9 5.3-2z" fill="#fff" filter="url(#inv-star-glow)"/>
+    </svg>`,
+    "art-ostrich-totem": `<svg class="inventory-art-svg" viewBox="0 0 100 110" aria-hidden="true">
+        <defs>
+            <linearGradient id="inv-totem-gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff3b0"/><stop offset=".4" stop-color="#f5c542"/><stop offset=".75" stop-color="#b97a1e"/><stop offset="1" stop-color="#6e3f10"/></linearGradient>
+            <linearGradient id="inv-totem-dark" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8a5a24"/><stop offset="1" stop-color="#3d2208"/></linearGradient>
+            <radialGradient id="inv-totem-glow" cx=".5" cy=".25" r=".8"><stop stop-color="#ffe9a0" stop-opacity=".95"/><stop offset=".55" stop-color="#f5b93e" stop-opacity=".35"/><stop offset="1" stop-color="#f5b93e" stop-opacity="0"/></radialGradient>
+            <filter id="inv-totem-glowf" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <ellipse cx="50" cy="103" rx="34" ry="5" fill="#020617" opacity=".5"/>
+        <rect x="18" y="62" width="64" height="40" rx="10" fill="url(#inv-totem-dark)" stroke="#2a1604" stroke-width="3"/>
+        <rect x="14" y="52" width="72" height="18" rx="8" fill="url(#inv-totem-gold)" stroke="#5e350c" stroke-width="3"/>
+        <rect x="22" y="40" width="56" height="18" rx="8" fill="url(#inv-totem-gold)" stroke="#5e350c" stroke-width="3"/>
+        <path d="M50 6c14 0 22 10 22 22 0 8-4 14-9 18l-4 8H41l-4-8c-5-4-9-10-9-18 0-12 8-22 22-22z" fill="url(#inv-totem-gold)" stroke="#5e350c" stroke-width="3" filter="url(#inv-totem-glowf)"/>
+        <circle cx="42" cy="22" r="4.5" fill="#2a1604"/><circle cx="58" cy="22" r="4.5" fill="#2a1604"/>
+        <circle cx="43.5" cy="20.5" r="1.5" fill="#fff"/><circle cx="59.5" cy="20.5" r="1.5" fill="#fff"/>
+        <path d="M36 30c5 5 23 5 28 0-4 8-10 12-14 12s-10-4-14-12z" fill="#e8912d"/>
+        <path d="M50 8v88M30 20l8 10m32-10-8 10M28 60l10 6m34-6-10 6" stroke="#ffe9a0" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+        <path d="m22 14 3 7 7 3-7 3-3 7-3-7-7-3 7-3zM80 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff3b0" filter="url(#inv-totem-glowf)"/>
+        <rect x="50" y="96" width="0" height="0" fill="url(#inv-totem-glow)"/>
     </svg>`
 };
 function renderInventoryModal() {
@@ -4561,6 +4676,15 @@ qty: state.xp2xTokens,
 desc: t("Oggetto rarissimo delle casse: raddoppia (2X) tutti gli XP guadagnati alla fine della partita!", "Ultra-rare chest drop: doubles (2X) all XP earned at the end of the match!"),
 isChest: false,
 showBtn: false
+},
+{
+artClass: "art-ostrich-totem",
+name: t("TOTEM STRUZZO", "OSTRICH TOTEM"),
+qty: state.ostrichTotems || 0,
+maxStack: OSTRICH_TOTEM_MAX_STACK,
+desc: t("Oggetto SUPER MEGA RARO reperibile solo nelle Casse! Se lo attivi prima di giocare e muori, lo Struzzo Totem irrompe con luce dorata e ti riporta in partita con timer pieno e stesso punteggio! (Max 1 a partita)", "SUPER MEGA RARE chest-only drop! Activate before playing: if you die, the Ostrich Totem bursts in with golden light and revives you with a full timer and your score! (Max 1 per run)"),
+isChest: false,
+showBtn: false
 }
 ];
 items.forEach(it => {
@@ -4575,8 +4699,9 @@ artInner.className = it.artClass;
 artInner.innerHTML = INVENTORY_ART_SVGS[it.artClass] || "";
 artBox.appendChild(artInner);
 const qtyPill = document.createElement("div");
-qtyPill.className = "item-qty-pill" + (it.qty >= MAX_ITEM_STACK ? " max-cap-reached" : "");
-qtyPill.textContent = it.qty + " " + t("di", "of") + " " + MAX_ITEM_STACK;
+const itemMaxStack = it.maxStack || MAX_ITEM_STACK;
+qtyPill.className = "item-qty-pill" + (it.qty >= itemMaxStack ? " max-cap-reached" : "");
+qtyPill.textContent = it.qty + " " + t("di", "of") + " " + itemMaxStack;
 visualCol.appendChild(artBox);
 visualCol.appendChild(qtyPill);
 const infoCol = document.createElement("div");
@@ -4624,6 +4749,10 @@ grid.appendChild(card);
 }
 function rollLuxuryChestReward(state) {
 const r = Math.random();
+if (r < 0.015 && (Number(state.ostrichTotems) || 0) < OSTRICH_TOTEM_MAX_STACK) {
+state.ostrichTotems = (Number(state.ostrichTotems) || 0) + 1;
+return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("TOTEM STRUZZO!", "OSTRICH TOTEM!"), desc: t("Super mega raro! Max 5 nello zaino. Attivalo prima di giocare!", "Super mega rare! Max 5 in bag. Activate it before playing!") };
+}
 if (r < 0.03) {
 return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: "+5,000 XP JACKPOT!", desc: t("Drop XP massimo rarissimo!", "Ultra-rare max XP drop!"), xpAmount: 5000 };
 }
@@ -5089,6 +5218,19 @@ if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 row.appendChild(pill);
 });
 targetContainer.appendChild(row);
+},
+getOstrichTotems() {
+const s = loadState();
+return Number(s.ostrichTotems) || 0;
+},
+consumeOstrichTotem() {
+const s = loadState();
+if ((Number(s.ostrichTotems) || 0) <= 0) return false;
+s.ostrichTotems = Math.min(OSTRICH_TOTEM_MAX_STACK, Math.max(0, (Number(s.ostrichTotems) || 0) - 1));
+saveState(s);
+updateAllAlertDots();
+renderInventoryModal();
+return true;
 },
 onRunStart() {
 nearRecordToastShown = false;
