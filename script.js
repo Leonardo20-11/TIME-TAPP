@@ -502,7 +502,7 @@ let cgSdkReady = false;
             if (window.innerWidth > window.innerHeight && window.innerHeight <= 500) {
                 return Math.max(92, Math.min(108, window.innerWidth * 0.18)) * getResponsiveScale();
             }
-            return Math.max(150, Math.min(195, window.innerWidth * 0.42)) * getResponsiveScale();
+            return Math.max(132, Math.min(172, window.innerWidth * 0.37)) * getResponsiveScale();
         }
         if (hasTouchInput || window.innerWidth <= 900) {
             return Math.max(82, Math.min(104, window.innerWidth * 0.22)) * getResponsiveScale();
@@ -1575,10 +1575,10 @@ const DESKTOP_GREEN_PROFILES = [
     { time: 0.550, points: 325 }
 ];
 const MOBILE_GREEN_PROFILES = [
-    { time: 0.325, points: 300 },
-    { time: 0.300, points: 280 },
-    { time: 0.275, points: 250 },
-    { time: 0.250, points: 225 }
+    { time: 0.300, points: 300 },
+    { time: 0.275, points: 280 },
+    { time: 0.250, points: 250 },
+    { time: 0.225, points: 225 }
 ];
 const MAX_TOTAL_BUTTONS = 5;
 const TARGET_GREEN_COUNT = 3;

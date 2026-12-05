@@ -6490,8 +6490,8 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(150px, 42vw, 195px) * var(--responsive-scale)) !important;
-        height: calc(clamp(150px, 42vw, 195px) * var(--responsive-scale)) !important;
+        width: calc(clamp(132px, 37vw, 172px) * var(--responsive-scale)) !important;
+        height: calc(clamp(132px, 37vw, 172px) * var(--responsive-scale)) !important;
     }
 }
 
@@ -6591,18 +6591,18 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(150px, 42vw, 195px) * var(--responsive-scale)) !important;
-        height: calc(clamp(150px, 42vw, 195px) * var(--responsive-scale)) !important;
-        font-size: calc(clamp(1.6rem, 6.2vw, 2.1rem) * var(--responsive-scale)) !important;
+        width: calc(clamp(132px, 37vw, 172px) * var(--responsive-scale)) !important;
+        height: calc(clamp(132px, 37vw, 172px) * var(--responsive-scale)) !important;
+        font-size: calc(clamp(1.5rem, 5.8vw, 2rem) * var(--responsive-scale)) !important;
     }
 
     html[data-phone-device="true"] .button-circle .value {
-        font-size: calc(clamp(1.5rem, 5.4vw, 1.95rem) * var(--responsive-scale)) !important;
+        font-size: calc(clamp(1.4rem, 5vw, 1.8rem) * var(--responsive-scale)) !important;
     }
 
     html[data-phone-device="true"] .button-circle .special-svg-icon {
-        width: calc(92px * var(--responsive-scale)) !important;
-        height: calc(92px * var(--responsive-scale)) !important;
+        width: calc(84px * var(--responsive-scale)) !important;
+        height: calc(84px * var(--responsive-scale)) !important;
     }
 
     html[data-phone-device="true"] #game .pause-btn {
