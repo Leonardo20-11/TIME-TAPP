@@ -1571,7 +1571,7 @@ KeyJ: "J",
 KeyS: "S",
 KeyQ: "Q"
 };
-let baseButtonDuration = isDesktop ? 2150 : 1100;
+let baseButtonDuration = isDesktop ? 2650 : 1100;
 const SCORE_REWARD_MULTIPLIER = 1.35;
 const DESKTOP_GREEN_PROFILES = [
     { time: 0.500, points: 400 },
@@ -3253,7 +3253,7 @@ window.timeTapFx.milestone(centerX, centerY, "COMBO x" + comboCount, milestoneCo
 }
 const basePoints = 100 + comboCount * 20;
 const rawPoints = Number(btn.dataset.points) || basePoints;
-const earnedPoints = Math.round(rawPoints * SCORE_REWARD_MULTIPLIER);
+const earnedPoints = Math.round(rawPoints * SCORE_REWARD_MULTIPLIER * (isDesktop ? 1.5 : 1));
 score += earnedPoints;
 if (window.ttProgressionEngine) {
 window.ttProgressionEngine.onGreenHit(score, comboCount);
@@ -4324,6 +4324,12 @@ const textMap = {
 "#postGameItemPromptModal .postgame-prompt-title": "CONTINUA O RADDOPPIA!",
 "#postGameItemPromptModal .postgame-prompt-sub": "Usa un oggetto dello zaino oppure guarda un breve video!",
 "#postGamePromptNoBtn": "NO, GRAZIE",
+"#ostrichTotemPromptModal h3": "TOTEM STRUZZO!",
+"#ostrichTotemPromptModal .pause-info": "Hai un Totem Struzzo nello zaino! Vuoi attivarlo per questa partita? Se muori, lo Struzzo Totem ti riporterà in vita con timer pieno e stesso punteggio!",
+"#ostrichTotemYesBtn": "SÌ",
+"#ostrichTotemNoBtn": "NO",
+"#ostrichTotemReviveOverlay .ostrich-revive-text": "TOTEM STRUZZO!",
+"#ostrichTotemReviveOverlay .ostrich-revive-sub": "Sei tornato in partita!",
 "#newRecordMessage": "NUOVO RECORD!",
 "#playAgainBtn": "GIOCA",
 "#homeBtn": "HOME"
