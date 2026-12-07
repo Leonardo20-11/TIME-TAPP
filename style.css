@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Lilita+One&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Lilita+One&family=Orbitron:wght@600;700;800;900&family=Chakra+Petch:wght@500;600;700&display=swap');
 
 #bgCanvas {
     position: fixed;
@@ -5636,8 +5636,8 @@ button {
     html[data-device-layout="mobile-tablet"] .button-circle.clock,
     html[data-device-layout="mobile-tablet"] .button-circle.bomb {
         box-sizing: border-box;
-        width: calc(clamp(82px, 22vw, 104px) * var(--responsive-scale, 1)) !important;
-        height: calc(clamp(82px, 22vw, 104px) * var(--responsive-scale, 1)) !important;
+        width: calc(clamp(90px, 23.5vw, 114px) * var(--responsive-scale, 1)) !important;
+        height: calc(clamp(90px, 23.5vw, 114px) * var(--responsive-scale, 1)) !important;
         opacity: 1 !important;
         pointer-events: auto !important;
         animation: touchTargetSpawn 220ms ease-out both;
@@ -6014,8 +6014,8 @@ button {
     .button-circle.ice,
     .button-circle.clock,
     .button-circle.bomb {
-        width: clamp(82px, 22vw, 104px) !important;
-        height: clamp(82px, 22vw, 104px) !important;
+        width: clamp(90px, 23.5vw, 114px) !important;
+        height: clamp(90px, 23.5vw, 114px) !important;
         font-size: clamp(1.1rem, 4.2vw, 1.5rem) !important;
         line-height: 1.05;
     }
@@ -6313,8 +6313,8 @@ button {
     .button-circle.ice,
     .button-circle.clock,
     .button-circle.bomb {
-        width: calc(clamp(82px, 22vw, 104px) * var(--responsive-scale)) !important;
-        height: calc(clamp(82px, 22vw, 104px) * var(--responsive-scale)) !important;
+        width: calc(clamp(90px, 23.5vw, 114px) * var(--responsive-scale)) !important;
+        height: calc(clamp(90px, 23.5vw, 114px) * var(--responsive-scale)) !important;
         font-size: calc(clamp(1.1rem, 4.2vw, 1.5rem) * var(--responsive-scale)) !important;
     }
 
@@ -6402,8 +6402,8 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(104px, 28vw, 132px) * var(--responsive-scale)) !important;
-        height: calc(clamp(104px, 28vw, 132px) * var(--responsive-scale)) !important;
+        width: calc(clamp(106px, 28.5vw, 136px) * var(--responsive-scale)) !important;
+        height: calc(clamp(106px, 28.5vw, 136px) * var(--responsive-scale)) !important;
         font-size: calc(clamp(1.25rem, 4.9vw, 1.7rem) * var(--responsive-scale)) !important;
     }
 
@@ -6425,8 +6425,8 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(92px, 18vw, 108px) * var(--responsive-scale)) !important;
-        height: calc(clamp(92px, 18vw, 108px) * var(--responsive-scale)) !important;
+        width: calc(clamp(100px, 19.5vw, 118px) * var(--responsive-scale)) !important;
+        height: calc(clamp(100px, 19.5vw, 118px) * var(--responsive-scale)) !important;
     }
 }
 
@@ -6501,8 +6501,8 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(96px, 26vw, 124px) * var(--responsive-scale)) !important;
-        height: calc(clamp(96px, 26vw, 124px) * var(--responsive-scale)) !important;
+        width: calc(clamp(106px, 28.5vw, 136px) * var(--responsive-scale)) !important;
+        height: calc(clamp(106px, 28.5vw, 136px) * var(--responsive-scale)) !important;
     }
 }
 
@@ -6602,8 +6602,8 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(96px, 26vw, 124px) * var(--responsive-scale)) !important;
-        height: calc(clamp(96px, 26vw, 124px) * var(--responsive-scale)) !important;
+        width: calc(clamp(106px, 28.5vw, 136px) * var(--responsive-scale)) !important;
+        height: calc(clamp(106px, 28.5vw, 136px) * var(--responsive-scale)) !important;
         font-size: calc(clamp(1.15rem, 4.2vw, 1.45rem) * var(--responsive-scale)) !important;
     }
 
@@ -6757,8 +6757,8 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(92px, 18vw, 108px) * var(--responsive-scale)) !important;
-        height: calc(clamp(92px, 18vw, 108px) * var(--responsive-scale)) !important;
+        width: calc(clamp(100px, 19.5vw, 118px) * var(--responsive-scale)) !important;
+        height: calc(clamp(100px, 19.5vw, 118px) * var(--responsive-scale)) !important;
     }
 
     html[data-phone-device="true"] .button-circle .special-svg-icon {
@@ -7359,8 +7359,8 @@ button {
     #game .button-circle.ice,
     #game .button-circle.clock,
     #game .button-circle.bomb {
-        width: calc(clamp(82px, 22vw, 104px) * var(--responsive-scale, 1)) !important;
-        height: calc(clamp(82px, 22vw, 104px) * var(--responsive-scale, 1)) !important;
+        width: calc(clamp(90px, 23.5vw, 114px) * var(--responsive-scale, 1)) !important;
+        height: calc(clamp(90px, 23.5vw, 114px) * var(--responsive-scale, 1)) !important;
         border-width: 3px !important;
     }
 
@@ -7696,8 +7696,8 @@ button {
     html[data-phone-device="true"] .button-circle.ice,
     html[data-phone-device="true"] .button-circle.clock,
     html[data-phone-device="true"] .button-circle.bomb {
-        width: calc(clamp(92px, 18vw, 108px) * var(--responsive-scale)) !important;
-        height: calc(clamp(92px, 18vw, 108px) * var(--responsive-scale)) !important;
+        width: calc(clamp(100px, 19.5vw, 118px) * var(--responsive-scale)) !important;
+        height: calc(clamp(100px, 19.5vw, 118px) * var(--responsive-scale)) !important;
     }
 }
 
@@ -7885,4 +7885,545 @@ textarea,
 }
 @media (max-width: 768px) {
     .ostrich-revive-totem { width: min(64vw, 240px); }
+}
+
+/* ==========================================================================
+   11. NEON GLASSMORPHISM — RESTYLE PROFESSIONALE TIME TAP
+   ========================================================================== */
+:root {
+    --tt-font-display: 'Orbitron', 'Chakra Petch', sans-serif;
+    --tt-font-ui: 'Chakra Petch', 'Fredoka', sans-serif;
+    --tt-glass: linear-gradient(160deg, rgba(17, 25, 54, 0.88), rgba(8, 12, 32, 0.94));
+    --tt-glass-border: rgba(125, 190, 255, 0.28);
+    --tt-neon-cyan: #22d3ee;
+    --tt-neon-violet: #a78bfa;
+    --tt-neon-gold: #fbbf24;
+    --combo-energy: 0;
+}
+
+/* --- Tipografia moderna per UI e titoli (gli stili nome mantiene i propri font) --- */
+.block-letter,
+#playBtn,
+.discard-saved-btn,
+.modal-header h2,
+.modal-header h3,
+.fullscreen-header h2,
+.modal-card h2,
+.modal-card h3,
+.pause-panel h2,
+#score,
+#combo,
+#timerCircle,
+.button-circle .value,
+.button-circle .special-subtag,
+.action-green-btn,
+.action-red-btn,
+.resume-actions button,
+.lb-choice-btn,
+.lb-device-switch-btn,
+.lb-back-btn,
+.close-modal-btn,
+.your-rank-banner,
+.item-card .item-name,
+.item-card .item-desc,
+.item-qty-pill,
+.guide-title,
+.daily-reward-title,
+.daily-reward-sub,
+.setting-row span,
+.stat-pill,
+.home-xp-widget .xp-label,
+.home-xp-widget .xp-value,
+.home-profile-name,
+.home-profile-title,
+.onboarding-title,
+.onboarding-sub,
+.celebration-tag,
+.postgame-prompt-title,
+.postgame-prompt-sub,
+.postgame-choice-item-btn,
+.luxury-chest-tag,
+.chest-reward-name,
+.chest-reward-desc,
+.name-preview-label,
+.rarity-badge,
+#newRecordMessage,
+#specialMessage,
+.rival-ingame-toast,
+#ostrichTotemBadge,
+.totem-prompt-card h3,
+.ostrich-revive-text,
+.ostrich-revive-sub,
+.lb-row .lb-pos,
+.lb-row .lb-score-val,
+.lb-row .lb-score-lbl,
+.lb-loading {
+    font-family: var(--tt-font-display);
+}
+
+body {
+    background:
+        radial-gradient(1200px 800px at 50% -10%, rgba(56, 130, 246, 0.14), transparent 60%),
+        radial-gradient(900px 700px at 85% 110%, rgba(168, 85, 247, 0.12), transparent 60%),
+        radial-gradient(700px 600px at 10% 100%, rgba(34, 211, 238, 0.10), transparent 60%),
+        #070b16;
+}
+
+#bgCanvas { z-index: 0; }
+
+/* --- Logo TIME TAP: neon glow + sheen animato --- */
+.logo-row {
+    filter: drop-shadow(0 10px 26px rgba(56, 189, 248, 0.35)) drop-shadow(0 0 42px rgba(168, 85, 247, 0.28));
+}
+.block-letter {
+    border: 3px solid rgba(255, 255, 255, 0.85) !important;
+    border-radius: 22px;
+    -webkit-text-stroke: 2px rgba(7, 12, 30, 0.85);
+    text-shadow: 0 4px 0 rgba(7, 12, 30, 0.55), 0 10px 22px rgba(0, 0, 0, 0.5);
+    box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.5),
+        inset 0 -8px 14px rgba(0, 0, 0, 0.28),
+        0 12px 26px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+    font-family: var(--tt-font-display);
+    letter-spacing: 1px;
+}
+.block-letter::after {
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) 48%, transparent 62%);
+    background-size: 250% 100%;
+    animation: ttSheen 4.2s ease-in-out infinite;
+}
+@keyframes ttSheen {
+    0%, 55% { background-position: 130% 0; }
+    85%, 100% { background-position: -60% 0; }
+}
+.logo-wrapper { animation-duration: 4.5s; }
+
+/* --- Home: pannelli vetro --- */
+#menu .home-stats-centered,
+.home-xp-widget,
+.stat-pill,
+.home-profile-chip {
+    background: var(--tt-glass) !important;
+    border: 1px solid var(--tt-glass-border) !important;
+    border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 24px rgba(56, 189, 248, 0.12) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+.home-xp-widget .xp-track,
+.home-xp-widget .xp-fill {
+    border-radius: 999px;
+}
+
+/* --- Pulsanti principali Home --- */
+#playBtn {
+    font-family: var(--tt-font-display);
+    border: 2px solid rgba(255, 255, 255, 0.65) !important;
+    border-radius: 22px;
+    letter-spacing: 4px;
+    background: linear-gradient(180deg, #34d399 0%, #059669 55%, #047857 100%);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.5),
+        inset 0 -10px 18px rgba(0, 0, 0, 0.3),
+        0 14px 34px rgba(5, 150, 105, 0.5),
+        0 0 34px rgba(52, 211, 153, 0.45);
+    -webkit-text-stroke: 1.5px rgba(6, 40, 25, 0.9);
+    text-shadow: 0 3px 0 rgba(6, 40, 25, 0.6), 0 8px 18px rgba(0, 0, 0, 0.5);
+    transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+#playBtn:hover { filter: brightness(1.1) saturate(1.15); }
+#playBtn:active { transform: translateY(6px) scale(0.98); }
+#playBtn.continue-mode {
+    background: linear-gradient(180deg, #fde68a 0%, #f59e0b 55%, #d97706 100%);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -10px 18px rgba(0, 0, 0, 0.3),
+        0 14px 34px rgba(217, 119, 6, 0.5),
+        0 0 34px rgba(251, 191, 36, 0.5);
+    -webkit-text-stroke: 1.5px rgba(80, 40, 5, 0.9);
+    text-shadow: 0 3px 0 rgba(80, 40, 5, 0.6), 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+.discard-saved-btn {
+    font-family: var(--tt-font-ui);
+    font-weight: 700;
+    letter-spacing: 2px;
+    border: 1px solid rgba(148, 197, 255, 0.4) !important;
+    background: linear-gradient(180deg, rgba(30, 41, 82, 0.9), rgba(12, 18, 44, 0.95)) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 20px rgba(56, 189, 248, 0.18) !important;
+    -webkit-text-stroke: 0;
+    color: #dbeafe;
+}
+.discard-saved-btn:hover { filter: brightness(1.15); }
+
+/* --- Modali: vetro scuro + bordo neon --- */
+.modal-card,
+.pause-panel,
+.postgame-prompt-card,
+.gameover-panel,
+.celebration-card,
+.luxury-chest-card,
+.onboarding-card,
+.name-preview-card,
+.chest-open-card {
+    background: var(--tt-glass) !important;
+    border: 1px solid var(--tt-glass-border) !important;
+    border-radius: 24px !important;
+    box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 0 46px rgba(56, 189, 248, 0.16) !important;
+    backdrop-filter: blur(16px) saturate(1.2);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+.modal-card { position: relative; overflow: hidden; }
+.modal-card > * { position: relative; z-index: 1; }
+@supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
+.modal-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(140deg, rgba(125, 211, 252, 0.7), transparent 30%, transparent 70%, rgba(167, 139, 250, 0.6));
+    -webkit-mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    -webkit-mask-clip: content-box, border-box;
+    -webkit-mask-composite: xor;
+    mask-image: linear-gradient(#000 0 0), linear-gradient(#000 0 0);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
+    pointer-events: none;
+}
+}
+.modal-overlay > .modal-card { animation: ttModalPop 0.28s cubic-bezier(0.2, 1.2, 0.35, 1) both; }
+@keyframes ttModalPop {
+    from { transform: scale(0.85) translateY(18px); opacity: 0; }
+    to { transform: scale(1) translateY(0); opacity: 1; }
+}
+.pause-info,
+.modal-card p {
+    color: #c7d8f5;
+    font-family: var(--tt-font-ui);
+    letter-spacing: 0.4px;
+}
+.modal-header h2,
+.modal-header h3,
+.fullscreen-header h2,
+.pause-panel h2 {
+    color: #f0f7ff;
+    letter-spacing: 3px;
+    text-shadow: 0 0 22px rgba(125, 211, 252, 0.55), 0 3px 0 rgba(4, 10, 30, 0.8);
+}
+
+/* --- Pulsanti azione modali --- */
+.action-green-btn,
+.action-red-btn,
+.resume-actions button,
+.lb-choice-btn,
+.lb-device-switch-btn,
+.lb-back-btn,
+.close-modal-btn,
+#resumeBtn,
+#quitToHomeBtn,
+#confirmNewRunYesBtn,
+#confirmNewRunNoBtn,
+#ostrichTotemYesBtn,
+#ostrichTotemNoBtn {
+    font-family: var(--tt-font-display);
+    font-weight: 800;
+    letter-spacing: 2px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.2s ease;
+}
+.action-green-btn,
+#confirmNewRunYesBtn,
+#ostrichTotemYesBtn,
+.lb-choice-record {
+    background: linear-gradient(180deg, #34d399, #059669) !important;
+    box-shadow: 0 8px 22px rgba(5, 150, 105, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 22px rgba(52, 211, 153, 0.4) !important;
+    color: #fff;
+    -webkit-text-stroke: 0;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.action-red-btn,
+#confirmNewRunNoBtn,
+#ostrichTotemNoBtn,
+.lb-choice-combo {
+    background: linear-gradient(180deg, #fb7185, #e11d48) !important;
+    box-shadow: 0 8px 22px rgba(225, 29, 72, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 22px rgba(251, 113, 133, 0.4) !important;
+    color: #fff;
+    -webkit-text-stroke: 0;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.action-green-btn:hover, .action-red-btn:hover,
+.resume-actions button:hover, .lb-choice-btn:hover {
+    filter: brightness(1.15);
+    transform: translateY(-2px);
+}
+.action-green-btn:active, .action-red-btn:active,
+.resume-actions button:active, .lb-choice-btn:active {
+    transform: translateY(2px) scale(0.97);
+}
+.close-modal-btn {
+    background: rgba(30, 41, 82, 0.85) !important;
+    border: 1px solid rgba(148, 197, 255, 0.45) !important;
+    color: #bfdbfe;
+    font-family: var(--tt-font-display);
+    border-radius: 12px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4), 0 0 14px rgba(56, 189, 248, 0.25) !important;
+}
+
+/* --- HUD di gioco --- */
+#score, #combo {
+    font-family: var(--tt-font-display);
+    letter-spacing: 2px;
+    color: #eaf4ff;
+    text-shadow: 0 0 18px rgba(125, 211, 252, 0.65), 0 2px 0 rgba(4, 10, 30, 0.9);
+}
+#combo.combo-fire {
+    color: #fde68a;
+    text-shadow: 0 0 26px rgba(251, 191, 36, 0.9), 0 2px 0 rgba(60, 30, 5, 0.9);
+}
+.timer-wrapper {
+    filter: drop-shadow(0 0 26px rgba(56, 189, 248, 0.45)) drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55));
+}
+#timerCircle {
+    font-family: var(--tt-font-display);
+    color: #f4faff;
+    text-shadow: 0 0 30px rgba(125, 211, 252, 0.85), 0 4px 0 rgba(4, 10, 30, 0.85);
+    -webkit-text-stroke: 1.5px rgba(6, 16, 40, 0.9);
+    paint-order: stroke fill;
+}
+.timer-ring-progress {
+    filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.9));
+}
+
+/* --- Pulsanti di gioco: vetro luminoso + glow reattivo alla combo --- */
+.button-circle {
+    border: 3px solid rgba(255, 255, 255, 0.55) !important;
+    box-shadow:
+        inset 0 10px 20px rgba(255, 255, 255, 0.34),
+        inset 0 -14px 24px rgba(0, 0, 0, 0.3),
+        0 14px 34px rgba(0, 0, 0, 0.5);
+    transition: filter 0.12s ease;
+}
+.button-circle.green {
+    box-shadow:
+        inset 0 10px 20px rgba(255, 255, 255, 0.4),
+        inset 0 -14px 24px rgba(0, 0, 0, 0.3),
+        0 14px 34px rgba(0, 0, 0, 0.5),
+        0 0 calc(14px + var(--combo-energy, 0) * 34px) rgba(52, 211, 153, 0.5);
+}
+.button-circle.red {
+    box-shadow:
+        inset 0 10px 20px rgba(255, 255, 255, 0.35),
+        inset 0 -14px 24px rgba(0, 0, 0, 0.34),
+        0 14px 34px rgba(0, 0, 0, 0.5),
+        0 0 20px rgba(248, 113, 113, 0.5);
+}
+.button-circle.gold {
+    box-shadow:
+        inset 0 8px 16px rgba(255, 255, 255, 0.55),
+        inset 0 -12px 20px rgba(120, 53, 15, 0.4),
+        0 14px 34px rgba(0, 0, 0, 0.5),
+        0 0 30px rgba(251, 191, 36, 0.65);
+}
+.button-circle.ice {
+    box-shadow:
+        inset 0 10px 20px rgba(255, 255, 255, 0.6),
+        inset 0 -14px 24px rgba(3, 105, 161, 0.4),
+        0 14px 34px rgba(0, 0, 0, 0.5),
+        0 0 28px rgba(56, 189, 248, 0.6);
+}
+.button-circle.clock {
+    box-shadow:
+        inset 0 10px 20px rgba(255, 255, 255, 0.5),
+        inset 0 -14px 24px rgba(76, 29, 149, 0.4),
+        0 14px 34px rgba(0, 0, 0, 0.5),
+        0 0 28px rgba(192, 132, 252, 0.6);
+}
+.button-circle.bomb {
+    box-shadow:
+        inset 0 8px 16px rgba(255, 255, 255, 0.3),
+        inset 0 -14px 22px rgba(0, 0, 0, 0.5),
+        0 14px 34px rgba(0, 0, 0, 0.55),
+        0 0 26px rgba(239, 68, 68, 0.55);
+}
+@media (hover: hover) and (pointer: fine) {
+    .button-circle:hover { filter: brightness(1.14) saturate(1.12); }
+}
+.button-circle .value {
+    -webkit-text-stroke: 1.2px rgba(7, 12, 30, 0.85);
+    text-shadow: 0 3px 0 rgba(7, 12, 30, 0.55), 0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+/* --- Inventario / liste / classifiche --- */
+.item-card,
+.style-option-card,
+.lb-row,
+.name-style-row {
+    background: linear-gradient(160deg, rgba(20, 30, 64, 0.85), rgba(10, 15, 38, 0.9)) !important;
+    border: 1px solid rgba(125, 190, 255, 0.22) !important;
+    border-radius: 18px !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+.item-card:hover, .style-option-card:hover {
+    border-color: rgba(125, 211, 252, 0.55) !important;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 20px rgba(56, 189, 248, 0.25) !important;
+}
+.item-name, .item-desc { color: #dbeafe; }
+.item-qty-pill {
+    background: rgba(56, 189, 248, 0.16) !important;
+    border: 1px solid rgba(125, 211, 252, 0.4) !important;
+    color: #bae6fd !important;
+    border-radius: 999px;
+}
+.lb-row {
+    border-radius: 14px;
+}
+.your-rank-banner {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.22), rgba(251, 146, 60, 0.18)) !important;
+    border: 1px solid rgba(251, 191, 36, 0.55) !important;
+    color: #fde68a !important;
+    border-radius: 14px;
+    box-shadow: 0 0 24px rgba(251, 191, 36, 0.25) !important;
+}
+
+/* --- Scrollbar nascoste ma moderne --- */
+.fullscreen-modal::-webkit-scrollbar,
+.missions-body::-webkit-scrollbar,
+.inventory-grid::-webkit-scrollbar,
+.name-styles-grid::-webkit-scrollbar,
+.leaderboard-list-body::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+}
+
+/* --- Game over / post-game --- */
+#gameOverScreen .gameover-panel,
+#gameOverScreen .modal-card {
+    background: var(--tt-glass) !important;
+    border: 1px solid var(--tt-glass-border) !important;
+    backdrop-filter: blur(16px);
+}
+#playAgainBtn, #homeBtn {
+    font-family: var(--tt-font-display);
+    font-weight: 800;
+    letter-spacing: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.4) !important;
+    border-radius: 18px;
+    -webkit-text-stroke: 1px rgba(7, 20, 12, 0.9);
+    text-shadow: 0 2px 0 rgba(7, 20, 12, 0.7), 0 6px 14px rgba(0, 0, 0, 0.5);
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 10px 26px rgba(0, 0, 0, 0.5);
+    transition: transform 0.1s ease, filter 0.15s ease;
+}
+#playAgainBtn {
+    background: linear-gradient(180deg, #34d399, #059669) !important;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 30px rgba(52, 211, 153, 0.5) !important;
+}
+#homeBtn {
+    background: linear-gradient(180deg, #fbbf24, #d97706) !important;
+    box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 10px 26px rgba(0, 0, 0, 0.5), 0 0 30px rgba(251, 191, 36, 0.5) !important;
+}
+#playAgainBtn:hover, #homeBtn:hover { filter: brightness(1.12); }
+#playAgainBtn:active, #homeBtn:active { transform: translateY(4px) scale(0.97); }
+
+/* --- Countdown e messaggi speciali --- */
+#countdown {
+    font-family: var(--tt-font-display);
+    text-shadow: 0 0 40px rgba(125, 211, 252, 0.9), 0 6px 0 rgba(4, 10, 30, 0.85);
+    -webkit-text-stroke: 2px rgba(6, 16, 40, 0.9);
+    paint-order: stroke fill;
+}
+#specialMessage {
+    font-family: var(--tt-font-display);
+    letter-spacing: 4px;
+    text-shadow: 0 0 34px rgba(251, 191, 36, 0.9), 0 5px 0 rgba(60, 30, 5, 0.8);
+    -webkit-text-stroke: 1.5px rgba(60, 30, 5, 0.85);
+    paint-order: stroke fill;
+}
+.rival-ingame-toast {
+    font-family: var(--tt-font-ui);
+    background: var(--tt-glass) !important;
+    border: 1px solid rgba(251, 191, 36, 0.6) !important;
+    color: #fde68a !important;
+    border-radius: 16px;
+    box-shadow: 0 0 30px rgba(251, 191, 36, 0.35), 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+    backdrop-filter: blur(10px);
+}
+
+/* --- Settings / profilo / onboarding: coerenza vetro --- */
+.fullscreen-screen,
+.fullscreen-modal {
+    background: radial-gradient(ellipse at 50% 0%, rgba(30, 64, 140, 0.25), transparent 60%),
+        linear-gradient(180deg, rgba(7, 11, 26, 0.92), rgba(10, 8, 30, 0.96)) !important;
+    backdrop-filter: blur(10px);
+}
+.setting-row, .style-option-card, .name-style-row {
+    border-radius: 14px;
+}
+.setting-row:hover, .style-option-card:hover, .name-style-row:hover {
+    background: rgba(56, 189, 248, 0.1) !important;
+}
+.chest-reward-name { color: #fde68a; }
+.guide-title, .daily-reward-title {
+    color: #f0f7ff;
+    text-shadow: 0 0 18px rgba(125, 211, 252, 0.5);
+    letter-spacing: 2px;
+}
+
+/* --- Top cluster icone home --- */
+.top-icon-btn {
+    background: linear-gradient(160deg, rgba(24, 36, 78, 0.9), rgba(10, 15, 38, 0.95)) !important;
+    border: 1px solid var(--tt-glass-border) !important;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 18px rgba(56, 189, 248, 0.25) !important;
+    backdrop-filter: blur(10px);
+    transition: transform 0.12s ease, filter 0.15s ease;
+}
+.top-icon-btn:hover {
+    filter: brightness(1.2);
+    transform: translateY(-2px);
+}
+
+/* --- Pause overlay --- */
+#pauseOverlay {
+    background: rgba(5, 9, 24, 0.72) !important;
+    backdrop-filter: blur(8px);
+}
+.pause-panel h2 {
+    color: #f0f7ff;
+    letter-spacing: 6px;
+    text-shadow: 0 0 26px rgba(125, 211, 252, 0.6);
+}
+
+/* --- Onboarding --- */
+.onboarding-card {
+    background: var(--tt-glass) !important;
+    border: 1px solid var(--tt-glass-border) !important;
+}
+.onboarding-title {
+    color: #f0f7ff;
+    text-shadow: 0 0 30px rgba(125, 211, 252, 0.6), 0 4px 0 rgba(4, 10, 30, 0.8);
+    letter-spacing: 3px;
+}
+#saveProfileBtn, .onboarding-submit-btn {
+    font-family: var(--tt-font-display);
+    background: linear-gradient(180deg, #34d399, #059669) !important;
+    border: 1px solid rgba(255, 255, 255, 0.4) !important;
+    border-radius: 18px;
+    letter-spacing: 3px;
+    box-shadow: 0 10px 26px rgba(5, 150, 105, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 26px rgba(52, 211, 153, 0.45) !important;
+}
+
+/* --- Totem prompt / badge --- */
+.totem-prompt-card h3 {
+    color: #fde68a;
+    text-shadow: 0 0 26px rgba(251, 191, 36, 0.8);
+    letter-spacing: 3px;
+}
+#ostrichTotemBadge {
+    border-radius: 14px;
+    backdrop-filter: blur(6px);
 }

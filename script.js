@@ -131,7 +131,17 @@ let cgSdkReady = false;
             const comboEnergy = Math.min(1, comboCount / 80);
             const hue = (202 + comboCount * 1.15 + (fever ? 34 + Math.sin(timestamp / 180) * 12 : 0)) % 360;
             const speed = 0.25 + comboEnergy * 1.25 + (fever ? 1.6 : 0);
-            ctx.fillStyle = "#0b1120";
+            const bgGrad = ctx.createLinearGradient(0, 0, canvasWidth * 0.25, canvasHeight);
+            bgGrad.addColorStop(0, "#070b18");
+            bgGrad.addColorStop(0.5, "#0c1230");
+            bgGrad.addColorStop(1, "#160b2e");
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+            const auraGrad = ctx.createRadialGradient(ambientX, ambientY, 0, ambientX, ambientY, Math.max(canvasWidth, canvasHeight) * 0.65);
+            auraGrad.addColorStop(0, "hsla(" + hue + ", 85%, 60%, " + (0.10 + comboEnergy * 0.10 + (fever ? 0.10 : 0)) + ")");
+            auraGrad.addColorStop(1, "hsla(" + hue + ", 85%, 60%, 0)");
+            ctx.fillStyle = auraGrad;
             ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
             ctx.fillStyle = "hsla(" + hue + ", 62%, 25%, " + (0.19 + comboEnergy * 0.12 + (fever ? 0.12 : 0)) + ")";
@@ -489,7 +499,10 @@ let cgSdkReady = false;
     applyResponsiveScale();
     window.addEventListener("resize", applyResponsiveScale, { passive: true });
     window.addEventListener("orientationchange", applyResponsiveScale, { passive: true });
-    const isDesktop = window.innerWidth >= 768 && !hasTouchInput;
+    const isMobileDevice = userAgentMobile || macIntelTouch ||
+        Boolean(navigator.userAgentData && navigator.userAgentData.mobile) ||
+        (hasTouchInput && Math.min(window.innerWidth, window.innerHeight) <= 600);
+    const isDesktop = window.innerWidth >= 768 && !isMobileDevice;
     const pcXPBonusBadgeLabel = isDesktop ? " | PC BONUS +25% XP" : "";
     function getTimerWrapperSize() {
         if (hasTouchInput && window.innerWidth <= 600 && window.innerWidth <= window.innerHeight) {
@@ -506,12 +519,12 @@ let cgSdkReady = false;
         }
         if (hasTouchInput && window.innerWidth <= 600) {
             if (window.innerWidth > window.innerHeight && window.innerHeight <= 500) {
-                return Math.max(92, Math.min(108, window.innerWidth * 0.18)) * getResponsiveScale();
+                return Math.max(100, Math.min(118, window.innerWidth * 0.195)) * getResponsiveScale();
             }
-            return Math.max(96, Math.min(124, window.innerWidth * 0.26)) * getResponsiveScale();
+            return Math.max(106, Math.min(136, window.innerWidth * 0.285)) * getResponsiveScale();
         }
         if (hasTouchInput || window.innerWidth <= 900) {
-            return Math.max(82, Math.min(104, window.innerWidth * 0.22)) * getResponsiveScale();
+            return Math.max(90, Math.min(114, window.innerWidth * 0.235)) * getResponsiveScale();
         }
         return 184;
     }
@@ -1577,16 +1590,16 @@ KeyQ: "Q"
 let baseButtonDuration = isDesktop ? 2650 : 1100;
 const SCORE_REWARD_MULTIPLIER = 1.35;
 const DESKTOP_GREEN_PROFILES = [
-    { time: 0.500, points: 400 },
-    { time: 0.450, points: 380 },
-    { time: 0.425, points: 350 },
-    { time: 0.400, points: 325 }
+    { time: 0.500, points: 1000 },
+    { time: 0.450, points: 1040 },
+    { time: 0.425, points: 1080 },
+    { time: 0.400, points: 1120 }
 ];
 const MOBILE_GREEN_PROFILES = [
-    { time: 0.300, points: 300 },
-    { time: 0.275, points: 280 },
-    { time: 0.250, points: 250 },
-    { time: 0.225, points: 225 }
+    { time: 0.300, points: 950 },
+    { time: 0.275, points: 1000 },
+    { time: 0.250, points: 1050 },
+    { time: 0.225, points: 1100 }
 ];
 const MAX_TOTAL_BUTTONS = 5;
 const TARGET_GREEN_COUNT = 3;
@@ -1992,6 +2005,13 @@ controlsModal.style.display = "none";
             [440, 587.33, 783.99, 987.77].forEach((f, i) => {
                 playTone(f * rise, null, "sine", now + i * 0.05, 0.17, 0.25);
             });
+        } else if (type === "surge") {
+            const surgeBase = 523.25 * (1 + Math.min(0.5, comboCount / 200));
+            [1, 1.25, 1.5, 2, 2.5].forEach((m, i) => {
+                playTone(surgeBase * m, surgeBase * m * 1.02, "sine", now + i * 0.045, 0.16, 0.26);
+                playTone(surgeBase * m * 2, null, "triangle", now + i * 0.045 + 0.02, 0.1, 0.07);
+            });
+            playNoiseEnvelope(now + 0.08, 0.32, 0.05, 5200, 8800);
         } else if (type === "newrecord") {
             [440, 554.37, 659.25, 880, 659.25, 880].forEach((f, i) => {
                 playTone(f, null, "triangle", now + i * 0.085, 0.22, 0.38);
@@ -2356,6 +2376,7 @@ running = true;
 isPaused = true;
 playSynthEffect("newrecord");
 playSynthEffect("gold");
+playSynthEffect("surge");
 triggerWorldFlash("#ffd84c", 0.4);
 if (window.ttCoreBridge) window.ttCoreBridge.speak("Ostrich Totem! You're back in the game!");
 if (overlay) {
@@ -3252,6 +3273,7 @@ time = rawNextTime;
 }
 comboCount++;
 if (comboCount > maxComboRun) maxComboRun = comboCount;
+document.documentElement.style.setProperty("--combo-energy", Math.min(1, comboCount / 100).toFixed(3));
 if (comboCount === 15 && window.timeTapFx) {
 window.timeTapFx.text(centerX, centerY - 24, "COMBO x15", "#fff4b1", 31);
 } else if ([5, 10, 20, 30].includes(comboCount) && window.timeTapFx) {
@@ -3381,6 +3403,10 @@ if (comboCount === 5) { playSynthEffect("milestone"); showMessage("GREAT!", "Gre
 else if (comboCount === 10) { playSynthEffect("milestone"); showMessage("FANTASTIC!", "Fantastic!"); }
 else if (comboCount === 15) { playSynthEffect("milestone"); showMessage("AMAZING!", "Amazing!"); }
 else if (comboCount === 20) { playSynthEffect("milestone"); showMessage("UNBELIEVABLE!", "Unbelievable!"); }
+else if (comboCount > 0 && comboCount % 50 === 0) {
+playSynthEffect("surge");
+showMessage("ON FIRE!", "On fire!");
+}
 else if (comboCount > 0 && comboCount % 25 === 0 && comboCount % 80 !== 0) {
 playSynthEffect("milestone");
 showMessage("LEGENDARY!", "Legendary!");
@@ -3508,6 +3534,7 @@ time = baseTime;
 score = 0;
 comboCount = 0;
 maxComboRun = 0;
+document.documentElement.style.setProperty("--combo-energy", "0");
 doubleBonus = false;
 isFrozen = false;
 isSlowMo = false;
@@ -3822,7 +3849,10 @@ window.ttCoreBridge = {
         ("ontouchstart" in window) ||
         (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ||
         userAgentMobileV2 || macIntelTouchV2;
-    const isDesktopDevice = window.innerWidth >= 768 && !hasTouchInput;
+    const isMobileDeviceV2 = userAgentMobileV2 || macIntelTouchV2 ||
+        Boolean(navigator.userAgentData && navigator.userAgentData.mobile) ||
+        (hasTouchInput && Math.min(window.innerWidth, window.innerHeight) <= 600);
+    const isDesktopDevice = window.innerWidth >= 768 && !isMobileDeviceV2;
     const userLang = (navigator.language || navigator.userLanguage || "").toLowerCase();
     const userTz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
     const USE_ITALIAN = userLang.startsWith("it") || userTz.includes("rome");
