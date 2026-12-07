@@ -3573,21 +3573,29 @@ will-change: transform;
 }
 
 .pc-controls-legend-btn {
-    font-family: 'Lilita One', 'Fredoka', sans-serif;
-    padding: 8px 14px;
+    font-family: 'Orbitron', 'Chakra Petch', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    padding: 10px 16px;
     border-radius: 16px;
-    border: 3px solid #ffffff;
-    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-    color: #ffffff;
-    font-size: 16px;
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    background: linear-gradient(160deg, rgba(24, 36, 78, 0.92), rgba(10, 15, 38, 0.95));
+    color: #dbeafe;
     cursor: pointer;
-    -webkit-text-stroke: 1.3px #0f172a;
-    paint-order: stroke fill;
-    box-shadow: 0 4px 0 #075985;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 18px rgba(56, 189, 248, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.2s ease;
 }
-
+.pc-controls-legend-btn:hover {
+    filter: brightness(1.2);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 26px rgba(56, 189, 248, 0.45);
+}
 .pc-controls-legend-btn:active {
-    transform: translateY(3px);
+    transform: translateY(2px) scale(0.97);
 }
 
 .pc-legend-list {
@@ -8427,3 +8435,240 @@ body {
     border-radius: 14px;
     backdrop-filter: blur(6px);
 }
+
+/* ==========================================================================
+   12. PRECISION LAYOUT & FINAL POLISH — zero overflow, zero overlap
+   ========================================================================== */
+
+/* Nessun testo mai fuori dai riquadri */
+.button-circle .value,
+.button-circle .special-subtag,
+.button-circle .pc-btn-subval,
+.item-name,
+.item-desc,
+.item-yellow-desc-box,
+.pause-info,
+.modal-card p,
+.lb-username,
+.lb-row .lb-pos,
+.lb-row .lb-score-val,
+.lb-row .lb-score-lbl,
+.lb-you-pill,
+.your-rank-banner,
+.chest-reward-name,
+.chest-reward-desc,
+.guide-title,
+.daily-reward-title,
+.daily-reward-sub,
+.setting-row span,
+.home-profile-name,
+.home-profile-title,
+.home-xp-rank,
+.home-xp-nums,
+.home-xp-next,
+.stat-pill,
+#score,
+#combo,
+#timerCircle,
+#record,
+#bestComboHome,
+#finalScore,
+.showcase-title,
+.showcase-big,
+.onboarding-title,
+.onboarding-sub,
+.celebration-tag,
+.postgame-prompt-title,
+.postgame-prompt-sub,
+.postgame-choice-item-btn,
+.luxury-chest-tag,
+.pc-legend-desc,
+.pc-legend-keys,
+.rarity-badge,
+.name-preview-label,
+.sample-name-text,
+#newRecordMessage,
+#specialMessage,
+.rival-ingame-toast,
+.totem-prompt-card h3,
+.ostrich-revive-text,
+.ostrich-revive-sub,
+#ostrichTotemBadge span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    text-align: center;
+}
+
+.button-circle .value,
+.button-circle .special-subtag,
+.button-circle .pc-btn-subval {
+    line-height: 1.08;
+    padding: 0 4px;
+}
+
+/* Flex children non schiacciano mai i testi */
+.modal-card > *,
+.item-card > *,
+.lb-row > *,
+.style-option-card > *,
+.name-preview-card > *,
+.home-stats-centered > *,
+.home-play-area > *,
+.top-left-cluster > *,
+.right-top-stack > *,
+.fullscreen-header > *,
+.pause-panel > *,
+.postgame-prompt-card > *,
+.luxury-chest-card > *,
+.onboarding-card > * {
+    min-width: 0;
+}
+
+/* Cluster in alto: su schermi stretti va a capo senza coprire il logo */
+@media (max-width: 900px) {
+    .top-left-cluster {
+        flex-wrap: wrap;
+        max-width: min(58vw, 340px);
+        gap: 8px;
+    }
+    .top-left-cluster .profile-corner-btn {
+        max-width: 100%;
+    }
+    .pc-controls-legend-btn {
+        font-size: 11px;
+        padding: 8px 12px;
+        letter-spacing: 1px;
+    }
+}
+@media (max-width: 380px) {
+    .pc-controls-legend-btn { display: none; }
+}
+
+/* Header fullscreen: titolo mai tagliato */
+.fullscreen-header h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 72vw;
+}
+
+/* Classifica: podio top 3 */
+.lb-row.top-1 {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.22), rgba(251, 146, 60, 0.12)) !important;
+    border: 1px solid rgba(251, 191, 36, 0.55) !important;
+    box-shadow: 0 0 24px rgba(251, 191, 36, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45) !important;
+}
+.lb-row.top-2 {
+    background: linear-gradient(90deg, rgba(203, 213, 225, 0.18), rgba(148, 163, 184, 0.1)) !important;
+    border: 1px solid rgba(203, 213, 225, 0.45) !important;
+}
+.lb-row.top-3 {
+    background: linear-gradient(90deg, rgba(217, 119, 6, 0.2), rgba(146, 64, 14, 0.12)) !important;
+    border: 1px solid rgba(217, 119, 6, 0.5) !important;
+}
+.lb-row.is-me {
+    border-color: rgba(52, 211, 153, 0.65) !important;
+    box-shadow: 0 0 20px rgba(52, 211, 153, 0.28), 0 8px 22px rgba(0, 0, 0, 0.45) !important;
+}
+.lb-row { transition: transform 0.12s ease, box-shadow 0.15s ease; }
+.lb-row:hover { transform: translateX(3px); }
+
+/* Barra XP home: shimmer animato */
+.home-xp-fill {
+    background: linear-gradient(90deg, #22d3ee, #818cf8, #f472b6, #22d3ee) !important;
+    background-size: 220% 100% !important;
+    animation: ttXpShimmer 2.6s linear infinite;
+    box-shadow: 0 0 14px rgba(129, 140, 248, 0.8);
+}
+@keyframes ttXpShimmer {
+    from { background-position: 0% 0; }
+    to { background-position: 220% 0; }
+}
+
+/* Cassa sfarzosa: alone dorato */
+.luxury-chest-card {
+    box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        0 0 54px rgba(251, 191, 36, 0.35) !important;
+    border-color: rgba(251, 191, 36, 0.55) !important;
+}
+.chest-visual-box,
+.luxury-chest-box {
+    filter: drop-shadow(0 0 24px rgba(251, 191, 36, 0.65));
+}
+
+/* Countdown: micro-pulso */
+#countdown {
+    animation: ttCountdownPulse 0.9s ease-in-out infinite;
+}
+@keyframes ttCountdownPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+}
+
+/* Header modali fullscreen: vetro */
+.fullscreen-header {
+    background: linear-gradient(180deg, rgba(20, 30, 64, 0.75), rgba(10, 15, 38, 0.55)) !important;
+    border-bottom: 1px solid rgba(125, 190, 255, 0.22) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+.close-fullscreen-btn {
+    background: rgba(30, 41, 82, 0.9) !important;
+    border: 1px solid rgba(148, 197, 255, 0.45) !important;
+    color: #bfdbfe !important;
+    border-radius: 14px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 14px rgba(56, 189, 248, 0.3) !important;
+    transition: transform 0.12s ease, filter 0.15s ease;
+}
+.close-fullscreen-btn:hover { filter: brightness(1.25); transform: translateY(-2px); }
+.close-fullscreen-btn:active { transform: scale(0.94); }
+
+/* Pulsanti secondari coerenti */
+.edit-name-btn,
+.customize-name-open-btn,
+.claim-daily-btn,
+.mini-action-btn,
+.toggle-pill-btn,
+#audioToggleBtn {
+    font-family: var(--tt-font-ui);
+    font-weight: 700;
+    letter-spacing: 1px;
+    border-radius: 14px;
+    border: 1px solid rgba(125, 190, 255, 0.4) !important;
+    background: linear-gradient(160deg, rgba(30, 44, 92, 0.9), rgba(12, 18, 44, 0.95)) !important;
+    color: #dbeafe !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+    transition: transform 0.12s ease, filter 0.15s ease;
+}
+.edit-name-btn:hover, .customize-name-open-btn:hover,
+.claim-daily-btn:hover, .mini-action-btn:hover,
+.toggle-pill-btn:hover, #audioToggleBtn:hover {
+    filter: brightness(1.2);
+}
+.claim-daily-btn {
+    background: linear-gradient(180deg, #34d399, #059669) !important;
+    color: #fff !important;
+    border-color: rgba(255, 255, 255, 0.4) !important;
+    box-shadow: 0 8px 22px rgba(5, 150, 105, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 22px rgba(52, 211, 153, 0.4) !important;
+}
+
+/* Select / input: stile coerente */
+input, select, textarea {
+    font-family: var(--tt-font-ui);
+    background: rgba(10, 16, 38, 0.9) !important;
+    border: 1px solid rgba(125, 190, 255, 0.35) !important;
+    border-radius: 14px !important;
+    color: #eaf2ff !important;
+    padding: 10px 14px !important;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+input:focus, select:focus, textarea:focus {
+    border-color: rgba(125, 211, 252, 0.8) !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25), 0 0 18px rgba(56, 189, 248, 0.3) !important;
+}
+
+/* Scrollbar: sempre nascoste ma scorrimento attivo (requisito CrazyGames) */

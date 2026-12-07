@@ -1587,7 +1587,7 @@ KeyJ: "J",
 KeyS: "S",
 KeyQ: "Q"
 };
-let baseButtonDuration = isDesktop ? 2650 : 1100;
+let baseButtonDuration = isDesktop ? 1200 : 1100;
 const SCORE_REWARD_MULTIPLIER = 1.35;
 const DESKTOP_GREEN_PROFILES = [
     { time: 0.500, points: 1000 },
@@ -1612,14 +1612,15 @@ let spawnPatternIndex = 0;
 let pendingSpawnTimers = [];
 // Pulsante e Finestra Legenda HOW TO PLAY (visibili SOLO su Computer, in inglese)
 if (isDesktop) {
-const topRightBar = document.querySelector(".top-right-group") || menu;
+const topRightBar = document.querySelector(".top-left-cluster") || document.querySelector(".right-top-stack") || menu;
 if (topRightBar && !document.getElementById("pcControlsBtn")) {
 const controlsBtn = document.createElement("button");
 controlsBtn.id = "pcControlsBtn";
 controlsBtn.type = "button";
 controlsBtn.className = "pc-controls-legend-btn";
 controlsBtn.textContent = "HOW TO PLAY";
-topRightBar.insertBefore(controlsBtn, topRightBar.firstChild);
+if (topRightBar.classList.contains("top-left-cluster")) topRightBar.appendChild(controlsBtn);
+else topRightBar.insertBefore(controlsBtn, topRightBar.firstChild);
 const controlsModal = document.createElement("div");
 controlsModal.id = "pcControlsModal";
 controlsModal.className = "modal-overlay";
@@ -1972,6 +1973,8 @@ controlsModal.style.display = "none";
             playTone(340 + step, 720 + step, "sine", now, 0.11, 0.5);
             playTone(190 + step * 0.22, 105, "triangle", now, 0.13, 0.32);
             playTone(760 + step * 0.35, null, "sine", now + 0.012, 0.065, 0.13);
+            playTone(1520 + step * 0.6, 2280 + step * 0.6, "sine", now + 0.02, 0.09, 0.12);
+            playTone(3040 + step * 0.4, null, "sine", now + 0.035, 0.05, 0.05);
         } else if (type === "red") {
             playTone(190, 75, "sawtooth", now, 0.22, 0.45);
         } else if (type === "gold") {
