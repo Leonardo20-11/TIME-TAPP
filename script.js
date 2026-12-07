@@ -2071,6 +2071,16 @@ controlsModal.style.display = "none";
             playTone(659.25 * pitchMultiplier, null, "sine", now + 0.025, 0.28, 0.34);
             playTone(130.81, 65.4, "sine", now, 0.32, 0.28);
             playNoiseEnvelope(now, 0.09, 0.045, 1700, 620);
+        } else if (type === "bang") {
+            playNoiseEnvelope(now, 0.14, 0.5, 5200, 700);
+            playTone(160, 42, "square", now, 0.16, 0.4);
+            playTone(90, 30, "sine", now, 0.3, 0.5);
+            playNoiseEnvelope(now + 0.05, 0.4, 0.2, 900, 160);
+        } else if (type === "swish") {
+            playNoiseEnvelope(now, 0.3, 0.22, 2600, 500);
+            playTone(740, 980, "sine", now + 0.12, 0.1, 0.2);
+            playTone(988, 1319, "sine", now + 0.2, 0.14, 0.24);
+            playTone(196, null, "triangle", now, 0.2, 0.18);
         } else if (type === "gameover") {
             playTone(293.66, null, "sawtooth", now, 0.24, 0.28);
             playTone(277.18, null, "sawtooth", now + 0.26, 0.24, 0.28);
@@ -2317,7 +2327,7 @@ scheduleCountdownTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 
 scheduleCountdownTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
 scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.15), 3000);
 scheduleCountdownTimeout(() => {
-countdown.style.display = "none"; hideCountdownThemeOverlay();
+countdown.style.display = "none"; hideAccessoryOverlay();
 pauseCooldownUntil = Date.now() + PAUSE_COOLDOWN_MS;
 updatePauseButtonUI();
 isResumingCountdown = false;
@@ -2564,7 +2574,7 @@ if (game) {
 game.style.display = "none";
 game.classList.remove("overdrive-active", "slowmo-active", "freeze-active");
 }
-if (countdown) { countdown.style.display = "none"; hideCountdownThemeOverlay(); };
+if (countdown) { countdown.style.display = "none"; hideAccessoryOverlay(); }
 showHomeMenu();
 cgApplyAudioPolicy();
 time = baseTime;
@@ -2643,7 +2653,7 @@ cgApplyAudioPolicy();
 if (isResumingCountdown) {
 clearCountdownTimeouts();
 isResumingCountdown = false;
-if (countdown) { countdown.style.display = "none"; hideCountdownThemeOverlay(); };
+if (countdown) { countdown.style.display = "none"; hideAccessoryOverlay(); }
 if (running) {
 isPaused = true;
 cgAudioPausedByGame = true;
@@ -2700,41 +2710,63 @@ utter.volume = 1.0;
 window.speechSynthesis.speak(utter);
 } catch (e) {}
 }
-function hideCountdownThemeOverlay() {
-const overlay = document.getElementById("countdownThemeOverlay");
+function hideAccessoryOverlay() {
+const overlay = document.getElementById("accessoryOverlay");
 if (overlay) {
 overlay.dataset.step = "idle";
 overlay.setAttribute("aria-hidden", "true");
 }
 const cd = document.getElementById("countdown");
-if (cd) cd.classList.remove("countdown-hidden-by-theme");
+if (cd) cd.classList.remove("countdown-hidden-by-accessory");
 }
-function updateCountdownThemeStep(text) {
-const overlay = document.getElementById("countdownThemeOverlay");
+function updateAccessoryStep(text) {
+const overlay = document.getElementById("accessoryOverlay");
 if (!overlay) return;
-let themeId = "default";
-if (window.ttProgressionEngine && typeof window.ttProgressionEngine.getCountdownTheme === "function") {
-themeId = window.ttProgressionEngine.getCountdownTheme() || "default";
+let accId = "none";
+if (window.ttProgressionEngine && typeof window.ttProgressionEngine.getEquippedAccessory === "function") {
+accId = window.ttProgressionEngine.getEquippedAccessory() || "none";
 }
-const themed = themeId !== "default";
-overlay.dataset.theme = themeId;
+const active = accId !== "none";
+overlay.dataset.accessory = active ? accId : "none";
 const stepKey = (text === "GO!") ? "go" : String(text);
-overlay.dataset.step = themed ? stepKey : "idle";
-overlay.setAttribute("aria-hidden", themed ? "false" : "true");
-countdown.classList.toggle("countdown-hidden-by-theme", themed);
-if (themed) {
+overlay.dataset.step = active ? stepKey : "idle";
+overlay.setAttribute("aria-hidden", active ? "false" : "true");
+const cd = document.getElementById("countdown");
+if (cd) cd.classList.toggle("countdown-hidden-by-accessory", active);
+if (active) {
 const digit = stepKey === "go" ? "" : stepKey;
-const romanMap = { "3": "III", "2": "II", "1": "I" };
-const rocketNum = overlay.querySelector(".ct-rocket-num");
-const cyberNum = overlay.querySelector(".ct-cyber-num");
-const imperialNum = overlay.querySelector(".ct-imperial-num");
-if (rocketNum) rocketNum.textContent = digit;
-if (cyberNum) cyberNum.textContent = digit;
-if (imperialNum) imperialNum.textContent = stepKey === "go" ? "" : (romanMap[digit] || digit);
+const stage = overlay.querySelector(".acc-stage");
+const nums = stage ? stage.querySelectorAll(".acc-num") : [];
+nums.forEach(el => { el.textContent = digit; });
 }
-if (themed && stepKey === "go") {
+if (active && stepKey === "go") {
 playSynthEffect("surge");
 triggerWorldFlash("#ffe9a0", 0.3);
+if (accId === "bomb") {
+playSynthEffect("bomb");
+triggerScreenShake(16, 500);
+triggerWorldFlash("#ffffff", 0.6);
+}
+if (accId === "pistol") {
+playSynthEffect("bang");
+triggerScreenShake(7, 240);
+triggerWorldFlash("#fff7d6", 0.45);
+}
+if (accId === "basketball") {
+playSynthEffect("swish");
+triggerScreenShake(9, 320);
+triggerWorldFlash("#fde68a", 0.4);
+if (window.timeTapFx && typeof window.timeTapFx.milestone === "function") {
+try { window.timeTapFx.milestone(window.innerWidth / 2, window.innerHeight * 0.42, "SWISH!", "#f97316", 1.4); } catch (e) {}
+}
+}
+if (accId === "hourglass") {
+playSynthEffect("gold");
+triggerWorldFlash("#fde68a", 0.45);
+}
+if (accId === "f1") {
+triggerWorldFlash("#4ade80", 0.35);
+}
 }
 }
 function triggerCountdownStep(text, soundType, spokenWord, pitch = 1.05) {
@@ -2742,7 +2774,7 @@ countdown.textContent = text;
 countdown.classList.remove("count-animate");
 void countdown.offsetWidth;
 countdown.classList.add("count-animate");
-updateCountdownThemeStep(text);
+updateAccessoryStep(text);
 playSynthEffect(soundType, false, pitch);
 speakEnglish(spokenWord, 1.05, pitch);
 }
@@ -3613,7 +3645,7 @@ scheduleCountdownTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 
 scheduleCountdownTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
 scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.15), 3000);
 scheduleCountdownTimeout(() => {
-countdown.style.display = "none"; hideCountdownThemeOverlay();
+countdown.style.display = "none"; hideAccessoryOverlay();
 startGame(false);
 }, 4000);
 }
@@ -3883,22 +3915,6 @@ window.ttCoreBridge = {
     const STATE_KEY = "timeTapProgressionState_v3";
     const MAX_ITEM_STACK = 10;
     const OSTRICH_TOTEM_MAX_STACK = 5;
-    const COUNTDOWN_THEMES = [
-        { id: "default", name: t("CLASSIC 3-2-1-GO", "CLASSIC 3-2-1-GO"), desc: t("Il classico conto alla rovescia", "The classic countdown"), free: true },
-        { id: "f1", name: t("F1 SEMAFORO", "F1 START LIGHTS"), desc: t("Luci da gara: rosse in sequenza, VIA! verde", "Race lights: reds in sequence, green GO!"), free: false },
-        { id: "rocket", name: t("RAZZO STELLARE", "STAR ROCKET"), desc: t("Decollo spaziale al VIA!", "Space launch on GO!"), free: false },
-        { id: "cyber", name: t("CYBER NEON", "CYBER NEON"), desc: t("Scossa elettrica glitch", "Electric glitch shock"), free: false },
-        { id: "imperial", name: t("OROLOGIO IMPERIALE", "IMPERIAL CLOCK"), desc: t("Orologio dorato regale", "Regal golden clock"), free: false }
-    ];
-    const COUNTDOWN_THEME_IDS = COUNTDOWN_THEMES.map(th => th.id);
-    function grantCountdownTheme(themeId) {
-        const s = loadState();
-        if (themeId === "default" || s.ownedCountdownThemes.includes(themeId)) return false;
-        s.ownedCountdownThemes.push(themeId);
-        saveState(s);
-        renderInventoryModal();
-        return true;
-    }
     const ROMAN_NUMERALS = ["", "I", "II", "III", "IV", "V"];
     const userAgentMobileV2 = /Android|iPhone|iPad|iPod|Tablet|Mobile/i.test(navigator.userAgent || "");
     const macIntelTouchV2 = navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
@@ -3917,6 +3933,15 @@ window.ttCoreBridge = {
     function t(itText, enText) {
         return USE_ITALIAN ? itText : enText;
     }
+
+    const ACCESSORIES = [
+        { id: "f1", name: t("SEMAFORO F1", "F1 START LIGHTS"), desc: t("Luci rosse da gara che si accendono in sequenza e diventano verdi al VIA!", "Race lights that light up in sequence and turn green on GO!"), rarity: "EPICO" },
+        { id: "pistol", name: t("PISTOLA DA STARTER", "STARTER PISTOL"), desc: t("Pistola cromata che si carica, prende la mira e spara con boato allo start!", "Chrome pistol that loads, aims and fires with a bang at start!"), rarity: "EPICO" },
+        { id: "hourglass", name: t("CLESSIDRA DORATA", "GOLDEN HOURGLASS"), desc: t("Sabbia luminosa che scorre fino all'esplosione di luce al VIA!", "Glowing sand that bursts into light on GO!"), rarity: "RARE" },
+        { id: "basketball", name: t("TRIPLA DA TRE PUNTI", "THREE-POINTER"), desc: t("Tiro da tre: parabola perfetta, swish in rete e partita avviata!", "Three-point shot: perfect arc, swish and game on!"), rarity: "RARE" },
+        { id: "bomb", name: t("BOMBA A MICCIA", "FUSE BOMB"), desc: t("Miccia accesa che brucia fino all'esplosione totale allo start!", "Lit fuse burning to a full-screen explosion at start!"), rarity: "LEGENDARIO" }
+    ];
+    const ACCESSORY_IDS = ACCESSORIES.map(a => a.id);
 
     function clampItemStack(val) {
         return Math.min(MAX_ITEM_STACK, Math.max(0, Number(val) || 0));
@@ -4000,8 +4025,8 @@ xp2xTokens: 0,
 luxuryChests: 0,
 ultraChests: 0,
 ostrichTotems: 0,
-ownedCountdownThemes: [],
-equippedCountdownTheme: "default",
+ownedAccessories: [],
+equippedAccessory: "none",
 claimedLevelMilestones: {},
 unlockedStyles: ["default"],
 equippedColor: "default",
@@ -4018,11 +4043,9 @@ state.xp2xTokens = clampItemStack(state.xp2xTokens);
 state.luxuryChests = clampItemStack(state.luxuryChests);
 state.ultraChests = clampItemStack(state.ultraChests);
 state.ostrichTotems = Math.min(OSTRICH_TOTEM_MAX_STACK, Math.max(0, Number(state.ostrichTotems) || 0));
-if (!Array.isArray(state.ownedCountdownThemes)) state.ownedCountdownThemes = [];
-state.ownedCountdownThemes = state.ownedCountdownThemes.filter(id => COUNTDOWN_THEME_IDS.includes(id));
-if (!COUNTDOWN_THEME_IDS.includes(state.equippedCountdownTheme) || (state.equippedCountdownTheme !== "default" && !state.ownedCountdownThemes.includes(state.equippedCountdownTheme))) {
-state.equippedCountdownTheme = "default";
-}
+if (!Array.isArray(state.ownedAccessories)) state.ownedAccessories = [];
+state.ownedAccessories = state.ownedAccessories.filter(id => ACCESSORY_IDS.includes(id));
+if (state.equippedAccessory !== "none" && !state.ownedAccessories.includes(state.equippedAccessory)) state.equippedAccessory = "none";
 if (state.weekKey !== curWeek) {
 state.weekKey = curWeek;
 state.weeklyGames = 0;
@@ -4053,8 +4076,8 @@ state.xp2xTokens = clampItemStack(state.xp2xTokens);
 state.luxuryChests = clampItemStack(state.luxuryChests);
 state.ultraChests = clampItemStack(state.ultraChests);
 state.ostrichTotems = Math.min(OSTRICH_TOTEM_MAX_STACK, Math.max(0, Number(state.ostrichTotems) || 0));
-if (!Array.isArray(state.ownedCountdownThemes)) state.ownedCountdownThemes = [];
-state.ownedCountdownThemes = state.ownedCountdownThemes.filter(id => COUNTDOWN_THEME_IDS.includes(id));
+if (!Array.isArray(state.ownedAccessories)) state.ownedAccessories = [];
+state.ownedAccessories = state.ownedAccessories.filter(id => ACCESSORY_IDS.includes(id));
 localStorage.setItem(STATE_KEY, JSON.stringify(state));
 }
 function showXpGainToast(text) {
@@ -4718,6 +4741,32 @@ const INVENTORY_ART_SVGS = {
             <circle cx="19" cy="40" r="1.8" fill="#fff"/><circle cx="81" cy="40" r="1.8" fill="#fff"/>
         </g>
     </svg>`,
+    "art-ultra-chest": `<svg class="inventory-art-svg" viewBox="0 0 100 90" aria-hidden="true">
+        <defs>
+            <linearGradient id="ultra-body" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#3b2a63"/><stop offset=".45" stop-color="#171233"/><stop offset="1" stop-color="#05030f"/></linearGradient>
+            <linearGradient id="ultra-lid" x1="0" y1="0" x2=".25" y2="1"><stop stop-color="#4c3a7d"/><stop offset=".5" stop-color="#241b4a"/><stop offset="1" stop-color="#0b0718"/></linearGradient>
+            <linearGradient id="ultra-gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff7c2"/><stop offset=".45" stop-color="#f5b73c"/><stop offset="1" stop-color="#9a5f12"/></linearGradient>
+            <radialGradient id="ultra-gem" cx=".3" cy=".25" r=".9"><stop stop-color="#fff"/><stop offset=".3" stop-color="#a5f3fc"/><stop offset=".62" stop-color="#22d3ee"/><stop offset="1" stop-color="#7c3aed"/></radialGradient>
+            <radialGradient id="ultra-halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="rgba(255,240,180,.95)"/><stop offset=".45" stop-color="rgba(251,191,36,.55)"/><stop offset="1" stop-color="rgba(251,191,36,0)"/></radialGradient>
+        </defs>
+        <ellipse cx="50" cy="82" rx="36" ry="5" fill="#020617" opacity=".6"/>
+        <circle cx="50" cy="44" r="34" fill="url(#ultra-halo)"/>
+        <g stroke="url(#ultra-gold)" stroke-width="2.4" stroke-linecap="round" opacity=".9">
+            <path d="M50 6v8M50 74v8M14 44h8M78 44h8M23 17l6 6M71 17l-6 6M23 71l6-6M71 71l-6-6"/>
+        </g>
+        <path d="M50 12l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff7c2"/>
+        <path d="M18 34 26 26h48l8 8v38H18z" fill="url(#ultra-body)" stroke="#f5b73c" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M18 34 26 26h48l8 8" fill="none" stroke="#ffe9a8" stroke-width="2" opacity=".8"/>
+        <path d="M18 42h64v6H18z" fill="url(#ultra-gold)" opacity=".9"/>
+        <path d="M22 48v26m56-26v26" stroke="url(#ultra-gold)" stroke-width="7"/>
+        <path d="M22 48v26m56-26v26" stroke="#fff3c4" stroke-width="2" opacity=".6"/>
+        <path d="M20 72h60l-4 8H24z" fill="url(#ultra-lid)" stroke="#f5b73c" stroke-width="2"/>
+        <rect x="44" y="34" width="12" height="18" rx="3" fill="url(#ultra-gold)" stroke="#fff2b0" stroke-width="1.6"/>
+        <path d="m50 36 5.5 6-2 9h-7l-2-9z" fill="url(#ultra-gem)" stroke="#e0f7ff" stroke-width="1.2"/>
+        <path d="M47 38l3-2 3 2-1.5 8h-3z" fill="#fff" opacity=".7"/>
+        <circle cx="22" cy="37" r="2" fill="#fff"/><circle cx="78" cy="37" r="2" fill="#fff"/>
+        <circle cx="26" cy="79" r="2.2" fill="#a5f3fc"/><circle cx="74" cy="79" r="2.2" fill="#a5f3fc"/>
+    </svg>`,
     "art-revive-heart": `<svg class="inventory-art-svg" viewBox="0 0 100 100" aria-hidden="true">
         <defs>
             <linearGradient id="inv-heart" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#fff3ff"/><stop offset=".23" stop-color="#ff9ed7"/><stop offset=".57" stop-color="#ed3e82"/><stop offset="1" stop-color="#84234e"/></linearGradient>
@@ -4818,10 +4867,10 @@ isChest: false,
 showBtn: false
 },
 {
-artClass: "mini-chest-icon",
+artClass: "art-ultra-chest",
 name: t("CASSA ULTRA RARA", "ULTRA RARE CHEST"),
 qty: state.ultraChests || 0,
-desc: t("Cassa LEGENDARIA sbloccata al Livello 50 e da missioni epiche! Contiene XP potenziati, Temi Countdown esclusivi e fino all'8% di possibilità di TOTEM STRUZZO!", "LEGENDARY chest unlocked at Level 50 and from epic missions! Contains boosted XP, exclusive Countdown Themes and up to 8% OSTRICH TOTEM chance!"),
+desc: t("Cassa LEGENDARIA sbloccata al Livello 50 e da missioni epiche! Contiene XP potenziati, Accessori di inizio partita esclusivi e fino all'8% di TOTEM STRUZZO!", "LEGENDARY chest unlocked at Level 50 and from epic missions! Contains boosted XP, exclusive start accessories and up to 8% OSTRICH TOTEM chance!"),
 isChest: true,
 ultra: true,
 showBtn: true,
@@ -4899,72 +4948,88 @@ card.appendChild(visualCol);
 card.appendChild(infoCol);
 grid.appendChild(card);
 });
-renderCountdownThemesSection(state);
 }
-const COUNTDOWN_THEME_ART = {
-default: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#0f172a" stroke="#94a3b8" stroke-width="4"/><path d="M32 16v16l11 7" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/></svg>`,
-f1: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="44" rx="10" fill="#111827" stroke="#f59e0b" stroke-width="4"/><circle cx="22" cy="26" r="7" fill="#ef4444"/><circle cx="32" cy="26" r="7" fill="#ef4444" opacity=".45"/><circle cx="42" cy="26" r="7" fill="#22c55e"/></svg>`,
-rocket: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6c10 8 15 21 15 33 0 6-2 11-5 15H22c-3-4-5-9-5-15 0-12 5-25 15-33z" fill="#7dd3fc" stroke="#0c4a6e" stroke-width="3"/><circle cx="32" cy="28" r="6" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/><path d="M22 40l-8 10 9-2zm20 10-6 12 6-4z" fill="#f97316"/></svg>`,
-cyber: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="44" height="44" rx="8" fill="#0b1020" stroke="#22d3ee" stroke-width="3"/><text x="32" y="42" text-anchor="middle" font-size="26" font-weight="900" fill="#22d3ee" font-family="monospace">3</text><path d="M6 20l6-4m46 8 6-4M6 44l6 4m46-8 6 4" stroke="#f472b6" stroke-width="3" stroke-linecap="round"/></svg>`,
-imperial: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#1c1408" stroke="#d4af37" stroke-width="4"/><circle cx="32" cy="32" r="18" fill="none" stroke="#8a6a1f" stroke-width="1.5" stroke-dasharray="3 4"/><text x="32" y="40" text-anchor="middle" font-size="20" font-weight="900" fill="#fde68a" font-family="serif">III</text></svg>`
+const ACCESSORY_ART_SVGS = {
+f1: `<svg viewBox="0 0 220 110" aria-hidden="true"><rect x="12" y="18" width="196" height="66" rx="16" fill="url(#accF1Housing)" stroke="#0a0a0f" stroke-width="4"/><rect x="12" y="12" width="196" height="12" rx="6" fill="#3f3f46" stroke="#0a0a0f" stroke-width="2"/><circle class="art-f1-l1" cx="46" cy="52" r="15" fill="#3f3f46" stroke="#0a0a0f" stroke-width="3"/><circle class="art-f1-l2" cx="80" cy="52" r="15" fill="#3f3f46" stroke="#0a0a0f" stroke-width="3"/><circle class="art-f1-l3" cx="114" cy="52" r="15" fill="#3f3f46" stroke="#0a0a0f" stroke-width="3"/><circle class="art-f1-l4" cx="148" cy="52" r="15" fill="#3f3f46" stroke="#0a0a0f" stroke-width="3"/><circle class="art-f1-l5" cx="182" cy="52" r="15" fill="#3f3f46" stroke="#0a0a0f" stroke-width="3"/><defs><linearGradient id="accF1Housing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a35"/><stop offset="1" stop-color="#0a0a10"/></linearGradient></defs></svg>`,
+pistol: `<svg viewBox="0 0 280 150" aria-hidden="true"><defs><linearGradient id="accChrome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset=".35" stop-color="#cbd5e1"/><stop offset=".55" stop-color="#64748b"/><stop offset=".75" stop-color="#e2e8f0"/><stop offset="1" stop-color="#334155"/></linearGradient><linearGradient id="accGrip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1e293b"/><stop offset=".5" stop-color="#3b4a63"/><stop offset="1" stop-color="#0f172a"/></linearGradient><linearGradient id="accSteelDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#475569"/><stop offset="1" stop-color="#1e293b"/></linearGradient></defs><path d="M40 42c-10-6-16-14-14-24 4-4 10-2 13 4l7 11c2 4 1 9-3 12z" fill="#64748b" stroke="#0f172a" stroke-width="2.5"/><circle cx="38" cy="22" r="4" fill="#334155" stroke="#0f172a" stroke-width="2"/><path d="M54 36c-6-8 2-16 10-14l4 2" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/><rect x="24" y="36" width="196" height="36" rx="11" fill="url(#accChrome)" stroke="#0f172a" stroke-width="3"/><g stroke="#475569" stroke-width="2" opacity=".8"><path d="M48 41v28M57 41v28M66 41v28M212 41v28M221 41v28M230 41v28"/></g><rect x="30" y="40" width="184" height="5" rx="2.5" fill="#fff" opacity=".55"/><rect x="132" y="42" width="34" height="13" rx="3" fill="#0f172a" opacity=".9"/><rect x="136" y="45" width="26" height="3" rx="1.5" fill="#334155"/><path d="M46 36V24h18v12" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="212" y="26" width="9" height="14" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2"/><rect x="218" y="44" width="30" height="20" rx="5" fill="#334155" stroke="#0f172a" stroke-width="2.5"/><rect x="244" y="47" width="10" height="14" rx="3" fill="#1e293b" stroke="#0f172a" stroke-width="2"/><rect x="248" y="49" width="4" height="10" rx="2" fill="#020617"/><path d="M28 72h216c0 7-5 11-12 11H54c-10 0-16-5-18-14l-4-10z" fill="url(#accSteelDark)" stroke="#0f172a" stroke-width="3"/><rect x="150" y="72" width="26" height="7" rx="3.5" fill="#334155" stroke="#0f172a" stroke-width="2"/><path d="M108 82v14c0 11 9 19 20 19h10c11 0 20-8 20-19v-14" fill="none" stroke="#0f172a" stroke-width="6"/><path d="M108 82v14c0 11 9 19 20 19h10c11 0 20-8 20-19v-14" fill="none" stroke="#94a3b8" stroke-width="2.5"/><path d="M130 84v20c0 4 3 9 9 9s9-5 9-9v-19" fill="#cbd5e1" stroke="#0f172a" stroke-width="2.5"/><path d="M66 92l-18 48c-2 8 2 15 11 15h30c9 0 13-7 11-15l-19-48z" fill="url(#accGrip)" stroke="#0f172a" stroke-width="3"/><g stroke="#0f172a" stroke-width="1.4" opacity=".55"><path d="M60 100l14 40M70 100l12 42M80 100l10 44M90 100l8 44M100 100l6 42"/><path d="M66 108l20 34M78 108l18 36M92 108l14 36"/></g><rect x="58" y="148" width="56" height="10" rx="5" fill="#1e293b" stroke="#0f172a" stroke-width="2"/><circle cx="162" cy="62" r="5" fill="#facc15" stroke="#a16207" stroke-width="1.5"/></svg>`,
+hourglass: `<svg viewBox="0 0 160 200" aria-hidden="true"><defs><linearGradient id="accGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#8a6a1f"/></linearGradient><linearGradient id="accGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(224,242,254,.4)"/><stop offset=".5" stop-color="rgba(186,230,253,.1)"/><stop offset="1" stop-color="rgba(186,230,253,.32)"/></linearGradient><radialGradient id="accSandGlow" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#fef3c7"/><stop offset=".6" stop-color="#fbbf24"/><stop offset="1" stop-color="#d97706"/></radialGradient></defs><rect x="34" y="8" width="92" height="18" rx="9" fill="url(#accGold)" stroke="#5e350c" stroke-width="2.5"/><rect x="34" y="174" width="92" height="18" rx="9" fill="url(#accGold)" stroke="#5e350c" stroke-width="2.5"/><circle cx="34" cy="17" r="8" fill="url(#accGold)" stroke="#5e350c" stroke-width="2"/><circle cx="126" cy="17" r="8" fill="url(#accGold)" stroke="#5e350c" stroke-width="2"/><circle cx="34" cy="183" r="8" fill="url(#accGold)" stroke="#5e350c" stroke-width="2"/><circle cx="126" cy="183" r="8" fill="url(#accGold)" stroke="#5e350c" stroke-width="2"/><rect x="44" y="26" width="10" height="148" rx="5" fill="url(#accGold)" stroke="#5e350c" stroke-width="2"/><rect x="106" y="26" width="10" height="148" rx="5" fill="url(#accGold)" stroke="#5e350c" stroke-width="2"/><rect x="41" y="58" width="16" height="6" rx="3" fill="#8a6a1f"/><rect x="103" y="58" width="16" height="6" rx="3" fill="#8a6a1f"/><rect x="41" y="136" width="16" height="6" rx="3" fill="#8a6a1f"/><rect x="103" y="136" width="16" height="6" rx="3" fill="#8a6a1f"/><path d="M54 28c0 30 12 48 26 60-14 12-26 30-26 60h52c0-30-12-48-26-60 14-12 26-30 26-60z" fill="url(#accGlass)" stroke="#d4af37" stroke-width="3"/><path d="M66 40c10 0 18 5 24 13H42c6-8 14-13 24-13z" fill="url(#accSandGlow)"/><g fill="#fef3c7"><circle cx="70" cy="46" r="1.7"/><circle cx="82" cy="43" r="1.7"/><circle cx="93" cy="48" r="1.5"/><circle cx="77" cy="52" r="1.4"/><circle cx="88" cy="55" r="1.3"/></g><rect x="76" y="68" width="8" height="60" rx="4" fill="#fde68a" opacity=".85"/><path class="art-sand" d="M62 140c7-5 13-5 18 0 4 3 9 3 14 0v26H48v-26c5 3 10 3 14 0z" fill="url(#accSandGlow)" opacity=".95"/><rect x="70" y="92" width="20" height="14" rx="4" fill="#78350f" stroke="#451a03" stroke-width="2"/><path d="M60 42c2 22 8 36 15 48" stroke="#fff" stroke-width="5" opacity=".28" fill="none" stroke-linecap="round"/><path d="M110 46c-2 20-8 34-14 46" stroke="#fff" stroke-width="4" opacity=".2" fill="none" stroke-linecap="round"/><path d="M55 32c0 24 10 42 23 55" stroke="#fff" stroke-width="2.4" opacity=".4" fill="none" stroke-linecap="round"/><path d="M105 32c0 24-10 42-23 55" stroke="#7c5a1e" stroke-width="2.2" opacity=".3" fill="none" stroke-linecap="round"/><rect x="37" y="11" width="86" height="4" rx="2" fill="#fff" opacity=".4"/><rect x="37" y="185" width="86" height="4" rx="2" fill="#fff" opacity=".25"/><rect x="24" y="192" width="112" height="7" rx="3.5" fill="url(#accGold)" stroke="#5e350c" stroke-width="1.5"/><g fill="#fde68a"><circle cx="58" cy="160" r="1.7"/><circle cx="70" cy="164" r="1.5"/><circle cx="90" cy="164" r="1.6"/><circle cx="99" cy="159" r="1.4"/><circle cx="64" cy="168" r="1.4"/><circle cx="80" cy="170" r="1.6"/><circle cx="92" cy="168" r="1.3"/><circle cx="73" cy="172" r="1.2"/></g><path d="M61 66l1.1 2.8 2.8 1.1-2.8 1.1-1.1 2.8-1.1-2.8-2.8-1.1 2.8-1.1z" fill="#fff" opacity=".85"/><circle cx="80" cy="98" r="2.6" fill="#fff" opacity=".9"/><circle cx="80" cy="98" r="5" fill="#fde68a" opacity=".4"/></svg>`,
+basketball: `<svg viewBox="0 0 300 200" aria-hidden="true"><defs><linearGradient id="accBoardGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(186,230,253,.4)"/><stop offset="1" stop-color="rgba(125,211,252,.06)"/></linearGradient><linearGradient id="accPole" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#64748b"/><stop offset=".5" stop-color="#94a3b8"/><stop offset="1" stop-color="#334155"/></linearGradient><radialGradient id="accBall" cx=".35" cy=".3" r=".95"><stop offset="0" stop-color="#fdba74"/><stop offset=".5" stop-color="#f97316"/><stop offset="1" stop-color="#9a3412"/></radialGradient></defs><rect x="270" y="172" width="26" height="16" rx="5" fill="#1e293b"/><rect x="264" y="166" width="38" height="11" rx="5" fill="#334155" stroke="#0f172a" stroke-width="2.5"/><rect x="270" y="14" width="18" height="156" rx="8" fill="url(#accPole)" stroke="#0f172a" stroke-width="3"/><rect x="274" y="18" width="4" height="146" rx="2" fill="#fff" opacity=".3"/><rect x="196" y="34" width="80" height="14" rx="7" fill="url(#accPole)" stroke="#0f172a" stroke-width="2.5"/><rect x="200" y="37" width="70" height="3" rx="1.5" fill="#fff" opacity=".35"/><rect x="186" y="10" width="80" height="98" rx="9" fill="url(#accBoardGlass)" stroke="#f97316" stroke-width="5"/><rect x="186" y="10" width="80" height="98" rx="9" fill="none" stroke="#fff" stroke-width="1.5" opacity=".45"/><rect x="205" y="44" width="30" height="25" rx="3" fill="none" stroke="#f97316" stroke-width="3.5" opacity=".95"/><path d="M196 22l32 74M232 16l-16 86" stroke="#fff" stroke-width="4" opacity=".12" stroke-linecap="round"/><ellipse cx="214" cy="112" rx="30" ry="10" fill="rgba(249,115,22,.2)"/><ellipse cx="214" cy="110" rx="30" ry="10" fill="none" stroke="#f97316" stroke-width="5.5"/><ellipse cx="214" cy="110" rx="30" ry="10" fill="none" stroke="#7c2d12" stroke-width="1.5" opacity=".6"/><g stroke="#e2e8f0" stroke-width="1.8" opacity=".85" fill="none"><path d="M188 110l6 38M240 110l-6 38M196 114l-4 34M232 114l4 34"/><path d="M192 122l44 24M236 122l-44 24M196 134l40 20M232 134l-40 20M200 146l28 14M228 146l-28 14"/><path d="M190 118l48 30M238 118l-48 30" opacity=".5"/></g><g class="art-ball"><circle cx="60" cy="158" r="26" fill="url(#accBall)" stroke="#7c2d12" stroke-width="3"/><ellipse cx="51" cy="148" rx="9" ry="5" fill="#fff" opacity=".35" transform="rotate(-25 51 148)"/><path d="M34 158h52M60 132c-11 9-11 43 0 52M60 132c11 9 11 43 0 52M40 142c12 8 28 8 40 0M40 174c12-8 28-8 40 0" stroke="#7c2d12" stroke-width="2.6" fill="none"/></g></svg>`,
+bomb: `<svg viewBox="0 0 160 160" aria-hidden="true"><defs><radialGradient id="accBombBody" cx=".35" cy=".28" r="1"><stop offset="0" stop-color="#64748b"/><stop offset=".45" stop-color="#334155"/><stop offset="1" stop-color="#020617"/></radialGradient><linearGradient id="accFuseRope" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7e5e4"/><stop offset="1" stop-color="#a8a29e"/></linearGradient></defs><ellipse cx="82" cy="146" rx="32" ry="9" fill="#000" opacity=".4"/><circle cx="80" cy="102" r="52" fill="url(#accBombBody)" stroke="#020617" stroke-width="5"/><ellipse cx="58" cy="74" rx="17" ry="24" fill="#cbd5e1" opacity=".16" transform="rotate(-18 58 74)"/><path d="M44 128c20 12 52 12 72 0" stroke="#0f172a" stroke-width="4" fill="none" opacity=".6"/><rect x="66" y="34" width="28" height="24" rx="7" fill="#b45309" stroke="#451a03" stroke-width="3"/><rect x="72" y="26" width="16" height="12" rx="4" fill="#78350f" stroke="#451a03" stroke-width="2.5"/><path d="M80 28c-8-16 8-26 18-20" fill="none" stroke="url(#accFuseRope)" stroke-width="5.5" stroke-linecap="round"/><circle class="art-spark" cx="100" cy="8" r="7" fill="#fde047"/><circle class="art-spark s2" cx="100" cy="8" r="13" fill="none" stroke="#f97316" stroke-width="2.5"/><circle cx="100" cy="8" r="3.2" fill="#fff"/><path d="M80 122l4.5 10 10 4.5-10 4.5-4.5 10-4.5-10-10-4.5 10-4.5z" fill="#fbbf24" opacity=".85"/></svg>`
 };
-function renderCountdownThemesSection(state) {
-const grid = document.getElementById("countdownThemesGrid");
-if (!grid) return;
-grid.innerHTML = "";
-const owned = Array.isArray(state.ownedCountdownThemes) ? state.ownedCountdownThemes : [];
-const equipped = state.equippedCountdownTheme || "default";
-COUNTDOWN_THEMES.forEach(theme => {
-const isOwned = theme.free || owned.includes(theme.id);
-const isEquipped = equipped === theme.id;
+function renderAccessoriesModal() {
+const list = document.getElementById("accessoriesList");
+if (!list) return;
+const state = loadState();
+list.innerHTML = "";
+const owned = Array.isArray(state.ownedAccessories) ? state.ownedAccessories : [];
+const equipped = state.equippedAccessory || "none";
+ACCESSORIES.forEach(acc => {
+const isOwned = owned.includes(acc.id);
+const isEquipped = equipped === acc.id;
 const card = document.createElement("div");
-card.className = "countdown-theme-card" + (isEquipped ? " equipped" : "") + (isOwned ? "" : " locked");
+card.className = "accessory-card" + (isOwned ? " owned" : " locked") + (isEquipped ? " equipped" : "");
 const art = document.createElement("div");
-art.className = "countdown-theme-art";
-art.innerHTML = COUNTDOWN_THEME_ART[theme.id] || COUNTDOWN_THEME_ART.default;
+art.className = "accessory-art acc-art-" + acc.id;
+art.innerHTML = ACCESSORY_ART_SVGS[acc.id] || "";
+const info = document.createElement("div");
+info.className = "accessory-info";
 const nameEl = document.createElement("div");
-nameEl.className = "countdown-theme-name";
-nameEl.textContent = theme.name;
-const statusEl = document.createElement("div");
-statusEl.className = "countdown-theme-status";
-statusEl.textContent = isEquipped ? t("EQUIPAGGIATO", "EQUIPPED") : (isOwned ? t("EQUIPAGGIA", "EQUIP") : t("CASSA ULTRA RARA", "ULTRA CHEST"));
-card.appendChild(art);
-card.appendChild(nameEl);
-card.appendChild(statusEl);
-card.addEventListener("click", () => {
-if (!isOwned) {
+nameEl.className = "accessory-name";
+nameEl.textContent = acc.name;
+const rarEl = document.createElement("div");
+rarEl.className = "accessory-rarity rarity-" + acc.rarity.toLowerCase();
+rarEl.textContent = acc.rarity;
+const descEl = document.createElement("div");
+descEl.className = "accessory-desc";
+descEl.textContent = acc.desc;
+info.appendChild(nameEl);
+info.appendChild(rarEl);
+info.appendChild(descEl);
+const btn = document.createElement("button");
+btn.className = "accessory-equip-btn" + (isEquipped ? " equipped" : "");
+btn.textContent = isEquipped ? t("EQUIPAGGIATO ✓", "EQUIPPED ✓") : (isOwned ? t("EQUIPAGGIA", "EQUIP") : t("BLOCCATO — CASSA ULTRA", "LOCKED — ULTRA CHEST"));
+btn.disabled = !isOwned && !isEquipped;
+btn.addEventListener("click", () => {
+const s = loadState();
+s.ownedAccessories = Array.isArray(s.ownedAccessories) ? s.ownedAccessories : [];
+if (isEquipped) {
+s.equippedAccessory = "none";
+} else {
+if (!s.ownedAccessories.includes(acc.id)) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
-showXpGainToast(t("Sbloccalo con la Cassa Ultra Rara (Livello 50 / missioni)!", "Unlock it with the Ultra Rare Chest (Level 50 / missions)!"));
+showXpGainToast(t("Sbloccato nelle Casse Ultra Rare!", "Unlock it in Ultra Rare Chests!"));
 return;
 }
-if (isEquipped) return;
-const s = loadState();
-s.equippedCountdownTheme = theme.id;
+s.equippedAccessory = acc.id;
+}
 saveState(s);
 if (window.ttCoreBridge) window.ttCoreBridge.playXpSound();
-renderInventoryModal();
+renderAccessoriesModal();
 });
-grid.appendChild(card);
+card.appendChild(art);
+card.appendChild(info);
+card.appendChild(btn);
+list.appendChild(card);
 });
 }
 function rollUltraChestReward(state) {
 const r = Math.random();
-const lockedThemes = COUNTDOWN_THEMES.filter(th => !th.free && !state.ownedCountdownThemes.includes(th.id));
-if (r < 0.07 && (Number(state.ostrichTotems) || 0) < OSTRICH_TOTEM_MAX_STACK) {
+const lockedAcc = ACCESSORIES.filter(a => !(Array.isArray(state.ownedAccessories) && state.ownedAccessories.includes(a.id)));
+if (r < 0.08 && (Number(state.ostrichTotems) || 0) < OSTRICH_TOTEM_MAX_STACK) {
 state.ostrichTotems = (Number(state.ostrichTotems) || 0) + 1;
 return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("TOTEM STRUZZO!", "OSTRICH TOTEM!"), desc: t("Drop potenziato della Cassa Ultra Rara!", "Boosted Ultra Rare Chest drop!") };
 }
-if (r < 0.32 && lockedThemes.length > 0) {
-const theme = lockedThemes[Math.floor(Math.random() * lockedThemes.length)];
-state.ownedCountdownThemes = state.ownedCountdownThemes || [];
-state.ownedCountdownThemes.push(theme.id);
-return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("TEMA " + theme.name + "!", theme.name + " THEME!"), desc: t("Nuovo tema per il conto alla rovescia! Equipaggialo in Oggetti e Casse!", "New countdown theme! Equip it in Items & Chests!") };
+if (r < 0.38 && lockedAcc.length > 0) {
+const picked = lockedAcc[Math.floor(Math.random() * lockedAcc.length)];
+state.ownedAccessories = state.ownedAccessories || [];
+state.ownedAccessories.push(picked.id);
+return { rarity: picked.rarity === "LEGENDARIO" ? t("LEGGENDARIO", "LEGENDARY") : (picked.rarity === "EPICO" ? t("EPICO", "EPIC") : t("RARO", "RARE")), rarityClass: picked.rarity === "LEGENDARIO" ? "rarity-legendary" : (picked.rarity === "EPICO" ? "rarity-epic" : "rarity-rare"), name: t("ACCESSORIO: " + picked.name + "!", "ACCESSORY: " + picked.name + "!"), desc: t("Nuovo effetto di inizio partita! Equipaggialo in ACCESSORI!", "New start animation! Equip it in ACCESSORIES!") };
 }
-if (r < 0.55) {
+if (r < 0.60) {
 const xp = 25000 + Math.floor(Math.random() * 25001);
 return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("JACKPOT ULTRA +" + xp.toLocaleString("it-IT") + " XP!", "ULTRA JACKPOT +" + xp.toLocaleString("en-US") + " XP!"), desc: t("XP massiccio della Cassa Ultra Rara!", "Massive Ultra Rare Chest XP!"), xpAmount: xp };
 }
-if (r < 0.78) {
+if (r < 0.82) {
 state.reviveTokens = clampItemStack(state.reviveTokens + 2);
 state.xp15Tokens = clampItemStack(state.xp15Tokens + 1);
 return { rarity: t("EPICO", "EPIC"), rarityClass: "rarity-epic", name: t("ARSENALE +2 CONTINUA & +1 BOOST XP!", "ARSENAL +2 CONTINUE & +1 XP BOOST!"), desc: t("Ricompense potenziate Ultra Rara!", "Boosted Ultra Rare rewards!") };
@@ -5013,7 +5078,7 @@ rarCls = "rarity-rare";
 }
 return { rarity: rar, rarityClass: rarCls, name: "+" + xpWon.toLocaleString("it-IT") + " XP", desc: t("XP bonus aggiunti!", "Bonus XP added!"), xpAmount: xpWon };
 }
-function openChestModal(kind = "luxury") {
+function openChestModal(kind) {
 const isUltra = kind === "ultra";
 const chestField = isUltra ? "ultraChests" : "luxuryChests";
 const modal = document.getElementById("chestOpenModal");
@@ -5026,8 +5091,8 @@ const tagEl = modal.querySelector(".luxury-chest-tag");
 if (tagEl) tagEl.textContent = isUltra ? t("CASSA ULTRA RARA", "ULTRA RARE CHEST") : t("CASSA SFARZOSA", "LUXURY CHEST");
 const cardEl = modal.querySelector(".luxury-chest-card");
 if (cardEl) cardEl.classList.toggle("ultra-chest-card", isUltra);
-box.className = "luxury-chest-box";
-box.dataset.rarity = "rare";
+box.className = "luxury-chest-box" + (isUltra ? " ultra-chest-box" : "");
+box.dataset.rarity = isUltra ? "legendary" : "rare";
 rewDisplay.style.display = "none";
 openBtn.style.display = "block";
 openBtn.textContent = isUltra ? t("APRI CASSA ULTRA!", "OPEN ULTRA CHEST!") : t("APRI CASSA!", "OPEN CHEST!");
@@ -5035,9 +5100,9 @@ closeBtn.style.display = "none";
 modal.style.display = "flex";
 openBtn.onclick = () => {
 const state = loadState();
-if (state[chestField] <= 0) return;
+if ((state[chestField] || 0) <= 0) return;
 if (window.ttCoreBridge) window.ttCoreBridge.playChestOpen();
-state[chestField] -= 1;
+state[chestField] = (state[chestField] || 0) - 1;
 const prize = isUltra ? rollUltraChestReward(state) : rollLuxuryChestReward(state);
 box.dataset.rarity = prize.rarityClass.replace("rarity-", "");
 saveState(state);
@@ -5467,22 +5532,27 @@ updateAllAlertDots();
 renderInventoryModal();
 return true;
 },
-getCountdownTheme() {
+getEquippedAccessory() {
 const s = loadState();
-const id = s.equippedCountdownTheme || "default";
-if (id !== "default" && !(Array.isArray(s.ownedCountdownThemes) && s.ownedCountdownThemes.includes(id))) return "default";
+const id = s.equippedAccessory || "none";
+if (id !== "none" && !(Array.isArray(s.ownedAccessories) && s.ownedAccessories.includes(id))) return "none";
 return id;
 },
-isCountdownThemeOwned(themeId) {
-if (themeId === "default") return true;
+isAccessoryOwned(accessoryId) {
+if (!ACCESSORY_IDS.includes(accessoryId)) return false;
 const s = loadState();
-return Array.isArray(s.ownedCountdownThemes) && s.ownedCountdownThemes.includes(themeId);
+return Array.isArray(s.ownedAccessories) && s.ownedAccessories.includes(accessoryId);
 },
-equipCountdownTheme(themeId) {
-if (!COUNTDOWN_THEME_IDS.includes(themeId)) return false;
+equipAccessory(accessoryId) {
 const s = loadState();
-if (themeId !== "default" && !(Array.isArray(s.ownedCountdownThemes) && s.ownedCountdownThemes.includes(themeId))) return false;
-s.equippedCountdownTheme = themeId;
+if (accessoryId === "none") {
+s.equippedAccessory = "none";
+saveState(s);
+return true;
+}
+if (!ACCESSORY_IDS.includes(accessoryId)) return false;
+if (!(Array.isArray(s.ownedAccessories) && s.ownedAccessories.includes(accessoryId))) return false;
+s.equippedAccessory = accessoryId;
 saveState(s);
 return true;
 },
@@ -5595,6 +5665,16 @@ if (lr) lr.style.display = "flex";
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 const lr = document.getElementById("levelRewardsModal");
 if (lr) lr.style.display = "none";
+} else if (e.target.closest("#accessoriesBtn")) {
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
+renderAccessoriesModal();
+const am = document.getElementById("accessoriesModal");
+if (am) am.style.display = "flex";
+} else if (e.target.closest("#closeAccessoriesBtn")) {
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+const am = document.getElementById("accessoriesModal");
+if (am) am.style.display = "none";
 } else if (e.target.closest("#openNameCustomBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
@@ -5646,43 +5726,45 @@ document.addEventListener("DOMContentLoaded", initTimeTapGame);
 } else {
 initTimeTapGame();
 }
+
 /* Frecce di scorrimento per le schermate piene (touch, mouse, tastiera) */
 (function initModalScrollArrows() {
-    function enhanceModal(modal) {
-        if (!modal || modal.dataset.scrollArrows === "1") return;
-        const scroller = modal.querySelector(".missions-body") || modal.querySelector(".leaderboard-list-body") || modal;
-        if (!scroller) return;
-        const col = document.createElement("div");
-        col.className = "scroll-arrow-col";
-        col.innerHTML =
-            '<button type="button" class="scroll-arrow-btn scroll-arrow-up" aria-label="Scroll up">\u25B2</button>' +
-            '<button type="button" class="scroll-arrow-btn scroll-arrow-down" aria-label="Scroll down">\u25BC</button>';
-        modal.appendChild(col);
-        modal.dataset.scrollArrows = "1";
-        const upBtn = col.querySelector(".scroll-arrow-up");
-        const downBtn = col.querySelector(".scroll-arrow-down");
-        const page = () => Math.max(120, scroller.clientHeight * 0.8);
-        const update = () => {
-            const canScroll = scroller.scrollHeight > scroller.clientHeight + 12;
-            col.classList.toggle("has-scroll", canScroll);
-            col.style.display = canScroll ? "flex" : "none";
-            upBtn.disabled = scroller.scrollTop <= 8;
-            downBtn.disabled = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
-        };
-        upBtn.addEventListener("click", (e) => {
-            e.preventDefault(); e.stopPropagation();
-            scroller.scrollBy({ top: -page(), behavior: "smooth" });
+    try {
+        document.querySelectorAll(".fullscreen-modal").forEach(function (modal) {
+            try {
+                if (!modal || modal.dataset.scrollArrows === "1") return;
+                var scroller = modal.querySelector(".missions-body") || modal.querySelector(".leaderboard-list-body") || modal;
+                if (!scroller) return;
+                var col = document.createElement("div");
+                col.className = "scroll-arrow-col";
+                col.innerHTML =
+                    '<button type="button" class="scroll-arrow-btn scroll-arrow-up" aria-label="Scroll up">\u25B2</button>' +
+                    '<button type="button" class="scroll-arrow-btn scroll-arrow-down" aria-label="Scroll down">\u25BC</button>';
+                modal.appendChild(col);
+                modal.dataset.scrollArrows = "1";
+                var upBtn = col.querySelector(".scroll-arrow-up");
+                var downBtn = col.querySelector(".scroll-arrow-down");
+                function page() { return Math.max(120, scroller.clientHeight * 0.8); }
+                function update() {
+                    var canScroll = scroller.scrollHeight > scroller.clientHeight + 12;
+                    col.classList.toggle("has-scroll", canScroll);
+                    col.style.display = canScroll ? "flex" : "none";
+                    upBtn.disabled = scroller.scrollTop <= 8;
+                    downBtn.disabled = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
+                }
+                upBtn.addEventListener("click", function (e) {
+                    e.preventDefault(); e.stopPropagation();
+                    scroller.scrollBy({ top: -page(), behavior: "smooth" });
+                });
+                downBtn.addEventListener("click", function (e) {
+                    e.preventDefault(); e.stopPropagation();
+                    scroller.scrollBy({ top: page(), behavior: "smooth" });
+                });
+                scroller.addEventListener("scroll", update, { passive: true });
+                new MutationObserver(update).observe(scroller, { childList: true, subtree: true });
+                window.addEventListener("resize", update);
+                update();
+            } catch (err) { /* ignore per-modal errors */ }
         });
-        downBtn.addEventListener("click", (e) => {
-            e.preventDefault(); e.stopPropagation();
-            scroller.scrollBy({ top: page(), behavior: "smooth" });
-        });
-        scroller.addEventListener("scroll", update, { passive: true });
-        const mo = new MutationObserver(update);
-        mo.observe(scroller, { childList: true, subtree: true });
-        new MutationObserver(update).observe(modal, { attributes: true, attributeFilter: ["style"] });
-        window.addEventListener("resize", update);
-        update();
-    }
-    document.querySelectorAll(".fullscreen-modal").forEach(enhanceModal);
+    } catch (err) { /* ignore */ }
 })();
