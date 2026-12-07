@@ -2317,7 +2317,7 @@ scheduleCountdownTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 
 scheduleCountdownTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
 scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.15), 3000);
 scheduleCountdownTimeout(() => {
-countdown.style.display = "none";
+countdown.style.display = "none"; hideCountdownThemeOverlay();
 pauseCooldownUntil = Date.now() + PAUSE_COOLDOWN_MS;
 updatePauseButtonUI();
 isResumingCountdown = false;
@@ -2564,7 +2564,7 @@ if (game) {
 game.style.display = "none";
 game.classList.remove("overdrive-active", "slowmo-active", "freeze-active");
 }
-if (countdown) countdown.style.display = "none";
+if (countdown) { countdown.style.display = "none"; hideCountdownThemeOverlay(); };
 showHomeMenu();
 cgApplyAudioPolicy();
 time = baseTime;
@@ -2643,7 +2643,7 @@ cgApplyAudioPolicy();
 if (isResumingCountdown) {
 clearCountdownTimeouts();
 isResumingCountdown = false;
-if (countdown) countdown.style.display = "none";
+if (countdown) { countdown.style.display = "none"; hideCountdownThemeOverlay(); };
 if (running) {
 isPaused = true;
 cgAudioPausedByGame = true;
@@ -2700,11 +2700,49 @@ utter.volume = 1.0;
 window.speechSynthesis.speak(utter);
 } catch (e) {}
 }
+function hideCountdownThemeOverlay() {
+const overlay = document.getElementById("countdownThemeOverlay");
+if (overlay) {
+overlay.dataset.step = "idle";
+overlay.setAttribute("aria-hidden", "true");
+}
+const cd = document.getElementById("countdown");
+if (cd) cd.classList.remove("countdown-hidden-by-theme");
+}
+function updateCountdownThemeStep(text) {
+const overlay = document.getElementById("countdownThemeOverlay");
+if (!overlay) return;
+let themeId = "default";
+if (window.ttProgressionEngine && typeof window.ttProgressionEngine.getCountdownTheme === "function") {
+themeId = window.ttProgressionEngine.getCountdownTheme() || "default";
+}
+const themed = themeId !== "default";
+overlay.dataset.theme = themeId;
+const stepKey = (text === "GO!") ? "go" : String(text);
+overlay.dataset.step = themed ? stepKey : "idle";
+overlay.setAttribute("aria-hidden", themed ? "false" : "true");
+countdown.classList.toggle("countdown-hidden-by-theme", themed);
+if (themed) {
+const digit = stepKey === "go" ? "" : stepKey;
+const romanMap = { "3": "III", "2": "II", "1": "I" };
+const rocketNum = overlay.querySelector(".ct-rocket-num");
+const cyberNum = overlay.querySelector(".ct-cyber-num");
+const imperialNum = overlay.querySelector(".ct-imperial-num");
+if (rocketNum) rocketNum.textContent = digit;
+if (cyberNum) cyberNum.textContent = digit;
+if (imperialNum) imperialNum.textContent = stepKey === "go" ? "" : (romanMap[digit] || digit);
+}
+if (themed && stepKey === "go") {
+playSynthEffect("surge");
+triggerWorldFlash("#ffe9a0", 0.3);
+}
+}
 function triggerCountdownStep(text, soundType, spokenWord, pitch = 1.05) {
 countdown.textContent = text;
 countdown.classList.remove("count-animate");
 void countdown.offsetWidth;
 countdown.classList.add("count-animate");
+updateCountdownThemeStep(text);
 playSynthEffect(soundType, false, pitch);
 speakEnglish(spokenWord, 1.05, pitch);
 }
@@ -3575,7 +3613,7 @@ scheduleCountdownTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 
 scheduleCountdownTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
 scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.15), 3000);
 scheduleCountdownTimeout(() => {
-countdown.style.display = "none";
+countdown.style.display = "none"; hideCountdownThemeOverlay();
 startGame(false);
 }, 4000);
 }
@@ -3845,6 +3883,22 @@ window.ttCoreBridge = {
     const STATE_KEY = "timeTapProgressionState_v3";
     const MAX_ITEM_STACK = 10;
     const OSTRICH_TOTEM_MAX_STACK = 5;
+    const COUNTDOWN_THEMES = [
+        { id: "default", name: t("CLASSIC 3-2-1-GO", "CLASSIC 3-2-1-GO"), desc: t("Il classico conto alla rovescia", "The classic countdown"), free: true },
+        { id: "f1", name: t("F1 SEMAFORO", "F1 START LIGHTS"), desc: t("Luci da gara: rosse in sequenza, VIA! verde", "Race lights: reds in sequence, green GO!"), free: false },
+        { id: "rocket", name: t("RAZZO STELLARE", "STAR ROCKET"), desc: t("Decollo spaziale al VIA!", "Space launch on GO!"), free: false },
+        { id: "cyber", name: t("CYBER NEON", "CYBER NEON"), desc: t("Scossa elettrica glitch", "Electric glitch shock"), free: false },
+        { id: "imperial", name: t("OROLOGIO IMPERIALE", "IMPERIAL CLOCK"), desc: t("Orologio dorato regale", "Regal golden clock"), free: false }
+    ];
+    const COUNTDOWN_THEME_IDS = COUNTDOWN_THEMES.map(th => th.id);
+    function grantCountdownTheme(themeId) {
+        const s = loadState();
+        if (themeId === "default" || s.ownedCountdownThemes.includes(themeId)) return false;
+        s.ownedCountdownThemes.push(themeId);
+        saveState(s);
+        renderInventoryModal();
+        return true;
+    }
     const ROMAN_NUMERALS = ["", "I", "II", "III", "IV", "V"];
     const userAgentMobileV2 = /Android|iPhone|iPad|iPod|Tablet|Mobile/i.test(navigator.userAgent || "");
     const macIntelTouchV2 = navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
@@ -3944,7 +3998,10 @@ reviveTokens: 0,
 xp15Tokens: 0,
 xp2xTokens: 0,
 luxuryChests: 0,
+ultraChests: 0,
 ostrichTotems: 0,
+ownedCountdownThemes: [],
+equippedCountdownTheme: "default",
 claimedLevelMilestones: {},
 unlockedStyles: ["default"],
 equippedColor: "default",
@@ -3959,7 +4016,13 @@ state.reviveTokens = clampItemStack(state.reviveTokens);
 state.xp15Tokens = clampItemStack(state.xp15Tokens);
 state.xp2xTokens = clampItemStack(state.xp2xTokens);
 state.luxuryChests = clampItemStack(state.luxuryChests);
+state.ultraChests = clampItemStack(state.ultraChests);
 state.ostrichTotems = Math.min(OSTRICH_TOTEM_MAX_STACK, Math.max(0, Number(state.ostrichTotems) || 0));
+if (!Array.isArray(state.ownedCountdownThemes)) state.ownedCountdownThemes = [];
+state.ownedCountdownThemes = state.ownedCountdownThemes.filter(id => COUNTDOWN_THEME_IDS.includes(id));
+if (!COUNTDOWN_THEME_IDS.includes(state.equippedCountdownTheme) || (state.equippedCountdownTheme !== "default" && !state.ownedCountdownThemes.includes(state.equippedCountdownTheme))) {
+state.equippedCountdownTheme = "default";
+}
 if (state.weekKey !== curWeek) {
 state.weekKey = curWeek;
 state.weeklyGames = 0;
@@ -3988,7 +4051,10 @@ state.reviveTokens = clampItemStack(state.reviveTokens);
 state.xp15Tokens = clampItemStack(state.xp15Tokens);
 state.xp2xTokens = clampItemStack(state.xp2xTokens);
 state.luxuryChests = clampItemStack(state.luxuryChests);
+state.ultraChests = clampItemStack(state.ultraChests);
 state.ostrichTotems = Math.min(OSTRICH_TOTEM_MAX_STACK, Math.max(0, Number(state.ostrichTotems) || 0));
+if (!Array.isArray(state.ownedCountdownThemes)) state.ownedCountdownThemes = [];
+state.ownedCountdownThemes = state.ownedCountdownThemes.filter(id => COUNTDOWN_THEME_IDS.includes(id));
 localStorage.setItem(STATE_KEY, JSON.stringify(state));
 }
 function showXpGainToast(text) {
@@ -4034,6 +4100,14 @@ const key = "chest_" + lv;
 if (!state.claimedLevelMilestones[key]) {
 state.claimedLevelMilestones[key] = true;
 state.luxuryChests = clampItemStack(state.luxuryChests + 1);
+changed = true;
+}
+}
+if (currentLevel >= 50) {
+const key = "ultra50_50";
+if (!state.claimedLevelMilestones[key]) {
+state.claimedLevelMilestones[key] = true;
+state.ultraChests = clampItemStack((state.ultraChests || 0) + 1);
 changed = true;
 }
 }
@@ -4325,6 +4399,18 @@ rewardType: "maestro_chest",
 rewardAmount: 0,
 chestCount: 2,
 rewardLabel: t("NOME ARCOBALENO + 2 CASSE", "RAINBOW NAME + 2 CHESTS")
+},
+{
+id: "m_ultra_1080",
+type: "MONTHLY",
+title: t("TEMPO LEGGENDARIO", "LEGENDARY TIME"),
+desc: t("Raggiungi Combo " + scaleMissionTarget(1080) + " in una partita", "Reach " + scaleMissionTarget(1080) + " Combo in one run"),
+progress: state.monthlyBestCombo,
+target: scaleMissionTarget(1080),
+rewardType: "ultra_chest",
+rewardAmount: 0,
+chestCount: 0,
+rewardLabel: t("1 CASSA ULTRA RARA", "1 ULTRA RARE CHEST")
 }
 ];
 }
@@ -4517,6 +4603,7 @@ const fresh = loadState();
 if (fresh.claimedIds[m.id]) return;
 fresh.claimedIds[m.id] = true;
 if (m.chestCount && m.chestCount > 0) fresh.luxuryChests = clampItemStack(fresh.luxuryChests + m.chestCount);
+if (m.rewardType === "ultra_chest") fresh.ultraChests = clampItemStack((fresh.ultraChests || 0) + 1);
 if (m.rewardType === "maestro_chest" && !fresh.unlockedStyles.includes("col_rainbow")) {
 fresh.unlockedStyles.push("col_rainbow");
 fresh.equippedColor = "col_rainbow";
@@ -4534,6 +4621,9 @@ grantBonusXPAnimated(m.rewardAmount, "+" + m.rewardAmount.toLocaleString("it-IT"
 } else if (m.rewardType === "chest") {
 if (window.ttCoreBridge) window.ttCoreBridge.playXpSound();
 showXpGainToast("+" + m.chestCount + t(" CASSA AGGIUNTA!", " CHEST ADDED!"));
+} else if (m.rewardType === "ultra_chest") {
+if (window.ttCoreBridge) window.ttCoreBridge.playXpSound();
+showXpGainToast(t("+1 CASSA ULTRA RARA!", "+1 ULTRA RARE CHEST!"));
 } else if (m.rewardType === "maestro_chest") {
 if (window.ttCoreBridge) window.ttCoreBridge.playXpSound();
 showXpGainToast(t("NOME ARCOBALENO & +2 CASSE!", "RAINBOW NAME & +2 CHESTS!"));
@@ -4566,6 +4656,7 @@ else break;
 const milestones = [];
 for (let lv = 20; lv <= 100; lv += 5) {
 const rewards = [];
+if (lv === 50) rewards.push(t("+1 CASSA ULTRA RARA", "+1 ULTRA RARE CHEST"));
 if (lv % 20 === 0) rewards.push(t("+2 CONTINUA PARTITA & +1 CASSA", "+2 CONTINUE & +1 CHEST"));
 if (lv % 25 === 0) rewards.push(t("+1 BOOST +15% XP", "+1 (+15% XP BOOST)"));
 if (rewards.length > 0) {
@@ -4727,6 +4818,19 @@ isChest: false,
 showBtn: false
 },
 {
+artClass: "mini-chest-icon",
+name: t("CASSA ULTRA RARA", "ULTRA RARE CHEST"),
+qty: state.ultraChests || 0,
+desc: t("Cassa LEGENDARIA sbloccata al Livello 50 e da missioni epiche! Contiene XP potenziati, Temi Countdown esclusivi e fino all'8% di possibilità di TOTEM STRUZZO!", "LEGENDARY chest unlocked at Level 50 and from epic missions! Contains boosted XP, exclusive Countdown Themes and up to 8% OSTRICH TOTEM chance!"),
+isChest: true,
+ultra: true,
+showBtn: true,
+btnLabel: (state.ultraChests || 0) > 0 ? t("APRI CASSA ULTRA!", "OPEN ULTRA CHEST!") : t("NESSUNA CASSA", "NO CHESTS"),
+disabled: (state.ultraChests || 0) <= 0,
+onAction: () => openUltraChestModal(),
+showAdBtn: false
+},
+{
 artClass: "art-ostrich-totem",
 name: t("TOTEM STRUZZO", "OSTRICH TOTEM"),
 qty: state.ostrichTotems || 0,
@@ -4738,7 +4842,7 @@ showBtn: false
 ];
 items.forEach(it => {
 const card = document.createElement("div");
-card.className = "item-card" + (it.isChest ? " luxury-item-card" : "");
+card.className = "item-card" + (it.isChest ? " luxury-item-card" : "") + (it.ultra ? " ultra-chest-item-card" : "");
 const visualCol = document.createElement("div");
 visualCol.className = "item-visual-col";
 const artBox = document.createElement("div");
@@ -4795,6 +4899,79 @@ card.appendChild(visualCol);
 card.appendChild(infoCol);
 grid.appendChild(card);
 });
+renderCountdownThemesSection(state);
+}
+const COUNTDOWN_THEME_ART = {
+default: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="#0f172a" stroke="#94a3b8" stroke-width="4"/><path d="M32 16v16l11 7" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/></svg>`,
+f1: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="10" width="48" height="44" rx="10" fill="#111827" stroke="#f59e0b" stroke-width="4"/><circle cx="22" cy="26" r="7" fill="#ef4444"/><circle cx="32" cy="26" r="7" fill="#ef4444" opacity=".45"/><circle cx="42" cy="26" r="7" fill="#22c55e"/></svg>`,
+rocket: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6c10 8 15 21 15 33 0 6-2 11-5 15H22c-3-4-5-9-5-15 0-12 5-25 15-33z" fill="#7dd3fc" stroke="#0c4a6e" stroke-width="3"/><circle cx="32" cy="28" r="6" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="2"/><path d="M22 40l-8 10 9-2zm20 10-6 12 6-4z" fill="#f97316"/></svg>`,
+cyber: `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="10" width="44" height="44" rx="8" fill="#0b1020" stroke="#22d3ee" stroke-width="3"/><text x="32" y="42" text-anchor="middle" font-size="26" font-weight="900" fill="#22d3ee" font-family="monospace">3</text><path d="M6 20l6-4m46 8 6-4M6 44l6 4m46-8 6 4" stroke="#f472b6" stroke-width="3" stroke-linecap="round"/></svg>`,
+imperial: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#1c1408" stroke="#d4af37" stroke-width="4"/><circle cx="32" cy="32" r="18" fill="none" stroke="#8a6a1f" stroke-width="1.5" stroke-dasharray="3 4"/><text x="32" y="40" text-anchor="middle" font-size="20" font-weight="900" fill="#fde68a" font-family="serif">III</text></svg>`
+};
+function renderCountdownThemesSection(state) {
+const grid = document.getElementById("countdownThemesGrid");
+if (!grid) return;
+grid.innerHTML = "";
+const owned = Array.isArray(state.ownedCountdownThemes) ? state.ownedCountdownThemes : [];
+const equipped = state.equippedCountdownTheme || "default";
+COUNTDOWN_THEMES.forEach(theme => {
+const isOwned = theme.free || owned.includes(theme.id);
+const isEquipped = equipped === theme.id;
+const card = document.createElement("div");
+card.className = "countdown-theme-card" + (isEquipped ? " equipped" : "") + (isOwned ? "" : " locked");
+const art = document.createElement("div");
+art.className = "countdown-theme-art";
+art.innerHTML = COUNTDOWN_THEME_ART[theme.id] || COUNTDOWN_THEME_ART.default;
+const nameEl = document.createElement("div");
+nameEl.className = "countdown-theme-name";
+nameEl.textContent = theme.name;
+const statusEl = document.createElement("div");
+statusEl.className = "countdown-theme-status";
+statusEl.textContent = isEquipped ? t("EQUIPAGGIATO", "EQUIPPED") : (isOwned ? t("EQUIPAGGIA", "EQUIP") : t("CASSA ULTRA RARA", "ULTRA CHEST"));
+card.appendChild(art);
+card.appendChild(nameEl);
+card.appendChild(statusEl);
+card.addEventListener("click", () => {
+if (!isOwned) {
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+showXpGainToast(t("Sbloccalo con la Cassa Ultra Rara (Livello 50 / missioni)!", "Unlock it with the Ultra Rare Chest (Level 50 / missions)!"));
+return;
+}
+if (isEquipped) return;
+const s = loadState();
+s.equippedCountdownTheme = theme.id;
+saveState(s);
+if (window.ttCoreBridge) window.ttCoreBridge.playXpSound();
+renderInventoryModal();
+});
+grid.appendChild(card);
+});
+}
+function rollUltraChestReward(state) {
+const r = Math.random();
+const lockedThemes = COUNTDOWN_THEMES.filter(th => !th.free && !state.ownedCountdownThemes.includes(th.id));
+if (r < 0.07 && (Number(state.ostrichTotems) || 0) < OSTRICH_TOTEM_MAX_STACK) {
+state.ostrichTotems = (Number(state.ostrichTotems) || 0) + 1;
+return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("TOTEM STRUZZO!", "OSTRICH TOTEM!"), desc: t("Drop potenziato della Cassa Ultra Rara!", "Boosted Ultra Rare Chest drop!") };
+}
+if (r < 0.32 && lockedThemes.length > 0) {
+const theme = lockedThemes[Math.floor(Math.random() * lockedThemes.length)];
+state.ownedCountdownThemes = state.ownedCountdownThemes || [];
+state.ownedCountdownThemes.push(theme.id);
+return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("TEMA " + theme.name + "!", theme.name + " THEME!"), desc: t("Nuovo tema per il conto alla rovescia! Equipaggialo in Oggetti e Casse!", "New countdown theme! Equip it in Items & Chests!") };
+}
+if (r < 0.55) {
+const xp = 25000 + Math.floor(Math.random() * 25001);
+return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("JACKPOT ULTRA +" + xp.toLocaleString("it-IT") + " XP!", "ULTRA JACKPOT +" + xp.toLocaleString("en-US") + " XP!"), desc: t("XP massiccio della Cassa Ultra Rara!", "Massive Ultra Rare Chest XP!"), xpAmount: xp };
+}
+if (r < 0.78) {
+state.reviveTokens = clampItemStack(state.reviveTokens + 2);
+state.xp15Tokens = clampItemStack(state.xp15Tokens + 1);
+return { rarity: t("EPICO", "EPIC"), rarityClass: "rarity-epic", name: t("ARSENALE +2 CONTINUA & +1 BOOST XP!", "ARSENAL +2 CONTINUE & +1 XP BOOST!"), desc: t("Ricompense potenziate Ultra Rara!", "Boosted Ultra Rare rewards!") };
+}
+const xp = 12000 + Math.floor(Math.random() * 8001);
+state.luxuryChests = clampItemStack(state.luxuryChests + 1);
+return { rarity: t("RARE", "RARE"), rarityClass: "rarity-rare", name: t("CASSA SFARZOSA + " + xp.toLocaleString("it-IT") + " XP!", "LUXURY CHEST + " + xp.toLocaleString("en-US") + " XP!"), desc: t("Ricompensa Ultra Rara!", "Ultra Rare reward!"), xpAmount: xp };
 }
 function rollLuxuryChestReward(state) {
 const r = Math.random();
@@ -4836,25 +5013,32 @@ rarCls = "rarity-rare";
 }
 return { rarity: rar, rarityClass: rarCls, name: "+" + xpWon.toLocaleString("it-IT") + " XP", desc: t("XP bonus aggiunti!", "Bonus XP added!"), xpAmount: xpWon };
 }
-function openLuxuryChestModal() {
+function openChestModal(kind = "luxury") {
+const isUltra = kind === "ultra";
+const chestField = isUltra ? "ultraChests" : "luxuryChests";
 const modal = document.getElementById("chestOpenModal");
 const box = document.getElementById("chestVisualBox");
 const rewDisplay = document.getElementById("chestRewardDisplay");
 const openBtn = document.getElementById("openChestActionBtn");
 const closeBtn = document.getElementById("closeChestActionBtn");
 if (!modal) return;
+const tagEl = modal.querySelector(".luxury-chest-tag");
+if (tagEl) tagEl.textContent = isUltra ? t("CASSA ULTRA RARA", "ULTRA RARE CHEST") : t("CASSA SFARZOSA", "LUXURY CHEST");
+const cardEl = modal.querySelector(".luxury-chest-card");
+if (cardEl) cardEl.classList.toggle("ultra-chest-card", isUltra);
 box.className = "luxury-chest-box";
 box.dataset.rarity = "rare";
 rewDisplay.style.display = "none";
 openBtn.style.display = "block";
+openBtn.textContent = isUltra ? t("APRI CASSA ULTRA!", "OPEN ULTRA CHEST!") : t("APRI CASSA!", "OPEN CHEST!");
 closeBtn.style.display = "none";
 modal.style.display = "flex";
 openBtn.onclick = () => {
 const state = loadState();
-if (state.luxuryChests <= 0) return;
+if (state[chestField] <= 0) return;
 if (window.ttCoreBridge) window.ttCoreBridge.playChestOpen();
-state.luxuryChests -= 1;
-const prize = rollLuxuryChestReward(state);
+state[chestField] -= 1;
+const prize = isUltra ? rollUltraChestReward(state) : rollLuxuryChestReward(state);
 box.dataset.rarity = prize.rarityClass.replace("rarity-", "");
 saveState(state);
 openBtn.style.display = "none";
@@ -4900,6 +5084,8 @@ renderInventoryModal();
 };
 closeBtn.onclick = () => { modal.style.display = "none"; };
 }
+function openLuxuryChestModal() { openChestModal("luxury"); }
+function openUltraChestModal() { openChestModal("ultra"); }
 function insertEmojiAtCursorInName(inputEl, emojiChar, previewEl) {
 if (!inputEl) return;
 const start = inputEl.selectionStart ?? inputEl.value.length;
@@ -5281,6 +5467,25 @@ updateAllAlertDots();
 renderInventoryModal();
 return true;
 },
+getCountdownTheme() {
+const s = loadState();
+const id = s.equippedCountdownTheme || "default";
+if (id !== "default" && !(Array.isArray(s.ownedCountdownThemes) && s.ownedCountdownThemes.includes(id))) return "default";
+return id;
+},
+isCountdownThemeOwned(themeId) {
+if (themeId === "default") return true;
+const s = loadState();
+return Array.isArray(s.ownedCountdownThemes) && s.ownedCountdownThemes.includes(themeId);
+},
+equipCountdownTheme(themeId) {
+if (!COUNTDOWN_THEME_IDS.includes(themeId)) return false;
+const s = loadState();
+if (themeId !== "default" && !(Array.isArray(s.ownedCountdownThemes) && s.ownedCountdownThemes.includes(themeId))) return false;
+s.equippedCountdownTheme = themeId;
+saveState(s);
+return true;
+},
 onRunStart() {
 nearRecordToastShown = false;
 nearComboToastShown = false;
@@ -5441,3 +5646,43 @@ document.addEventListener("DOMContentLoaded", initTimeTapGame);
 } else {
 initTimeTapGame();
 }
+/* Frecce di scorrimento per le schermate piene (touch, mouse, tastiera) */
+(function initModalScrollArrows() {
+    function enhanceModal(modal) {
+        if (!modal || modal.dataset.scrollArrows === "1") return;
+        const scroller = modal.querySelector(".missions-body") || modal.querySelector(".leaderboard-list-body") || modal;
+        if (!scroller) return;
+        const col = document.createElement("div");
+        col.className = "scroll-arrow-col";
+        col.innerHTML =
+            '<button type="button" class="scroll-arrow-btn scroll-arrow-up" aria-label="Scroll up">\u25B2</button>' +
+            '<button type="button" class="scroll-arrow-btn scroll-arrow-down" aria-label="Scroll down">\u25BC</button>';
+        modal.appendChild(col);
+        modal.dataset.scrollArrows = "1";
+        const upBtn = col.querySelector(".scroll-arrow-up");
+        const downBtn = col.querySelector(".scroll-arrow-down");
+        const page = () => Math.max(120, scroller.clientHeight * 0.8);
+        const update = () => {
+            const canScroll = scroller.scrollHeight > scroller.clientHeight + 12;
+            col.classList.toggle("has-scroll", canScroll);
+            col.style.display = canScroll ? "flex" : "none";
+            upBtn.disabled = scroller.scrollTop <= 8;
+            downBtn.disabled = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8;
+        };
+        upBtn.addEventListener("click", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            scroller.scrollBy({ top: -page(), behavior: "smooth" });
+        });
+        downBtn.addEventListener("click", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            scroller.scrollBy({ top: page(), behavior: "smooth" });
+        });
+        scroller.addEventListener("scroll", update, { passive: true });
+        const mo = new MutationObserver(update);
+        mo.observe(scroller, { childList: true, subtree: true });
+        new MutationObserver(update).observe(modal, { attributes: true, attributeFilter: ["style"] });
+        window.addEventListener("resize", update);
+        update();
+    }
+    document.querySelectorAll(".fullscreen-modal").forEach(enhanceModal);
+})();

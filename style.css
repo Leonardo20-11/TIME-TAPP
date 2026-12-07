@@ -8672,3 +8672,257 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* Scrollbar: sempre nascoste ma scorrimento attivo (requisito CrazyGames) */
+
+/* ==========================================================================
+   13. SCROLL ARROWS, COUNTDOWN THEMES, ULTRA CHEST, PC LOGO, FIX LAYOUT
+   ========================================================================== */
+
+/* --- Fix altezza viewport mobile (niente fascia nera in fondo) --- */
+#menu, #game { height: 100dvh; }
+
+/* --- Pulsanti testuali mai tagliati --- */
+.item-action-btn,
+.postgame-choice-item-btn,
+.consumable-use-btn,
+.mission-claim-btn {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+    text-align: center;
+}
+.item-action-btn { padding: 10px 12px; }
+.postgame-choice-item-btn > span:last-child {
+    white-space: normal;
+    text-align: right;
+}
+@media (max-width: 600px) {
+    .item-action-btn { font-size: clamp(0.8rem, 3.4vw, 0.95rem); }
+    .postgame-choice-item-btn { font-size: clamp(0.85rem, 3.6vw, 1.05rem); }
+}
+
+/* --- Frecce di scorrimento laterali --- */
+.scroll-arrow-col {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 850;
+    pointer-events: auto;
+}
+.scroll-arrow-col.has-scroll { display: flex; }
+.scroll-arrow-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 2px solid rgba(125, 211, 252, 0.65);
+    background: linear-gradient(160deg, rgba(30, 50, 110, 0.92), rgba(10, 16, 42, 0.95));
+    color: #bae6fd;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 18px rgba(56, 189, 248, 0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.2s ease;
+    animation: scrollArrowPulse 1.6s ease-in-out infinite;
+}
+.scroll-arrow-btn:nth-child(2) { animation-delay: 0.8s; }
+@keyframes scrollArrowPulse {
+    0%, 100% { box-shadow: 0 8px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2), 0 0 12px rgba(56,189,248,.3); }
+    50% { box-shadow: 0 8px 20px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2), 0 0 26px rgba(56,189,248,.65); }
+}
+.scroll-arrow-btn:hover:not(:disabled) { filter: brightness(1.3); transform: scale(1.1); }
+.scroll-arrow-btn:active:not(:disabled) { transform: scale(0.92); }
+.scroll-arrow-btn:disabled { opacity: 0.3; cursor: default; animation: none; }
+@media (max-width: 600px) {
+    .scroll-arrow-col { right: 2px; }
+    .scroll-arrow-btn { width: 40px; height: 40px; font-size: 16px; }
+}
+
+/* --- Sezione Temi Countdown in Inventario --- */
+.countdown-themes-section {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid rgba(125, 190, 255, 0.2);
+}
+.countdown-themes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+}
+.countdown-theme-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 8px;
+    border-radius: 18px;
+    border: 1px solid rgba(125, 190, 255, 0.25);
+    background: linear-gradient(160deg, rgba(20, 30, 64, 0.85), rgba(10, 15, 38, 0.9));
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    text-align: center;
+}
+.countdown-theme-card:hover { transform: translateY(-3px); border-color: rgba(125, 211, 252, 0.6); }
+.countdown-theme-card.equipped {
+    border-color: rgba(52, 211, 153, 0.8);
+    box-shadow: 0 0 24px rgba(52, 211, 153, 0.35), 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+.countdown-theme-card.locked { opacity: 0.55; filter: saturate(0.4); }
+.countdown-theme-art {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.countdown-theme-art svg { width: 100%; height: 100%; filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.5)); }
+.countdown-theme-name {
+    font-family: var(--tt-font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #eaf4ff;
+    overflow-wrap: anywhere;
+}
+.countdown-theme-status {
+    font-family: var(--tt-font-ui);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #7dd3fc;
+    text-transform: uppercase;
+}
+.countdown-theme-card.equipped .countdown-theme-status { color: #4ade80; }
+.countdown-theme-card.locked .countdown-theme-status { color: #fbbf24; }
+
+/* --- Overlay Temi Countdown --- */
+.countdown-theme-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 6000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    overflow: hidden;
+}
+.countdown-theme-overlay[data-step]:not([data-step="idle"]) { display: flex; }
+.ct-stage { position: relative; width: 100%; height: 100%; }
+.ct-stage > div { display: none; }
+.countdown-theme-overlay[data-theme="f1"] .ct-f1 { display: flex; }
+.countdown-theme-overlay[data-theme="rocket"] .ct-rocket { display: flex; }
+.countdown-theme-overlay[data-theme="cyber"] .ct-cyber { display: flex; }
+.countdown-theme-overlay[data-theme="imperial"] .ct-imperial { display: flex; }
+
+/* F1 */
+.ct-f1 { flex-direction: column; align-items: center; justify-content: center; gap: 40px; }
+.ct-f1-lights { display: flex; gap: 34px; }
+.ct-f1-light {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #3f3f46, #18181b 70%);
+    border: 6px solid #27272a;
+    box-shadow: inset 0 -8px 16px rgba(0,0,0,.6), 0 8px 20px rgba(0,0,0,.5);
+    transition: all 0.18s ease;
+}
+.countdown-theme-overlay[data-theme="f1"][data-step="3"] .ct-f1-light:nth-child(1),
+.countdown-theme-overlay[data-theme="f1"][data-step="2"] .ct-f1-light:nth-child(1),
+.countdown-theme-overlay[data-theme="f1"][data-step="2"] .ct-f1-light:nth-child(2),
+.countdown-theme-overlay[data-theme="f1"][data-step="1"] .ct-f1-light:nth-child(-n+3),
+.countdown-theme-overlay[data-theme="f1"][data-step="go"] .ct-f1-light { background: radial-gradient(circle at 35% 30%, #f87171, #b91c1c 70%); border-color: #7f1d1d; box-shadow: 0 0 60px rgba(239,68,68,.95), inset 0 -8px 16px rgba(0,0,0,.4); }
+.countdown-theme-overlay[data-theme="f1"][data-step="go"] .ct-f1-light { background: radial-gradient(circle at 35% 30%, #4ade80, #15803d 70%) !important; border-color: #14532d !important; box-shadow: 0 0 80px rgba(74,222,128,1), inset 0 -8px 16px rgba(0,0,0,.4) !important; }
+.ct-f1-via, .ct-rocket-via, .ct-cyber-via, .ct-imperial-via {
+    display: none;
+    font-family: var(--tt-font-display);
+    font-size: clamp(4rem, 14vw, 8rem);
+    font-weight: 900;
+    letter-spacing: 6px;
+}
+.countdown-theme-overlay[data-step="go"] .ct-f1-via { display: block; color: #4ade80; text-shadow: 0 0 60px rgba(74,222,128,.95), 0 8px 0 #14532d; animation: ctViaPop .5s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes ctViaPop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Rocket */
+.ct-rocket { flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.ct-rocket-svg { width: clamp(120px, 26vw, 220px); height: auto; filter: drop-shadow(0 0 30px rgba(125,211,252,.8)); }
+.countdown-theme-overlay[data-theme="rocket"][data-step="3"] .ct-rocket-svg,
+.countdown-theme-overlay[data-theme="rocket"][data-step="2"] .ct-rocket-svg,
+.countdown-theme-overlay[data-theme="rocket"][data-step="1"] .ct-rocket-svg { animation: ctRocketShake .5s ease-in-out infinite; }
+@keyframes ctRocketShake { 0%,100% { transform: translateY(0) rotate(-2deg);} 50% { transform: translateY(-10px) rotate(2deg);} }
+.countdown-theme-overlay[data-theme="rocket"][data-step="go"] .ct-rocket-svg { animation: ctRocketLaunch .7s cubic-bezier(.5,0,.9,.4) both; }
+@keyframes ctRocketLaunch { to { transform: translateY(-46vh) scale(0.6); opacity: 0; } }
+.ct-rocket-num {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-30%);
+    font-family: var(--tt-font-display); font-size: clamp(3rem, 10vw, 5.5rem); font-weight: 900; color: #fff;
+    text-shadow: 0 0 30px rgba(125,211,252,.9), 0 6px 0 #0c4a6e; -webkit-text-stroke: 2px #082f49; paint-order: stroke fill;
+}
+.countdown-theme-overlay[data-theme="rocket"][data-step="go"] .ct-rocket-num { display: none; }
+.countdown-theme-overlay[data-step="go"] .ct-rocket-via { display: block; color: #fef08a; text-shadow: 0 0 60px rgba(253,224,71,.95), 0 8px 0 #92400e; animation: ctViaPop .5s cubic-bezier(.2,1.4,.4,1) both; }
+
+/* Cyber */
+.ct-cyber { align-items: center; justify-content: center; }
+.ct-cyber-num {
+    font-family: var(--tt-font-display); font-size: clamp(8rem, 30vw, 16rem); font-weight: 900; color: #22d3ee;
+    text-shadow: 0 0 30px #22d3ee, 0 0 80px #22d3ee, 3px 0 0 #f472b6, -3px 0 0 #22d3ee;
+    animation: ctCyberGlitch .4s steps(2) infinite;
+}
+@keyframes ctCyberGlitch {
+    0% { transform: translate(0); opacity: 1; }
+    25% { transform: translate(-6px, 3px); opacity: .85; }
+    50% { transform: translate(5px, -4px); opacity: 1; }
+    75% { transform: translate(-4px, -2px); opacity: .9; }
+    100% { transform: translate(0); opacity: 1; }
+}
+.countdown-theme-overlay[data-theme="cyber"][data-step="go"] .ct-cyber-num { display: none; }
+.countdown-theme-overlay[data-step="go"] .ct-cyber-via { display: block; color: #f472b6; text-shadow: 0 0 60px rgba(244,114,182,.95), 0 8px 0 #831843; animation: ctViaPop .5s cubic-bezier(.2,1.4,.4,1) both; }
+
+/* Imperial */
+.ct-imperial { flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.ct-imperial-svg { width: clamp(140px, 30vw, 240px); height: auto; filter: drop-shadow(0 0 34px rgba(212,175,55,.9)); animation: ctImperialSpin 9s linear infinite; }
+@keyframes ctImperialSpin { to { transform: rotate(360deg); } }
+.ct-imperial-num {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-52%);
+    font-family: Georgia, 'Times New Roman', serif; font-size: clamp(3.4rem, 11vw, 6rem); font-weight: 900; color: #fde68a;
+    text-shadow: 0 0 34px rgba(253,224,71,.95), 0 6px 0 #78350f; -webkit-text-stroke: 1.5px #451a03; paint-order: stroke fill;
+}
+.countdown-theme-overlay[data-theme="imperial"][data-step="go"] .ct-imperial-num { display: none; }
+.countdown-theme-overlay[data-step="go"] .ct-imperial-via { display: block; color: #fde68a; text-shadow: 0 0 60px rgba(253,224,71,.95), 0 8px 0 #78350f; animation: ctViaPop .5s cubic-bezier(.2,1.4,.4,1) both; }
+
+#countdown.countdown-hidden-by-theme { display: none !important; }
+
+/* --- Cassa Ultra Rara: grafica distinta --- */
+.ultra-chest-item-card {
+    border: 2px solid rgba(251, 191, 36, 0.65) !important;
+    box-shadow: 0 0 30px rgba(251, 191, 36, 0.35), 0 10px 28px rgba(0, 0, 0, 0.5) !important;
+    background: linear-gradient(160deg, rgba(60, 40, 6, 0.9), rgba(24, 14, 2, 0.95)) !important;
+}
+.ultra-chest-item-card .mini-chest-icon::before { background: linear-gradient(90deg, #fde68a, #f59e0b, #f472b6); height: 4px; }
+.luxury-chest-card.ultra-chest-card {
+    border: 3px solid #fbbf24 !important;
+    box-shadow: 0 0 80px rgba(251, 191, 36, 0.6), 0 30px 70px rgba(0, 0, 0, 0.65), inset 0 0 60px rgba(251, 191, 36, 0.18) !important;
+    animation: ultraChestGlow 1.4s ease-in-out infinite alternate;
+}
+@keyframes ultraChestGlow {
+    from { box-shadow: 0 0 50px rgba(251,191,36,.45), 0 30px 70px rgba(0,0,0,.65), inset 0 0 40px rgba(251,191,36,.12); }
+    to { box-shadow: 0 0 100px rgba(251,191,36,.75), 0 30px 70px rgba(0,0,0,.65), inset 0 0 80px rgba(251,191,36,.25); }
+}
+.luxury-chest-card.ultra-chest-card .luxury-chest-box { filter: drop-shadow(0 0 34px rgba(251, 191, 36, 0.9)); }
+
+/* --- Logo più grande e più in alto SOLO su desktop --- */
+html[data-device-layout="desktop"] #menu .logo-wrapper {
+    margin-top: clamp(30px, 6vh, 64px) !important;
+    margin-bottom: 20px !important;
+}
+html[data-device-layout="desktop"] #menu .block-letter {
+    width: clamp(74px, 7.5vw, 118px) !important;
+    height: clamp(78px, 8vw, 124px) !important;
+    font-size: clamp(54px, 5.6vw, 88px) !important;
+    border-radius: 26px !important;
+}
+html[data-device-layout="desktop"] #menu .logo-row { gap: 12px !important; }
