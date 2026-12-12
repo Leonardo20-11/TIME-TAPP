@@ -10420,7 +10420,8 @@ html[data-device-layout="desktop"] #menu .block-letter {
     color: #e0f2fe;
     text-shadow: 0 1px 3px rgba(0,0,0,.8);
 }
-.bp-node.bp-claimable { cursor: pointer; }
+.bp-node.bp-claimable { cursor: pointer; pointer-events: auto; }
+.bp-center-line, .bp-tick, .bp-line-fill { pointer-events: none; }
 .bp-claimable .bp-medal { animation: bpClaimPulse 1.7s ease-in-out infinite; }
 .bp-claimable .bp-chip { animation: bpChipGlow 1.9s ease-in-out infinite; }
 @keyframes bpClaimPulse {
