@@ -11148,3 +11148,90 @@ html[data-device-layout="desktop"] #menu .block-letter {
 /* bp-fix: il padding-top di #menu riserva gia' lo spazio per i pulsanti in alto —
    il margin-top enorme del titolo spingeva PLAY fuori dallo schermo */
 #menu .logo-wrapper { margin-top: clamp(20px, 4vh, 48px) !important; }
+
+/* countdown: il keyframe pulse sovrascriveva il translate(-50%,-50%) -> contava spostato */
+@keyframes ttCountdownPulse {
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.06); }
+}
+#countdown.count-animate {
+    animation: ttCountdownPulse 0.9s ease-in-out infinite, countBounce 0.75s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* home: via il contenitore-barra scuro dietro record+combo (le pillole restano) */
+#menu .home-stats-centered {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* --- TIME TAP: titolo più bello --- */
+.logo-row .block-letter {
+    will-change: transform;
+    box-shadow:
+        inset 0 4px 0 rgba(255, 255, 255, 0.5),
+        inset 0 -10px 16px rgba(0, 0, 0, 0.32),
+        inset 3px 0 6px rgba(255, 255, 255, 0.14),
+        inset -3px 0 6px rgba(0, 0, 0, 0.18),
+        0 12px 26px rgba(0, 0, 0, 0.5) !important;
+}
+.logo-row .block-letter::after {
+    background: linear-gradient(115deg, transparent 26%, rgba(255, 255, 255, 0.6) 46%, rgba(255, 255, 255, 0.12) 52%, transparent 60%);
+    background-size: 250% 100%;
+}
+/* alone colorato per lettera */
+.logo-row .c-red    { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)) drop-shadow(0 0 18px rgba(239,68,68,0.55)); }
+.logo-row .c-orange { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)) drop-shadow(0 0 18px rgba(249,115,22,0.55)); }
+.logo-row .c-yellow { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)) drop-shadow(0 0 18px rgba(250,204,21,0.6)); }
+.logo-row .c-green  { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)) drop-shadow(0 0 18px rgba(34,197,94,0.55)); }
+.logo-row .c-cyan   { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)) drop-shadow(0 0 18px rgba(34,211,238,0.6)); }
+.logo-row .c-purple { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)) drop-shadow(0 0 18px rgba(168,85,247,0.6)); }
+.logo-row .c-pink   { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.5)) drop-shadow(0 0 18px rgba(236,72,153,0.55)); }
+
+/* --- Testi mai fuori dai riquadri --- */
+.modal-card *, .fullscreen-modal *, .item-card *, .mission-card *, .stat-pill *,
+.bp2-card *, .bp2-next *, .lb-row *, .lb-user-info * { min-width: 0; }
+
+.lb-row, .lb-user-info, .item-info-col, .mission-card-top, .mission-card-footer,
+.username-display-row, .profile-text-group, .bp2-xp-head, .bp2-next,
+.home-daily-gift, .hdg-text, .name-preview-card { min-width: 0; }
+
+.fullscreen-header h2, .modal-header h3, .guide-title, .daily-reward-title,
+.mission-title, .mission-reward-label, .item-name, .item-qty-pill, .lb-username,
+.lb-score-val, .celebration-rank-name, .home-profile-name, .home-profile-title,
+.profile-hero-name, .username-display-row, .hdg-text, .bp2-xp-title, .bp2-xp-nums,
+.bp2-next-lv, .bp2-next-tag, .bp2-lane-label, .bp2-card-qty, .bp2-card-badge,
+.bp2-you, .stat-pill span, .mini-value, .mini-label, .p-stat-label, .showcase-title,
+.postgame-prompt-title, .ostrich-revive-text, .go-xp-labels, .chest-reward-name,
+.tutorial-badge, .tutorial-title, .pause-title {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mission-desc, .item-yellow-desc-box, .chest-reward-desc, .master-banner-desc,
+.tutorial-step-text, .pause-info, .onboarding-sub, .bp2-xp-hint, .username-error-msg,
+.name-preview-card .preview-label, .edit-username-box, .acc-go-text, .acc-swish-text,
+.lb-score-label, .item-desc {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    max-width: 100%;
+}
+
+#playBtn, .action-green-btn, .action-red-btn, .mission-claim-btn, .bp2-nav-btn,
+.pc-controls-legend-btn, .lb-device-switch-btn, .lb-choice-btn, .item-action-btn,
+.customize-name-open-btn, .edit-name-btn, .close-fullscreen-btn, .top-icon-btn,
+.profile-corner-btn, .ostrich-revive-text {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
