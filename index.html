@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>TIME TAP</title>
-    <link rel="stylesheet" href="style.css?v=55">
+    <link rel="stylesheet" href="style.css?v=65">
 </head>
 <body>
       <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -145,6 +145,7 @@
         </div>
 
         <div id="homeXpWidget" class="home-xp-widget">
+            <span id="bpAlertDot" class="missions-alert-dot" style="display: none;">!</span>
             <div class="home-xp-top">
                 <span id="homeXpRank" class="home-xp-rank">LEVEL 1</span>
                 <span id="homeXpNums" class="home-xp-nums">0 of 100 XP</span>
@@ -157,6 +158,12 @@
             <button id="playBtn">PLAY</button>
             <button id="discardSavedBtn" class="discard-saved-btn" style="display: none;">NEW RUN</button>
         </div>
+
+        <button id="homeDailyGiftBtn" class="home-daily-gift" type="button">
+            <span class="hdg-icon">🎁</span>
+            <span class="hdg-text">DAILY GIFT</span>
+            <span class="hdg-xp">+10K XP</span>
+        </button>
     </div>
      <div id="countdown">3</div>
      <div id="tutorialOverlay" class="fullscreen-screen tutorial-overlay" style="display: none;">
@@ -548,17 +555,24 @@
             </div>
             <button id="closeBattlePassBtn" class="close-fullscreen-btn">X</button>
         </div>
-        <div class="missions-body bp-body">
-            <div class="level-rewards-guide">
-                <div class="guide-title">CLAIM EVERY LEVEL REWARD</div>
-                <div class="guide-pills-row">
-                    <span class="guide-pill gold-guide">CLICK THE GLOWING ICONS TO CLAIM</span>
-                    <span class="guide-pill">LEVEL 25+: ULTRA RARE CHEST</span>
-                    <span class="guide-pill">EVERY 20 LV: CONTINUE + CHEST</span>
+        <div class="missions-body bp-body bp2-body">
+            <div class="bp2-stars" aria-hidden="true"></div>
+            <div class="bp2-xp-panel">
+                <div class="bp2-xp-head">
+                    <span class="bp2-xp-title">LEVEL <b id="bp2LvFrom">1</b><i>→</i><b id="bp2LvTo">2</b></span>
+                    <span class="bp2-xp-nums" id="bp2XpNums">0 / 0 XP</span>
                 </div>
+                <div class="bp2-xp-track"><div id="bp2XpFill" class="bp2-xp-fill"></div><div class="bp2-xp-shine" aria-hidden="true"></div></div>
+                <div class="bp2-xp-foot"><span id="bp2XpLeft"></span><span class="bp2-xp-hint">CLICK A GLOWING REWARD TO CLAIM IT</span></div>
             </div>
-            <div class="bp-progress"><div id="bpProgressFill" class="bp-progress-fill"></div><span id="bpProgressText" class="bp-progress-text"></span></div>
-            <div id="battlePassTrack" class="bp-track"></div>
+            <div class="bp2-next" id="bp2NextCard"></div>
+            <div class="bp2-scroller" id="bp2Scroller">
+                <div id="battlePassTrack" class="bp-track bp2-track"></div>
+            </div>
+            <div class="bp2-bottom-nav">
+                <button type="button" id="bp2GoNow" class="bp2-nav-btn">GO TO CURRENT LEVEL</button>
+                <button type="button" id="bp2GoNext" class="bp2-nav-btn bp2-nav-accent">NEXT REWARD</button>
+            </div>
         </div>
     </div>
 
@@ -740,7 +754,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=57"></script>
+    <script src="script.js?v=66"></script>
 </body>
 </html>
 

@@ -84,6 +84,11 @@ let cgSdkReady = false;
                     if (typeof sdkGame.addSettingsChangeListener === "function") {
                         sdkGame.addSettingsChangeListener(cgApplySdkSettings);
                     }
+                    try {
+                        const cgName = sdkGame.user && sdkGame.user.username ? String(sdkGame.user.username) : "";
+                        const clean = cgName.replace(/[^a-zA-Z0-9 _\-]/g, "").replace(/\s+/g, " ").trim().slice(0, 16);
+                        if (clean) window.__cgSuggestedName = clean;
+                    } catch (e) {}
                 }
                 cgSyncGameplayState();
                 if (cgHappyTimePending) {
@@ -1635,17 +1640,16 @@ const MOBILE_GREEN_PROFILES = [
     { time: 0.250, points: 1050 },
     { time: 0.225, points: 1100 }
 ];
-const MAX_TOTAL_BUTTONS = 5;
+const MAX_TOTAL_BUTTONS = isDesktop ? 5 : 6;
 const TARGET_GREEN_COUNT = 3;
-const TARGET_RED_COUNT = 2;
+const TARGET_RED_COUNT = isDesktop ? 2 : 3;
 const RESPAWN_CALM_DELAY_MS = 220;
 const recentSameColorCoords = { green: [], red: [] };
 const vacatedSpotsByColor = { green: [], red: [] };
 const SPAWN_PATTERN = new Array("green", "red", "green", "red", "green");
 let spawnPatternIndex = 0;
 let pendingSpawnTimers = [];
-// Pulsante e Finestra Legenda HOW TO PLAY (visibili SOLO su Computer, in inglese)
-if (isDesktop) {
+// Pulsante HOW TO PLAY: apre il tutorial iniziale completo (visibile sempre, per riguardarlo quando vuoi)
 const topRightBar = document.querySelector(".top-left-cluster") || document.querySelector(".right-top-stack") || menu;
 if (topRightBar && !document.getElementById("pcControlsBtn")) {
 const controlsBtn = document.createElement("button");
@@ -1653,43 +1657,19 @@ controlsBtn.id = "pcControlsBtn";
 controlsBtn.type = "button";
 controlsBtn.className = "pc-controls-legend-btn";
 controlsBtn.textContent = "HOW TO PLAY";
+controlsBtn.setAttribute("aria-label", "How to play");
+controlsBtn.title = "HOW TO PLAY";
 if (topRightBar.classList.contains("top-left-cluster")) topRightBar.appendChild(controlsBtn);
 else topRightBar.insertBefore(controlsBtn, topRightBar.firstChild);
-const controlsModal = document.createElement("div");
-controlsModal.id = "pcControlsModal";
-controlsModal.className = "modal-overlay";
-controlsModal.style.zIndex = "850";
-controlsModal.innerHTML =
-'<div class="modal-card" style="max-width: 450px;">' +
-'<div class="modal-header">' +
-'<h3>HOW TO PLAY (PC)</h3>' +
-'<button type="button" id="closePcControlsBtn" class="close-modal-btn">X</button>' +
-'</div>' +
-'<div class="pc-legend-list">' +
-'<div class="pc-legend-row">' +
-'<span class="pc-legend-keys"><b>1</b> <b>0</b> <b>J</b> <b>S</b> <b>Q</b></span>' +
-'<span class="pc-legend-desc">Press the matching key on Green &amp; Bonus buttons to add time and score!</span>' +
-'</div>' +
-'<div class="pc-legend-row">' +
-'<span class="pc-legend-keys"><b>NO RED</b></span>' +
-'<span class="pc-legend-desc">Never press Red buttons (-time) or Bombs (instant game over)!</span>' +
-'</div>' +
-'<div class="pc-legend-row">' +
-'<span class="pc-legend-keys"><b>D</b></span>' +
-'<span class="pc-legend-desc">Pause and resume the match</span>' +
-'</div>' +
-'</div>' +
-'</div>';
-document.body.appendChild(controlsModal);
 controlsBtn.addEventListener("click", () => {
 playSynthEffect("click");
-controlsModal.style.display = "flex";
-});
-document.getElementById("closePcControlsBtn").addEventListener("click", () => {
-playSynthEffect("click");
-controlsModal.style.display = "none";
-});
+if (typeof applyTutorialLocalization === "function") applyTutorialLocalization();
+const tut = document.getElementById("tutorialOverlay");
+if (tut) {
+tut.style.display = "flex";
+playSynthEffect("milestone");
 }
+});
 }
  function clearPendingSpawns() {
         while (pendingSpawnTimers.length > 0) {
@@ -2870,9 +2850,8 @@ recentSameColorCoords.green.length = 0;
 recentSameColorCoords.red.length = 0;
 vacatedSpotsByColor.green.length = 0;
 vacatedSpotsByColor.red.length = 0;
-const staggerOffsets = isDesktop
-? new Array(0, 220, 440, 660, 880)
-: new Array(0, 95, 190, 285, 380);
+const staggerStep = isDesktop ? 220 : 95;
+const staggerOffsets = Array.from({ length: MAX_TOTAL_BUTTONS }, (_, i) => i * staggerStep);
 for (let i = 0; i < MAX_TOTAL_BUTTONS; i++) {
 const cat = getNextBalancedCategory();
 createButton(cat, staggerOffsets[i]);
@@ -3018,7 +2997,7 @@ function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCatego
             };
         });
 
-        const maxPerHalf = isPositiveType ? 2 : 1;
+        const maxPerHalf = isPositiveType ? 2 : (isDesktop ? 1 : 2);
         let topSameCount = 0;
         let bottomSameCount = 0;
         for (let i = 0; i < activeInfo.length; i++) {
@@ -3962,7 +3941,9 @@ window.ttCoreBridge = {
     async function runStartupSequence() {
         if (onboardingScreen) onboardingScreen.style.display = "none";
         if (!playerUsername || containsProfanity(playerUsername)) {
-            playerUsername = await generateUniqueProUsername();
+            playerUsername = (window.__cgSuggestedName && !containsProfanity(window.__cgSuggestedName))
+                ? window.__cgSuggestedName
+                : await generateUniqueProUsername();
             localStorage.setItem("timeTapUsername", playerUsername);
         }
         enterHomeScreen();
@@ -4630,7 +4611,24 @@ const anyMissionReady = getMissionsCatalog(state).some(m => m.progress >= m.targ
 mDot.style.display = (dailyReady || anyMissionReady) ? "flex" : "none";
 }
 const iDot = document.getElementById("inventoryAlertDot");
-if (iDot) iDot.style.display = state.luxuryChests > 0 ? "flex" : "none";
+if (iDot) iDot.style.display = (state.luxuryChests > 0 || (state.ultraChests || 0) > 0) ? "flex" : "none";
+const bpDot = document.getElementById("bpAlertDot");
+if (bpDot) {
+let bpClaimable = false;
+try {
+const xp = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
+const lv = getBattlePassLevelFromXP(xp);
+const ms = state.claimedLevelMilestones || {};
+for (let i = 1; i <= lv; i++) { if (!ms["bp_" + i]) { bpClaimable = true; break; } }
+} catch (e) {}
+bpDot.style.display = bpClaimable ? "flex" : "none";
+}
+const hdg = document.getElementById("homeDailyGiftBtn");
+if (hdg) {
+const ready = state.lastDailyClaimDate !== getTodayDateKey();
+hdg.classList.toggle("ready", ready);
+hdg.querySelector(".hdg-xp").textContent = ready ? "+10K XP" : "DONE";
+}
 }
 function renderMissionsModal() {
 const state = loadState();
@@ -4805,7 +4803,7 @@ else if (rw.kind === "continue") { state.reviveTokens = clampItemStack(state.rev
 }
 saveState(state);
 updateAllAlertDots();
-const nodeEl = document.querySelector('.bp-node[data-lv="' + lv + '"]');
+const nodeEl = document.querySelector('.bp2-node[data-lv="' + lv + '"]');
 if (nodeEl) {
 const r = nodeEl.getBoundingClientRect();
 if (window.spawnImpactBurst) window.spawnImpactBurst(r.left + r.width / 2, r.top + r.height / 2, "#fde047", 20, 1.1);
@@ -4819,7 +4817,7 @@ return true;
 const BP_ICONS = {
 star: `<svg viewBox="0 0 24 24"><defs><linearGradient id="bpStarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset=".55" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="url(#bpStarG)" stroke="#a16207" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 5.6l1.5 3.4 3.7.4-2.8 2.5.8 3.6-3.2-1.9-3.2 1.9.8-3.6-2.8-2.5 3.7-.4z" fill="#fff" opacity=".4"/></svg>`,
 xp: `<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 5 7.6 13H12l-.8 5.2 4.9-6.8h-4.3z" fill="#fff" opacity=".45"/></svg>`,
-chest: `<svg viewBox="0 0 24 24"><ellipse cx="12" cy="21.5" rx="9" ry="1.5" fill="#000" opacity=".4"/><path d="M4.5 10.5C4.5 6 7.5 3.5 12 3.5s7.5 2.5 7.5 7v8.5h-15z" fill="#92400e"/><path d="M4.5 10.5C4.5 6 7.5 3.5 12 3.5s7.5 2.5 7.5 7h-15z" fill="#d97706"/><rect x="4.5" y="10.5" width="15" height="2.6" fill="#78350f"/><rect x="4.5" y="13.1" width="15" height="6.4" rx="1.5" fill="#b45309"/><path d="M4.5 13.1h15" stroke="#fbbf24" stroke-width=".8" opacity=".7"/><rect x="10.3" y="12.6" width="3.4" height="6.5" rx="1.2" fill="#fde047" stroke="#a16207" stroke-width=".9"/><circle cx="12" cy="15.4" r="1.3" fill="#a16207"/><path d="M6.8 12.8l1.5 1.5M17.2 12.8l-1.5 1.5" stroke="#fef3c7" stroke-width="1" stroke-linecap="round" opacity=".9"/></svg>`,
+chest: `<svg viewBox="0 0 24 24"><defs><linearGradient id="bpChestWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d97706"/><stop offset=".5" stop-color="#b45309"/><stop offset="1" stop-color="#78350f"/></linearGradient><linearGradient id="bpChestLid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset=".55" stop-color="#d97706"/><stop offset="1" stop-color="#92400e"/></linearGradient><linearGradient id="bpChestMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef3c7"/><stop offset=".5" stop-color="#eab308"/><stop offset="1" stop-color="#a16207"/></linearGradient></defs><ellipse cx="12" cy="21.6" rx="9.5" ry="1.6" fill="#000" opacity=".45"/><path d="M12 3.2c-4.6 0-7.5 2.6-7.5 6.4v.9h15v-.9c0-3.8-2.9-6.4-7.5-6.4z" fill="url(#bpChestLid)" stroke="#451a03" stroke-width="1.1" stroke-linejoin="round"/><path d="M5.2 8.6c1.8-2.6 4-3.9 6.8-3.9s5 .13 6.8 3.9" fill="none" stroke="#fde68a" stroke-width="1" opacity=".8" stroke-linecap="round"/><rect x="4" y="9.8" width="16" height="10.6" rx="1.6" fill="url(#bpChestWood)" stroke="#451a03" stroke-width="1.1"/><rect x="4" y="9.8" width="16" height="2" rx="1" fill="#92400e" opacity=".9"/><path d="M7.2 9.8v10.6M16.8 9.8v10.6" stroke="url(#bpChestMetal)" stroke-width="1.9"/><rect x="10.4" y="12.4" width="3.2" height="5.4" rx="1.1" fill="url(#bpChestMetal)" stroke="#713f12" stroke-width=".8"/><circle cx="12" cy="14.6" r="1.5" fill="#451a03"/><path d="M12 15.4v1.9" stroke="#451a03" stroke-width="1" stroke-linecap="round"/><circle cx="5.6" cy="11.4" r=".85" fill="#fef3c7" stroke="#a16207" stroke-width=".5"/><circle cx="18.4" cy="11.4" r=".85" fill="#fef3c7" stroke="#a16207" stroke-width=".5"/><path d="M8.6 5.4l.9 1.6M15.4 4.8l.8 1.7" stroke="#fef9c3" stroke-width=".9" stroke-linecap="round" opacity=".95"/></svg>`,
 continue: `<svg viewBox="0 0 24 24"><path d="M12 20.5C5.5 15 3.5 11.2 3.5 8.2 3.5 5.4 5.7 3.5 8.4 3.5c1.5 0 2.9.7 3.6 1.8.7-1.1 2.1-1.8 3.6-1.8 2.7 0 4.9 1.9 4.9 4.7 0 3-2 6.8-8.5 12.3z" fill="#f472b6" stroke="#9d174d" stroke-width="1.3" stroke-linejoin="round"/><path d="M7.6 8.6c1-1.6 2.6-2.5 4.4-2.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>`,
 boost: `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.9H21l-5.4 4.2 2 7-5.6-4.1L6.4 20l2-7L3 8.9h6.6z" fill="#c084fc" stroke="#6b21a8" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 6.2l1.2 3.4h3.6l-2.9 2.2.9 3.5-2.8-2.1-2.8 2.1.9-3.5-2.9-2.2h3.6z" fill="#fff" opacity=".38"/></svg>`,
 ultra: `<svg viewBox="0 0 24 24"><path d="M12 1.5l1.7 3.4 3.8-.6.5 3.8 3.3 2-2.2 3.1 2.2 3.1-3.3 2-.5 3.8-3.8-.6L12 22.5l-1.7-3.4-3.8.6-.5-3.8-3.3-2 2.2-3.1-2.2-3.1 3.3-2 .5-3.8 3.8.6z" fill="#a78bfa" opacity=".95"/><path d="M4.5 10.5C4.5 6.5 7.8 4 12 4s7.5 2.5 7.5 6.5v8.5h-15z" fill="#4c1d95"/><path d="M4.5 10.5C4.5 6.5 7.8 4 12 4s7.5 2.5 7.5 6.5h-15z" fill="#8b5cf6"/><rect x="4.5" y="10.5" width="15" height="2.4" fill="#2e1065"/><rect x="4.5" y="12.9" width="15" height="6.1" rx="1.4" fill="#5b21b6"/><path d="M12 13.6l2 3.4-2 4.6-2-4.6z" fill="#22d3ee" stroke="#cffafe" stroke-width=".8" stroke-linejoin="round"/><circle cx="9.6" cy="12.4" r=".9" fill="#e0f7ff" opacity=".85"/><circle cx="14.4" cy="12.4" r=".9" fill="#e0f7ff" opacity=".85"/></svg>`
@@ -4827,7 +4825,7 @@ ultra: `<svg viewBox="0 0 24 24"><path d="M12 1.5l1.7 3.4 3.8-.6.5 3.8 3.3 2-2.2
 const CHEST_PRIZE_ICONS = {
 star: `<svg viewBox="0 0 24 24"><defs><linearGradient id="bpStarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset=".55" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="url(#bpStarG)" stroke="#a16207" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 5.6l1.5 3.4 3.7.4-2.8 2.5.8 3.6-3.2-1.9-3.2 1.9.8-3.6-2.8-2.5 3.7-.4z" fill="#fff" opacity=".4"/></svg>`,
 xp: `<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 5 7.6 13H12l-.8 5.2 4.9-6.8h-4.3z" fill="#fff" opacity=".45"/></svg>`,
-chest: `<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2" fill="#b45309" stroke="#451a03" stroke-width="1.6"/><path d="M3 9c0-4 4-7 9-7s9 3 9 7" fill="#d97706" stroke="#451a03" stroke-width="1.6"/><rect x="10.5" y="12" width="3" height="5" rx="1" fill="#fde047"/></svg>`,
+chest: `<svg viewBox="0 0 24 24"><defs><linearGradient id="bpChestWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d97706"/><stop offset=".5" stop-color="#b45309"/><stop offset="1" stop-color="#78350f"/></linearGradient><linearGradient id="bpChestLid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset=".55" stop-color="#d97706"/><stop offset="1" stop-color="#92400e"/></linearGradient><linearGradient id="bpChestMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fef3c7"/><stop offset=".5" stop-color="#eab308"/><stop offset="1" stop-color="#a16207"/></linearGradient></defs><ellipse cx="12" cy="21.6" rx="9.5" ry="1.6" fill="#000" opacity=".45"/><path d="M12 3.2c-4.6 0-7.5 2.6-7.5 6.4v.9h15v-.9c0-3.8-2.9-6.4-7.5-6.4z" fill="url(#bpChestLid)" stroke="#451a03" stroke-width="1.1" stroke-linejoin="round"/><path d="M5.2 8.6c1.8-2.6 4-3.9 6.8-3.9s5 .13 6.8 3.9" fill="none" stroke="#fde68a" stroke-width="1" opacity=".8" stroke-linecap="round"/><rect x="4" y="9.8" width="16" height="10.6" rx="1.6" fill="url(#bpChestWood)" stroke="#451a03" stroke-width="1.1"/><rect x="4" y="9.8" width="16" height="2" rx="1" fill="#92400e" opacity=".9"/><path d="M7.2 9.8v10.6M16.8 9.8v10.6" stroke="url(#bpChestMetal)" stroke-width="1.9"/><rect x="10.4" y="12.4" width="3.2" height="5.4" rx="1.1" fill="url(#bpChestMetal)" stroke="#713f12" stroke-width=".8"/><circle cx="12" cy="14.6" r="1.5" fill="#451a03"/><path d="M12 15.4v1.9" stroke="#451a03" stroke-width="1" stroke-linecap="round"/><circle cx="5.6" cy="11.4" r=".85" fill="#fef3c7" stroke="#a16207" stroke-width=".5"/><circle cx="18.4" cy="11.4" r=".85" fill="#fef3c7" stroke="#a16207" stroke-width=".5"/><path d="M8.6 5.4l.9 1.6M15.4 4.8l.8 1.7" stroke="#fef9c3" stroke-width=".9" stroke-linecap="round" opacity=".95"/></svg>`,
 continue: `<svg viewBox="0 0 24 24"><path d="M12 20.5C5.5 15 3.5 11.2 3.5 8.2 3.5 5.4 5.7 3.5 8.4 3.5c1.5 0 2.9.7 3.6 1.8.7-1.1 2.1-1.8 3.6-1.8 2.7 0 4.9 1.9 4.9 4.7 0 3-2 6.8-8.5 12.3z" fill="#f472b6" stroke="#9d174d" stroke-width="1.3" stroke-linejoin="round"/><path d="M7.6 8.6c1-1.6 2.6-2.5 4.4-2.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>`,
 boost: `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.9H21l-5.4 4.2 2 7-5.6-4.1L6.4 20l2-7L3 8.9h6.6z" fill="#c084fc" stroke="#6b21a8" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 6.2l1.2 3.4h3.6l-2.9 2.2.9 3.5-2.8-2.1-2.8 2.1.9-3.5-2.9-2.2h3.6z" fill="#fff" opacity=".38"/></svg>`,
 totem: `<svg viewBox="0 0 24 24"><path d="M12 1l4 7-4 15L8 8z" fill="#22d3ee" stroke="#155e75" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 8h8" stroke="#fff" stroke-width="1.2" opacity=".8"/></svg>`,
@@ -4846,106 +4844,187 @@ if (n.includes("XP")) return "xp";
 if (d.includes("PROFILO") || d.includes("PROFILE")) return "style";
 return "star";
 }
+function bp2CompactXP(n) {
+if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1) + "M";
+if (n >= 1000) return Math.round(n / 1000) + "K";
+return String(Math.round(n));
+}
+function bp2SplitRewards(rewards) {
+const free = rewards.filter(r => r.kind !== "ultra");
+const prem = rewards.filter(r => r.kind === "ultra");
+return { free, prem };
+}
+function bp2RewardCard(rw, lv, claimed, reachable, milestone) {
+const card = document.createElement("div");
+let cls = "bp2-card";
+if (claimed) cls += " bp2-taken";
+else if (reachable) cls += " bp2-ready";
+else cls += " bp2-locked";
+if (milestone) cls += " bp2-milestone";
+card.className = cls;
+card.title = rw.label + " — LV " + lv;
+const icon = document.createElement("span");
+icon.className = "bp2-card-icon bp2-ic-" + rw.kind;
+icon.innerHTML = BP_ICONS[rw.kind] || BP_ICONS.xp;
+const qty = document.createElement("span");
+qty.className = "bp2-card-qty";
+qty.textContent = "x" + (rw.qty || 1);
+const badge = document.createElement("span");
+badge.className = "bp2-card-badge";
+if (claimed) { badge.textContent = "✓"; badge.classList.add("bp2-badge-taken"); }
+else if (reachable) { badge.textContent = "CLAIM"; badge.classList.add("bp2-badge-ready"); }
+else { badge.innerHTML = "&#128274;"; badge.classList.add("bp2-badge-lock"); }
+card.appendChild(icon); card.appendChild(qty); card.appendChild(badge);
+return card;
+}
 function renderBattlePass() {
 const track = document.getElementById("battlePassTrack");
 if (!track) return;
 const currentXP = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
 const currentLevel = getBattlePassLevelFromXP(currentXP);
 track.innerHTML = "";
-const NODE_W = 140;
-const LINE_Y = 62;
+const NODE_W = 148;
+const TRACK_H = 178;
 track.style.width = (BP_MAX_LEVEL * NODE_W) + "px";
-track.style.height = "196px";
-const line = document.createElement("div");
-line.className = "bp-center-line";
-line.style.top = LINE_Y + "px";
-track.appendChild(line);
-const fill = document.createElement("div");
-fill.className = "bp-line-fill";
-fill.style.top = LINE_Y + "px";
-fill.style.width = Math.max(0, ((currentLevel - 0.5) / BP_MAX_LEVEL) * 100) + "%";
-track.appendChild(fill);
-for (let lv = 1; lv <= BP_MAX_LEVEL; lv++) {
-const tick = document.createElement("div");
-tick.className = "bp-tick" + ((lv % 20 === 0 || lv % 25 === 0 || lv % 50 === 0) ? " bp-tick-big" : "");
-tick.style.left = ((lv - 0.5) * NODE_W) + "px";
-track.appendChild(tick);
-}
+track.style.height = TRACK_H + "px";
 const bpState = loadState();
 const bpMs = bpState.claimedLevelMilestones || {};
 const isClaimed = (lv) => !!bpMs["bp_" + lv];
+const reachable = (lv) => lv <= currentLevel;
+const line = document.createElement("div");
+line.className = "bp2-line";
+track.appendChild(line);
+for (let lv = 1; lv <= BP_MAX_LEVEL; lv++) {
+const tick = document.createElement("div");
+const big = lv % 25 === 0 || lv % 20 === 0;
+tick.className = "bp2-tick" + (big ? " bp2-tick-big" : "");
+tick.style.left = ((lv - 0.5) * NODE_W) + "px";
+track.appendChild(tick);
+}
+const fill = document.createElement("div");
+fill.className = "bp2-line-fill";
+fill.style.width = Math.max(0, ((currentLevel - 0.5) / BP_MAX_LEVEL) * 100) + "%";
+track.appendChild(fill);
+const endcap = document.createElement("div");
+endcap.className = "bp2-endcap";
+endcap.style.left = ((currentLevel - 0.5) * NODE_W) + "px";
+track.appendChild(endcap);
+const laneFree = document.createElement("div");
+laneFree.className = "bp2-lane-label bp2-lane-free";
+laneFree.textContent = "FREE";
+track.appendChild(laneFree);
+const lanePrem = document.createElement("div");
+lanePrem.className = "bp2-lane-label bp2-lane-prem";
+lanePrem.textContent = "PREMIUM";
+track.appendChild(lanePrem);
 for (let lv = 1; lv <= BP_MAX_LEVEL; lv++) {
 const rewards = getBattlePassRewardsForLevel(lv);
-const isMilestone = lv % 20 === 0 || lv % 25 === 0 || lv % 50 === 0;
-const stateCls = isClaimed(lv) ? "bp-done" : (lv <= currentLevel ? "bp-claimable" : "bp-future");
+const { free, prem } = bp2SplitRewards(rewards);
+const claimed = isClaimed(lv);
+const canReach = reachable(lv);
+const milestone = lv % 5 === 0;
+const band = lv <= 25 ? "b1" : lv <= 50 ? "b2" : lv <= 75 ? "b3" : "b4";
 const node = document.createElement("div");
-node.className = "bp-node " + stateCls + (lv % 2 ? " bp-alt" : "") + (isMilestone ? " bp-milestone" : "");
+let ncls = "bp2-node " + band;
+if (claimed) ncls += " bp2-done";
+else if (canReach) ncls += " bp2-ready-node";
+else ncls += " bp2-lock";
+if (lv === currentLevel) ncls += " bp2-current";
+if (milestone) ncls += " bp2-ms";
+node.className = ncls;
 node.dataset.lv = lv;
 node.style.left = ((lv - 1) * NODE_W) + "px";
+node.style.width = NODE_W + "px";
+const freeRow = document.createElement("div");
+freeRow.className = "bp2-row bp2-row-free";
+if (free.length) free.forEach(rw => freeRow.appendChild(bp2RewardCard(rw, lv, claimed, canReach, milestone)));
+else { const dash = document.createElement("span"); dash.className = "bp2-dash"; dash.textContent = "—"; freeRow.appendChild(dash); }
 const medal = document.createElement("div");
-medal.className = "bp-medal";
-medal.innerHTML = `<span class="bp-medal-lv">${lv}</span>`;
-const chips = document.createElement("div");
-chips.className = "bp-chips";
-rewards.forEach(rw => {
-const chip = document.createElement("div");
-chip.className = "bp-chip bp-chip-" + rw.kind;
-chip.title = rw.label;
-chip.style.animationDelay = Math.min(150 + lv * 14, 700) + "ms";
-chip.innerHTML = BP_ICONS[rw.kind] || BP_ICONS.xp;
-chips.appendChild(chip);
-});
+medal.className = "bp2-medal";
+medal.innerHTML = `<span class="bp2-medal-num">${lv}</span>`;
+if (claimed) { const ck = document.createElement("span"); ck.className = "bp2-medal-check"; ck.textContent = "✓"; medal.appendChild(ck); }
+else if (!canReach) { const lk = document.createElement("span"); lk.className = "bp2-medal-lock"; lk.innerHTML = "&#128274;"; medal.appendChild(lk); }
+const premRow = document.createElement("div");
+premRow.className = "bp2-row bp2-row-prem";
+if (prem.length) prem.forEach(rw => premRow.appendChild(bp2RewardCard(rw, lv, claimed, canReach, milestone)));
+else { const dash = document.createElement("span"); dash.className = "bp2-dash bp2-dash-prem"; dash.textContent = "·"; premRow.appendChild(dash); }
+if (lv === currentLevel) {
+const you = document.createElement("div");
+you.className = "bp2-you";
+you.textContent = "YOU";
+node.appendChild(you);
+}
+node.appendChild(freeRow);
 node.appendChild(medal);
-node.appendChild(chips);
-if (stateCls === "bp-claimable") {
-node.addEventListener("click", (ev) => {
+node.appendChild(premRow);
+if (canReach && !claimed) node.addEventListener("click", (ev) => {
 ev.stopPropagation();
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 claimBattlePassReward(lv);
 });
-}
 track.appendChild(node);
 }
-const youTag = document.createElement("div");
-youTag.className = "bp-you-tag";
-youTag.textContent = "YOU";
-youTag.style.left = ((currentLevel - 0.5) * NODE_W) + "px";
-track.appendChild(youTag);
-const xpOrb = document.createElement("div");
-xpOrb.className = "bp-xp-orb";
-const xpShort = currentXP >= 1000000 ? (currentXP / 1000000).toFixed(currentXP >= 10000000 ? 0 : 1) + "M"
-: currentXP >= 1000 ? Math.round(currentXP / 1000) + "K" : String(currentXP);
-xpOrb.innerHTML = `<span class="bp-orb-lv">LV ${currentLevel}</span><span class="bp-orb-xp">${xpShort} XP</span>`;
-xpOrb.style.left = ((currentLevel - 0.5) * NODE_W) + "px";
-xpOrb.title = currentXP.toLocaleString("it-IT") + " XP";
-track.appendChild(xpOrb);
-const curNode = track.querySelector(".bp-node.bp-claimable") || track.querySelector(".bp-node.bp-current");
-if (curNode) {
-const body = track.closest(".missions-body") || track.parentElement;
-requestAnimationFrame(() => {
-body.scrollLeft = Math.max(0, curNode.offsetLeft - body.clientWidth * 0.4);
-});
-}
-if (!track.dataset.claimBound) {
-track.dataset.claimBound = "1";
-track.addEventListener("click", (e) => {
-const node = e.target.closest(".bp-node.bp-claimable");
-if (!node) return;
-if (window.ttCoreBridge) window.ttCoreBridge.playClick();
-claimBattlePassReward(Number(node.dataset.lv));
-});
-}
-const progFill = document.getElementById("bpProgressFill");
-const progText = document.getElementById("bpProgressText");
-if (progFill && progText) {
+const lvFrom = document.getElementById("bp2LvFrom");
+const lvTo = document.getElementById("bp2LvTo");
+const xpNums = document.getElementById("bp2XpNums");
+const xpFill = document.getElementById("bp2XpFill");
+const xpLeft = document.getElementById("bp2XpLeft");
+if (lvFrom && lvTo && xpNums && xpFill) {
 const reqNow = bpLevelXpRequirement(currentLevel);
 const reqNext = bpLevelXpRequirement(Math.min(BP_MAX_LEVEL, currentLevel + 1));
-const span = Math.max(1, reqNext - reqNow);
-const pct = currentLevel >= BP_MAX_LEVEL ? 100 : Math.max(0, Math.min(100, ((currentXP - reqNow) / span) * 100));
-progFill.style.width = pct.toFixed(1) + "%";
-progText.textContent = currentLevel >= BP_MAX_LEVEL
-? t("LIVELLO MAX", "MAX LEVEL")
-: t("ANCORA " + Math.max(0, reqNext - currentXP).toLocaleString("it-IT") + " XP AL LV " + (currentLevel + 1), Math.max(0, reqNext - currentXP).toLocaleString("en-US") + " XP TO LV " + (currentLevel + 1));
+lvFrom.textContent = currentLevel;
+lvTo.textContent = currentLevel >= BP_MAX_LEVEL ? currentLevel : currentLevel + 1;
+const curInBand = Math.max(0, currentXP - reqNow);
+const bandSpan = Math.max(1, reqNext - reqNow);
+xpNums.textContent = bp2CompactXP(curInBand) + " / " + bp2CompactXP(bandSpan) + " XP";
+const pct = currentLevel >= BP_MAX_LEVEL ? 100 : Math.max(0, Math.min(100, (curInBand / bandSpan) * 100));
+xpFill.style.width = pct.toFixed(1) + "%";
+if (xpLeft) xpLeft.textContent = currentLevel >= BP_MAX_LEVEL ? "MAX LEVEL REACHED" : bp2CompactXP(Math.max(0, reqNext - currentXP)) + " XP TO LEVEL " + (currentLevel + 1);
+}
+const nextCard = document.getElementById("bp2NextCard");
+if (nextCard) {
+let targetLv = null;
+for (let i = 1; i <= BP_MAX_LEVEL; i++) { if (!isClaimed(i)) { targetLv = i; break; } }
+if (targetLv === null) targetLv = BP_MAX_LEVEL;
+const rw = getBattlePassRewardsForLevel(targetLv);
+const isNext = targetLv <= currentLevel;
+nextCard.innerHTML = "";
+const tag = document.createElement("span");
+tag.className = "bp2-next-tag";
+tag.textContent = isNext ? "READY TO CLAIM" : "NEXT REWARD";
+const lbl = document.createElement("span");
+lbl.className = "bp2-next-lv";
+lbl.textContent = "LV " + targetLv;
+const icons = document.createElement("span");
+icons.className = "bp2-next-icons";
+rw.forEach(r => { const s = document.createElement("span"); s.className = "bp2-next-ic"; s.innerHTML = BP_ICONS[r.kind] || BP_ICONS.xp; s.title = r.label; icons.appendChild(s); });
+nextCard.appendChild(tag); nextCard.appendChild(lbl); nextCard.appendChild(icons);
+nextCard.classList.toggle("bp2-next-ready", isNext);
+nextCard.onclick = () => {
+const scroller = document.getElementById("bp2Scroller");
+const nodeEl = track.querySelector('.bp2-node[data-lv="' + targetLv + '"]');
+if (scroller && nodeEl) scroller.scrollTo({ left: nodeEl.offsetLeft - scroller.clientWidth / 2 + NODE_W / 2, behavior: "smooth" });
+};
+}
+const scroller = document.getElementById("bp2Scroller");
+if (scroller) {
+requestAnimationFrame(() => {
+const nodeEl = track.querySelector('.bp2-node.bp2-current');
+if (nodeEl) scroller.scrollTo({ left: Math.max(0, nodeEl.offsetLeft - scroller.clientWidth / 2 + NODE_W / 2), behavior: "auto" });
+});
+if (!scroller.dataset.bp2Bound) {
+scroller.dataset.bp2Bound = "1";
+const goNow = document.getElementById("bp2GoNow");
+const goNext = document.getElementById("bp2GoNext");
+if (goNow) goNow.addEventListener("click", () => {
+const nodeEl = track.querySelector('.bp2-node.bp2-current');
+if (nodeEl) scroller.scrollTo({ left: nodeEl.offsetLeft - scroller.clientWidth / 2 + NODE_W / 2, behavior: "smooth" });
+});
+if (goNext) goNext.addEventListener("click", () => {
+const nodeEl = track.querySelector('.bp2-node.bp2-current');
+if (nodeEl) scroller.scrollTo({ left: nodeEl.offsetLeft - scroller.clientWidth / 2 + NODE_W / 2, behavior: "smooth" });
+});
+}
 }
 }
 const INVENTORY_ART_SVGS = {
@@ -5799,6 +5878,17 @@ return null;
 window.ttProgressionEngine = {
 syncLevelMilestones,
 applyAllCosmetics,
+claimDailyGift() {
+const state = loadState();
+const today = getTodayDateKey();
+if (state.lastDailyClaimDate === today) return false;
+state.lastDailyClaimDate = today;
+saveState(state);
+updateAllAlertDots();
+grantBonusXPAnimated(10000, "+10,000 DAILY XP!");
+renderMissionsModal();
+return true;
+},
 attachEmojiPicker(targetContainer, inputEl) {
 if (!targetContainer || !inputEl) return;
 targetContainer.innerHTML = "";
@@ -5939,7 +6029,12 @@ renderMissionsModal();
 });
 }
 document.addEventListener("click", (e) => {
-if (e.target.closest("#missionsBtn")) {
+if (e.target.closest("#homeDailyGiftBtn")) {
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+if (window.ttProgressionEngine && window.ttProgressionEngine.claimDailyGift) {
+window.ttProgressionEngine.claimDailyGift();
+}
+} else if (e.target.closest("#missionsBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
 renderMissionsModal();
@@ -6069,7 +6164,7 @@ initTimeTapGame();
         if (!document.documentElement.hasAttribute("data-device-layout") ||
             document.documentElement.getAttribute("data-device-layout") !== "desktop") return;
         var modal = document.getElementById("battlePassModal");
-        var scroller = modal && modal.querySelector(".missions-body.bp-body");
+        var scroller = modal && modal.querySelector("#bp2Scroller");
         if (!modal || !scroller || modal.dataset.bpNav === "1") return;
         modal.dataset.bpNav = "1";
         var wrap = document.createElement("div");
