@@ -548,12 +548,12 @@ let cgSdkReady = false;
         }
         if (hasTouchInput && window.innerWidth <= 600) {
             if (window.innerWidth > window.innerHeight && window.innerHeight <= 500) {
-                return Math.max(100, Math.min(118, window.innerWidth * 0.195)) * getResponsiveScale();
+                return Math.max(112, Math.min(130, window.innerWidth * 0.215)) * getResponsiveScale();
             }
-            return Math.max(106, Math.min(136, window.innerWidth * 0.285)) * getResponsiveScale();
+            return Math.max(118, Math.min(150, window.innerWidth * 0.315)) * getResponsiveScale();
         }
         if (hasTouchInput || window.innerWidth <= 900) {
-            return Math.max(90, Math.min(114, window.innerWidth * 0.235)) * getResponsiveScale();
+            return Math.max(100, Math.min(126, window.innerWidth * 0.26)) * getResponsiveScale();
         }
         return 184;
     }
@@ -1621,7 +1621,7 @@ KeyJ: "J",
 KeyS: "S",
 KeyQ: "Q"
 };
-let baseButtonDuration = isDesktop ? 1200 : 1100;
+let baseButtonDuration = isDesktop ? 1400 : 1100;
 const SCORE_REWARD_MULTIPLIER = 1.35;
 const DESKTOP_GREEN_PROFILES = [
     { time: 0.500, points: 1000 },
