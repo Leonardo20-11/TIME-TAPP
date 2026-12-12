@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>TIME TAP</title>
-    <link rel="stylesheet" href="style.css?v=34">
+    <link rel="stylesheet" href="style.css?v=53">
 </head>
 <body>
       <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -117,18 +117,12 @@
                 <svg class="mission-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-mission"></use></svg>
                 <span id="missionsAlertDot" class="missions-alert-dot" style="display: none;">!</span>
             </button>
-            <button id="levelRewardsBtn" class="top-icon-btn level-rewards-trigger" aria-label="Level Rewards">
-                <svg class="star-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-star"></use></svg>
-            </button>
             <button id="inventoryBtn" class="top-icon-btn inventory-trigger" aria-label="Items">
                 <svg class="chest-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-chest"></use></svg>
                 <span id="inventoryAlertDot" class="missions-alert-dot" style="display: none;">!</span>
             </button>
             <button id="leaderboardBtn" class="top-icon-btn leaderboard-trigger" aria-label="Leaderboard">
                 <svg class="trophy-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-trophy"></use></svg>
-            </button>
-            <button id="accessoriesBtn" class="top-icon-btn accessories-trigger" aria-label="Accessories">
-                <svg class="wand-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-wand"></use></svg>
             </button>
             <button id="settingsBtn" class="top-icon-btn" aria-label="Settings">
                 <svg class="gear-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-gear"></use></svg>
@@ -165,6 +159,59 @@
         </div>
     </div>
      <div id="countdown">3</div>
+     <div id="tutorialOverlay" class="fullscreen-screen tutorial-overlay" style="display: none;">
+        <div class="tutorial-card">
+            <div class="tutorial-badge">TIME TAP</div>
+            <h1 id="tutorialTitle" class="tutorial-title">COME SI GIOCA!</h1>
+            <div class="tutorial-steps">
+                <div class="tutorial-step">
+                    <div class="tutorial-step-icon tutorial-icon-green">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#4ade80" stroke="#14532d" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="#bbf7d0"/></svg>
+                    </div>
+                    <div class="tutorial-step-text">
+                        <strong id="tutorialStep1Title">TAPPA I PULSANTI VERDI!</strong>
+                        <span id="tutorialStep1Desc">Ogni tocco aggiunge TEMPO e PUNTI alla partita.</span>
+                    </div>
+                </div>
+                <div class="tutorial-step">
+                    <div class="tutorial-step-icon tutorial-icon-red">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#fb4b5b" stroke="#4c0519" stroke-width="4"/><path d="M20 20l24 24M44 20L20 44" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
+                    </div>
+                    <div class="tutorial-step-text">
+                        <strong id="tutorialStep2Title">EVITA QUELLI ROSSI!</strong>
+                        <span id="tutorialStep2Desc">I pulsanti rossi tolgono tempo e azzerano la combo.</span>
+                    </div>
+                </div>
+                <div class="tutorial-step">
+                    <div class="tutorial-step-icon tutorial-icon-gold">
+                        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 23l16-2z" fill="#fde047" stroke="#a16207" stroke-width="3" stroke-linejoin="round"/></svg>
+                    </div>
+                    <div class="tutorial-step-text">
+                        <strong id="tutorialStep3Title">CONCATENA PER LA COMBO!</strong>
+                        <span id="tutorialStep3Desc">Combo alte = punti enormi. Se il timer arriva a 0, hai perso!</span>
+                    </div>
+                </div>
+            </div>
+            <div class="tutorial-demo">
+                <div class="demo-pad">
+                    <div class="demo-btn demo-btn-green">TAP!</div>
+                    <div class="demo-btn demo-btn-red">X</div>
+                    <div class="tutorial-hand" id="tutorialHand">
+                        <svg viewBox="0 0 64 64" aria-hidden="true">
+                            <path d="M20 58V30c0-2 1.5-4 4-4h16c2.5 0 4 2 4 4v28z" fill="#fde68a" stroke="#92400e" stroke-width="2.5" stroke-linejoin="round"/>
+                            <path d="M26 28V16c0-3 2-5 5-5s5 2 5 5v12" fill="#fde68a" stroke="#92400e" stroke-width="2.5" stroke-linejoin="round"/>
+                            <path d="M38 28V14c0-3 2-5 5-5s5 2 5 5v14" fill="#fcd34d" stroke="#92400e" stroke-width="2.5" stroke-linejoin="round"/>
+                            <path d="M50 30v28" stroke="#92400e" stroke-width="2.5" stroke-linecap="round"/>
+                            <path d="M24 34h20M24 42h20M24 50h20" stroke="#f59e0b" stroke-width="1.6" opacity=".7"/>
+                            <ellipse cx="32" cy="60" rx="14" ry="4" fill="#000" opacity=".25"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="demo-timer"><div class="demo-timer-fill"></div></div>
+            </div>
+            <button id="tutorialDoneBtn" class="action-green-btn tutorial-done-btn">GOT IT — LET'S PLAY!</button>
+        </div>
+    </div>
      <div id="accessoryOverlay" class="accessory-overlay" data-accessory="none" data-step="idle" aria-hidden="true">
         <div class="acc-stage">
             <div class="acc-f1">
@@ -177,7 +224,7 @@
                         <span class="acc-f1-light"></span>
                     </div>
                 </div>
-                <div class="acc-go-text">VIA!</div>
+                <div class="acc-go-text">VIA</div>
             </div>
             <div class="acc-pistol">
                 <svg class="acc-pistol-svg" viewBox="0 0 280 150" aria-hidden="true">
@@ -211,7 +258,7 @@
                 </svg>
                 <div class="acc-muzzle-flash"></div>
                 <div class="acc-smoke"><span></span><span></span><span></span></div>
-                <div class="acc-go-text">BANG!</div>
+                <div class="acc-go-text">BANG</div>
             </div>
             <div class="acc-hourglass">
                 <svg class="acc-hourglass-svg" viewBox="0 0 160 200" aria-hidden="true">
@@ -236,9 +283,17 @@
                     <rect x="70" y="92" width="20" height="14" rx="4" fill="#78350f" stroke="#451a03" stroke-width="2"/>
                     <path d="M60 42c2 22 8 36 15 48" stroke="#fff" stroke-width="5" opacity=".28" fill="none" stroke-linecap="round"/>
                     <path d="M110 46c-2 20-8 34-14 46" stroke="#fff" stroke-width="4" opacity=".2" fill="none" stroke-linecap="round"/>
+                    <path d="M55 32c0 24 10 42 23 55" stroke="#fff" stroke-width="2.4" opacity=".4" fill="none" stroke-linecap="round"/>
+                    <path d="M105 32c0 24-10 42-23 55" stroke="#7c5a1e" stroke-width="2.2" opacity=".3" fill="none" stroke-linecap="round"/>
+                    <rect x="37" y="11" width="86" height="4" rx="2" fill="#fff" opacity=".4"/>
+                    <rect x="37" y="185" width="86" height="4" rx="2" fill="#fff" opacity=".25"/>
+                    <rect x="24" y="192" width="112" height="7" rx="3.5" fill="url(#accGold)" stroke="#5e350c" stroke-width="1.5"/>
+                    <g fill="#fde68a"><circle cx="58" cy="160" r="1.7"/><circle cx="70" cy="164" r="1.5"/><circle cx="90" cy="164" r="1.6"/><circle cx="99" cy="159" r="1.4"/><circle cx="64" cy="168" r="1.4"/><circle cx="80" cy="170" r="1.6"/><circle cx="92" cy="168" r="1.3"/><circle cx="73" cy="172" r="1.2"/></g>
+                    <path d="M61 66l1.1 2.8 2.8 1.1-2.8 1.1-1.1 2.8-1.1-2.8-2.8-1.1 2.8-1.1z" fill="#fff" opacity=".85"/>
+                    <circle cx="80" cy="98" r="2.6" fill="#fff" opacity=".9"/><circle cx="80" cy="98" r="5" fill="#fde68a" opacity=".4"/>
                 </svg>
                 <div class="acc-sand-stream"><span class="acc-grain"></span><span class="acc-grain g2"></span><span class="acc-grain g3"></span></div>
-                <div class="acc-go-text">TIME!</div>
+                <div class="acc-go-text">TIME</div>
             </div>
             <div class="acc-basketball">
                 <svg class="acc-hoop-svg" viewBox="0 0 300 200" aria-hidden="true">
@@ -272,7 +327,7 @@
                     <ellipse cx="24" cy="22" rx="9" ry="5" fill="#fff" opacity=".35" transform="rotate(-25 24 22)"/>
                     <path d="M5 32h54M32 5c-11 8-11 46 0 54M32 5c11 8 11 46 0 54M11 15c13 9 29 9 42 0M11 49c13-9 29-9 42 0" stroke="#7c2d12" stroke-width="2.6" fill="none"/>
                 </svg>
-                <div class="acc-swish-text">SWISH!</div>
+                <div class="acc-swish-text">SWISH</div>
             </div>
             <div class="acc-bomb">
                 <svg class="acc-bomb-svg" viewBox="0 0 160 160" aria-hidden="true">
@@ -291,10 +346,14 @@
                     <circle class="acc-spark s2" cx="100" cy="8" r="13" fill="none" stroke="#f97316" stroke-width="2.5"/>
                     <circle cx="100" cy="8" r="3.2" fill="#fff"/>
                     <path d="M80 122l4.5 10 10 4.5-10 4.5-4.5 10-4.5-10-10-4.5 10-4.5z" fill="#fbbf24" opacity=".85"/>
+                    <ellipse cx="62" cy="60" rx="14" ry="20" fill="#e2e8f0" opacity=".14" transform="rotate(-15 62 60)"/>
+                    <path d="M30 88a52 52 0 0 1 100 0" fill="none" stroke="#f87171" stroke-width="6" stroke-dasharray="10 8" opacity=".55"/>
+                    <path d="M28 96a52 52 0 0 0 104 0" fill="none" stroke="#f87171" stroke-width="6" stroke-dasharray="10 8" opacity=".55"/>
+                    <rect x="74" y="34" width="12" height="5" rx="2.5" fill="#fbbf24" opacity=".9"/>
                 </svg>
                 <div class="acc-explosion"></div>
                 <div class="acc-debris"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                <div class="acc-go-text">BOOM!</div>
+                <div class="acc-go-text">BOOM</div>
             </div>
         </div>
      </div>
@@ -315,6 +374,9 @@
                 <circle id="timerRingProgress" class="timer-ring-progress" cx="75" cy="75" r="68"></circle>
             </svg>
             <div id="timerCircle">2.5</div>
+            <div class="chrono-orbit" id="chronoOrbit" data-tier="0" aria-hidden="true">
+                <div class="chrono-core"><div class="chrono-core-inner"></div><div class="chrono-core-glint"></div></div>
+            </div>
         </div>
         <svg class="freeze-crystal-frame" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <defs>
@@ -478,24 +540,25 @@
         </div>
     </div>
 
-    <div id="levelRewardsModal" class="fullscreen-modal">
+    <div id="battlePassModal" class="fullscreen-modal">
         <div class="fullscreen-header">
             <div class="header-title-group">
                 <svg class="star-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-star"></use></svg>
-                <h2>LEVEL REWARDS</h2>
+                <h2>BATTLE PASS</h2>
             </div>
-            <button id="closeLevelRewardsBtn" class="close-fullscreen-btn">X</button>
+            <button id="closeBattlePassBtn" class="close-fullscreen-btn">X</button>
         </div>
-        <div class="missions-body">
+        <div class="missions-body bp-body">
             <div class="level-rewards-guide">
-                <div class="guide-title">MILESTONE REWARDS (MAX 10 ITEMS)</div>
+                <div class="guide-title">CLAIM EVERY LEVEL REWARD</div>
                 <div class="guide-pills-row">
-                    <span class="guide-pill">EVERY 10 LV: +2 CONTINUE</span>
-                    <span class="guide-pill">EVERY 25 LV: +15% XP BOOST</span>
-                    <span class="guide-pill gold-guide">EVERY 20 LV: LUXURY CHEST</span>
+                    <span class="guide-pill gold-guide">CLICK THE GLOWING ICONS TO CLAIM</span>
+                    <span class="guide-pill">LEVEL 25+: ULTRA RARE CHEST</span>
+                    <span class="guide-pill">EVERY 20 LV: CONTINUE + CHEST</span>
                 </div>
             </div>
-            <div id="levelRewardsListContainer" class="level-rewards-list"></div>
+            <div class="bp-progress"><div id="bpProgressFill" class="bp-progress-fill"></div><span id="bpProgressText" class="bp-progress-text"></span></div>
+            <div id="battlePassTrack" class="bp-track"></div>
         </div>
     </div>
 
@@ -517,25 +580,6 @@
                 </div>
             </div>
             <div id="inventoryGridContainer" class="inventory-grid"></div>
-        </div>
-    </div>
-
-    <div id="accessoriesModal" class="fullscreen-modal">
-        <div class="fullscreen-header">
-            <div class="header-title-group">
-                <svg class="wand-css-icon" viewBox="0 0 64 64" aria-hidden="true"><use href="#icon-wand"></use></svg>
-                <h2>ACCESSORIES</h2>
-            </div>
-            <button id="closeAccessoriesBtn" class="close-fullscreen-btn">X</button>
-        </div>
-        <div class="missions-body accessories-body">
-            <div class="level-rewards-guide">
-                <div class="guide-title">START ANIMATIONS</div>
-                <div class="guide-pills-row">
-                    <span class="guide-pill gold-guide">UNLOCK THEM IN ULTRA RARE CHESTS</span>
-                </div>
-            </div>
-            <div id="accessoriesList" class="accessories-list"></div>
         </div>
     </div>
 
@@ -606,6 +650,13 @@
                                 <path d="m120 83 0 18m-9-11 18 0" stroke="#fff" stroke-width="1.4" opacity=".72"/>
                                 <circle cx="120" cy="92" r="2.2" fill="#fff"/>
                             </g>
+                        </g>
+                        <g pointer-events="none">
+                            <path d="M203 62l14 13v79q0 10-10 10h-9V62z" fill="#1a0d05" opacity=".28"/>
+                            <path d="M37 62 23 75v80q0 10 10 10h9V62z" fill="#fff7dd" opacity=".07"/>
+                            <rect x="26" y="149" width="188" height="15" rx="7.5" fill="#000" opacity=".3"/>
+                            <path d="M34 46q86-24 172 0" fill="none" stroke="#fff" stroke-width="9" opacity=".12" stroke-linecap="round"/>
+                            <path d="M60 158h120" stroke="#000" stroke-width="5" opacity=".2" stroke-linecap="round"/>
                         </g>
                     </svg>
                 </div>
@@ -689,7 +740,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=34"></script>
+    <script src="script.js?v=53"></script>
 </body>
 </html>
 

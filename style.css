@@ -9160,3 +9160,1410 @@ html[data-device-layout="desktop"] #menu .block-letter {
     0% { background-position: 0% 50%; }
     100% { background-position: 220% 50%; }
 }
+
+/* ============================================================
+   14. TUTORIAL PRIMO ACCESSO + CHRONO CORE + EXTRA REALISM
+   ============================================================ */
+
+/* --- Tutorial overlay --- */
+.tutorial-overlay {
+    z-index: 3200;
+    background:
+        radial-gradient(ellipse at 50% 18%, rgba(34, 211, 238, 0.14), transparent 55%),
+        radial-gradient(ellipse at 50% 90%, rgba(167, 139, 250, 0.16), transparent 55%),
+        rgba(4, 8, 20, 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow-y: auto;
+}
+.tutorial-card {
+    width: min(560px, 96vw);
+    max-height: 94vh;
+    overflow-y: auto;
+    text-align: center;
+    padding: 22px 22px 26px;
+    border-radius: 28px;
+    background: linear-gradient(165deg, rgba(21, 30, 58, 0.92), rgba(9, 13, 30, 0.94));
+    border: 2px solid rgba(103, 232, 249, 0.45);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), 0 0 50px rgba(34, 211, 238, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    animation: ttModalPop 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.tutorial-badge {
+    display: inline-block;
+    font-family: "Orbitron", "Chakra Petch", sans-serif;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: #a5f3fc;
+    border: 1px solid rgba(103, 232, 249, 0.5);
+    border-radius: 999px;
+    padding: 4px 14px;
+    margin-bottom: 8px;
+    background: rgba(34, 211, 238, 0.08);
+}
+.tutorial-title {
+    font-family: "Orbitron", "Chakra Petch", sans-serif;
+    font-size: clamp(22px, 5.4vw, 34px);
+    margin: 0 0 14px;
+    background: linear-gradient(90deg, #67e8f9, #a78bfa, #f472b6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+    letter-spacing: 1px;
+}
+.tutorial-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    text-align: left;
+    margin-bottom: 16px;
+}
+.tutorial-step {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    min-width: 0;
+}
+.tutorial-step-icon {
+    width: 46px;
+    height: 46px;
+    flex: 0 0 46px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.tutorial-step-icon svg { width: 30px; height: 30px; }
+.tutorial-icon-green { background: radial-gradient(circle at 35% 30%, #86efac, #16a34a 75%); }
+.tutorial-icon-red { background: radial-gradient(circle at 35% 30%, #fda4af, #dc2626 75%); }
+.tutorial-icon-gold { background: radial-gradient(circle at 35% 30%, #fef08a, #d97706 75%); }
+.tutorial-step-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tutorial-step-text strong {
+    font-family: "Orbitron", "Chakra Petch", sans-serif;
+    font-size: clamp(12px, 3.4vw, 15px);
+    letter-spacing: 0.6px;
+    color: #f1f5f9;
+    overflow-wrap: anywhere;
+}
+.tutorial-step-text span {
+    font-size: clamp(11px, 3vw, 13px);
+    color: #cbd5e1;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+.tutorial-demo {
+    position: relative;
+    height: 150px;
+    border-radius: 18px;
+    margin-bottom: 16px;
+    background:
+        linear-gradient(rgba(103, 232, 249, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(103, 232, 249, 0.05) 1px, transparent 1px),
+        rgba(2, 6, 23, 0.65);
+    background-size: 26px 26px;
+    border: 1px solid rgba(103, 232, 249, 0.22);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.demo-pad { position: relative; width: min(300px, 86%); height: 120px; }
+.demo-btn {
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-family: "Orbitron", sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    color: #052e16;
+    border: 4px solid #14532d;
+}
+.demo-btn-green {
+    left: 18%;
+    top: 50%;
+    transform: translateY(-50%);
+    background: radial-gradient(circle at 35% 30%, #bbf7d0, #4ade80 55%, #16a34a);
+    box-shadow: 0 0 26px rgba(74, 222, 128, 0.85), inset 0 -8px 0 rgba(0, 0, 0, 0.18);
+    animation: demoBtnPulse 1.1s ease-in-out infinite;
+}
+.demo-btn-red {
+    right: 18%;
+    top: 50%;
+    transform: translateY(-50%) scale(0.82);
+    background: radial-gradient(circle at 35% 30%, #fecaca, #f87171 55%, #b91c1c);
+    border-color: #4c0519;
+    color: #fff;
+    opacity: 0.75;
+}
+@keyframes demoBtnPulse {
+    0%, 100% { box-shadow: 0 0 18px rgba(74, 222, 128, 0.6), inset 0 -8px 0 rgba(0, 0, 0, 0.18); }
+    50% { box-shadow: 0 0 42px rgba(74, 222, 128, 1), inset 0 -8px 0 rgba(0, 0, 0, 0.18); }
+}
+.tutorial-hand {
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    left: calc(18% + 4px);
+    top: 50%;
+    transform: translate(-50%, -58%);
+    animation: tutorialTap 0.9s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+    z-index: 3;
+}
+.tutorial-hand svg { width: 100%; height: 100%; }
+@keyframes tutorialTap {
+    0%, 100% { transform: translate(-50%, -58%) scale(1); }
+    45% { transform: translate(-50%, -30%) scale(0.9); }
+    60% { transform: translate(-50%, -24%) scale(0.86); }
+}
+.demo-timer {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+.demo-timer-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #4ade80, #22d3ee);
+    animation: demoTimerDrain 3.2s linear infinite;
+}
+@keyframes demoTimerDrain {
+    0% { width: 100%; }
+    80% { width: 12%; }
+    100% { width: 100%; }
+}
+.tutorial-done-btn {
+    width: 100%;
+    font-size: clamp(15px, 4vw, 19px);
+    padding: 14px 10px;
+    letter-spacing: 1px;
+}
+@media (max-height: 620px) {
+    .tutorial-card { padding: 14px 16px 18px; }
+    .tutorial-demo { height: 110px; }
+    .tutorial-step { padding: 7px 10px; }
+}
+
+/* --- Chrono Core: cristallo firma che orbita il timer --- */
+.chrono-orbit {
+    position: absolute;
+    inset: -6%;
+    pointer-events: none;
+    z-index: 6;
+    animation: chronoSpin 9s linear infinite;
+}
+@keyframes chronoSpin { to { transform: rotate(360deg); } }
+.chrono-core {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateX(-50%) rotate(45deg);
+    border-radius: 4px;
+    background: conic-gradient(from 0deg, #67e8f9, #a78bfa, #f472b6, #67e8f9);
+    box-shadow: 0 0 10px rgba(103, 232, 249, 0.8), 0 0 24px rgba(167, 139, 250, 0.5);
+    transition: box-shadow 0.3s ease;
+}
+.chrono-core-inner {
+    position: absolute;
+    inset: 3px;
+    border-radius: 2px;
+    background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(125,211,252,.35));
+}
+.chrono-core-glint {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px #fff;
+}
+.chrono-orbit[data-tier="1"] .chrono-core { box-shadow: 0 0 14px rgba(125,211,252,.95), 0 0 30px rgba(56,189,248,.6); }
+.chrono-orbit[data-tier="2"] .chrono-core { box-shadow: 0 0 14px rgba(167,139,250,.95), 0 0 30px rgba(139,92,246,.65); }
+.chrono-orbit[data-tier="3"] .chrono-core { box-shadow: 0 0 16px rgba(244,114,182,.95), 0 0 34px rgba(236,72,153,.7); }
+.chrono-orbit[data-tier="4"] .chrono-core {
+    box-shadow: 0 0 18px rgba(253,224,71,1), 0 0 40px rgba(251,191,36,.85);
+    animation: chronoCoreSpin 3s linear infinite;
+}
+@keyframes chronoCoreSpin { to { filter: hue-rotate(360deg); } }
+.chrono-orbit.chrono-pulse .chrono-core { animation: chronoPulse 0.38s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes chronoPulse {
+    0% { transform: translateX(-50%) rotate(45deg) scale(1); }
+    45% { transform: translateX(-50%) rotate(45deg) scale(1.8); }
+    100% { transform: translateX(-50%) rotate(45deg) scale(1); }
+}
+@media (max-width: 420px) {
+    .chrono-core { width: 14px; height: 14px; }
+}
+
+/* --- F1 gantry: dettagli extra --- */
+.acc-f1-gantry::after {
+    content: "";
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    bottom: -12px;
+    height: 10px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #3f3f46, #18181b);
+    border: 2px solid #27272a;
+    box-shadow: 0 6px 14px rgba(0,0,0,.5);
+}
+.acc-f1-light::before {
+    content: "";
+    position: absolute;
+    top: 14%;
+    left: 18%;
+    width: 26%;
+    height: 18%;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.5);
+    filter: blur(1px);
+    pointer-events: none;
+}
+.accessory-overlay[data-accessory="f1"][data-step="3"] .acc-f1-gantry,
+.accessory-overlay[data-accessory="f1"][data-step="2"] .acc-f1-gantry,
+.accessory-overlay[data-accessory="f1"][data-step="1"] .acc-f1-gantry {
+    box-shadow: 0 24px 70px rgba(0,0,0,.7), 0 0 70px rgba(239,68,68,.4), inset 0 2px 0 rgba(255,255,255,.08), inset 0 -14px 30px rgba(0,0,0,.6);
+}
+
+/* ============================================================
+   15. BATTLE PASS + COUNTDOWN FX + ACCESSORI FINALI
+   ============================================================ */
+
+/* --- Accesso Battle Pass dal widget livello --- */
+#homeXpWidget { cursor: pointer; pointer-events: auto !important; }
+
+/* --- Battle Pass track (stile Brawl Stars luminoso) --- */
+.bp-body { position: relative; }
+.bp-track {
+    position: relative;
+    width: 100%;
+    margin-top: 8px;
+}
+.bp-center-line {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 9px;
+    transform: translateX(-50%);
+    border-radius: 999px;
+    background: linear-gradient(180deg, #22d3ee, #818cf8, #c084fc, #f472b6, #fbbf24);
+    opacity: 0.55;
+    box-shadow: 0 0 22px rgba(103, 232, 249, 0.55), 0 0 44px rgba(167, 139, 250, 0.3);
+}
+.bp-node {
+    position: absolute;
+    top: 0;
+    width: 47%;
+    height: 74px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+.bp-left { left: 0; justify-content: flex-end; flex-direction: row-reverse; }
+.bp-right { right: 0; justify-content: flex-start; }
+.bp-medal {
+    width: 58px;
+    height: 58px;
+    flex: 0 0 58px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-family: "Orbitron", sans-serif;
+    font-weight: 800;
+    font-size: 17px;
+    color: #e0f2fe;
+    background: radial-gradient(circle at 34% 28%, #475569, #1e293b 70%);
+    border: 3px solid #334155;
+    box-shadow: 0 6px 16px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.15);
+    position: relative;
+    z-index: 2;
+}
+.bp-medal::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    border: 2px dashed rgba(148, 163, 184, 0.4);
+}
+.bp-past .bp-medal {
+    background: radial-gradient(circle at 34% 28%, #fef9c3, #f59e0b 60%, #b45309);
+    border-color: #fde047;
+    color: #451a03;
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.65), inset 0 2px 0 rgba(255,255,255,.5);
+}
+.bp-past .bp-medal::after { border-color: rgba(253, 224, 71, 0.7); }
+.bp-future .bp-medal { opacity: 0.55; filter: saturate(0.4); }
+.bp-current .bp-medal {
+    width: 70px;
+    height: 70px;
+    flex-basis: 70px;
+    font-size: 21px;
+    background: radial-gradient(circle at 34% 28%, #a5f3fc, #22d3ee 55%, #0e7490);
+    border-color: #67e8f9;
+    color: #083344;
+    box-shadow: 0 0 26px rgba(103, 232, 249, 0.95), 0 0 60px rgba(34, 211, 238, 0.5), inset 0 2px 0 rgba(255,255,255,.6);
+    animation: bpCurrentPulse 1.6s ease-in-out infinite;
+}
+@keyframes bpCurrentPulse {
+    0%, 100% { box-shadow: 0 0 22px rgba(103,232,249,.9), 0 0 50px rgba(34,211,238,.45), inset 0 2px 0 rgba(255,255,255,.6); }
+    50% { box-shadow: 0 0 38px rgba(103,232,249,1), 0 0 90px rgba(167,139,250,.7), inset 0 2px 0 rgba(255,255,255,.6); }
+}
+.bp-milestone .bp-medal { border-width: 4px; }
+.bp-milestone.bp-past .bp-medal { border-color: #f472b6; box-shadow: 0 0 20px rgba(244,114,182,.7); }
+.bp-milestone.bp-current .bp-medal { border-color: #f472b6; }
+.bp-milestone.bp-future .bp-medal { border-color: #7c3aed; }
+.bp-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    align-items: flex-start;
+}
+.bp-left .bp-chips { align-items: flex-end; }
+.bp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: "Chakra Petch", "Orbitron", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bp-chip svg { width: 14px; height: 14px; flex: 0 0 14px; }
+.bp-chip-xp { background: rgba(14, 165, 233, 0.22); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.55); }
+.bp-chip-chest { background: rgba(180, 83, 9, 0.28); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.6); }
+.bp-chip-continue { background: rgba(190, 24, 93, 0.3); color: #fbcfe8; border: 1px solid rgba(244, 114, 182, 0.6); }
+.bp-chip-boost { background: rgba(126, 34, 206, 0.32); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.6); }
+.bp-chip-ultra { background: linear-gradient(90deg, rgba(34,211,238,.3), rgba(167,139,250,.35)); color: #e0f7ff; border: 1px solid rgba(103,232,249,.7); box-shadow: 0 0 12px rgba(34,211,238,.4); }
+.bp-chip-star { background: rgba(161, 98, 7, 0.3); color: #fef9c3; border: 1px solid rgba(253,224,71,.6); }
+.bp-future .bp-chip { opacity: 0.5; }
+.bp-you-tag {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: "Orbitron", sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #042f2e;
+    background: linear-gradient(90deg, #67e8f9, #a78bfa);
+    padding: 3px 12px;
+    border-radius: 999px;
+    box-shadow: 0 0 18px rgba(103,232,249,.8);
+    z-index: 5;
+    pointer-events: none;
+    animation: bpYouBob 1.8s ease-in-out infinite;
+}
+@keyframes bpYouBob { 0%,100% { transform: translate(-50%,-50%); } 50% { transform: translate(-50%,-64%); } }
+@media (max-width: 560px) {
+    .bp-node { width: 44%; gap: 6px; }
+    .bp-medal { width: 48px; height: 48px; flex-basis: 48px; font-size: 14px; }
+    .bp-current .bp-medal { width: 58px; height: 58px; flex-basis: 58px; font-size: 17px; }
+    .bp-chip { font-size: 10px; padding: 3px 7px; }
+    .bp-you-tag { font-size: 9px; padding: 2px 9px; }
+}
+
+/* --- Countdown 3-2-1-GO: fullscreen illuminato --- */
+#countdown { isolation: isolate; }
+#countdown::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 120vmin;
+    height: 120vmin;
+    transform: translate(-50%, -50%);
+    z-index: -1;
+    pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.10) 0deg 5deg, transparent 5deg 16deg);
+    -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 60%);
+    mask-image: radial-gradient(circle, #000 0%, transparent 60%);
+    animation: ttCdRays 7s linear infinite;
+}
+@keyframes ttCdRays { to { transform: translate(-50%, -50%) rotate(360deg); } }
+#countdown::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 70vmin;
+    height: 70vmin;
+    transform: translate(-50%, -50%);
+    z-index: -2;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(125, 211, 252, 0.4), rgba(167, 139, 250, 0.18) 45%, transparent 70%);
+    filter: blur(28px);
+    animation: ttCdGlow 0.9s ease-in-out infinite alternate;
+}
+@keyframes ttCdGlow {
+    0% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.92); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+}
+#countdown[data-cd-step="GO!"] {
+    color: #4ade80 !important;
+    -webkit-text-stroke-color: #14532d !important;
+    text-shadow: 0 0 60px rgba(74, 222, 128, 1), 0 0 120px rgba(74, 222, 128, 0.6), 0 8px 0 #14532d, 0 18px 40px rgba(0,0,0,.6) !important;
+}
+#countdown[data-cd-step="1"] { color: #f87171 !important; }
+#countdown[data-cd-step="2"] { color: #facc15 !important; }
+#countdown[data-cd-step="3"] { color: #7dd3fc !important; }
+
+/* --- Accessori: card più impeccabili --- */
+.accessory-card {
+    position: relative;
+    overflow: hidden;
+}
+.accessory-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(120deg, rgba(255,255,255,0.10), transparent 35%, transparent 65%, rgba(255,255,255,0.05));
+    pointer-events: none;
+}
+.accessory-card.owned {
+    box-shadow: 0 0 24px rgba(52, 211, 153, 0.45), inset 0 0 30px rgba(52, 211, 153, 0.12), 0 10px 26px rgba(0,0,0,.4);
+}
+.accessory-art {
+    background: radial-gradient(circle at 50% 30%, rgba(103, 232, 249, 0.12), rgba(2, 6, 23, 0.55) 75%);
+}
+.accessory-card:not(.owned) .accessory-art { filter: saturate(0.55) brightness(0.8); }
+.accessory-card.owned .accessory-art { filter: none; }
+.accessories-list { gap: 16px; }
+
+/* --- Bacchetta: scintilla animata --- */
+.wand-css-icon { animation: wandTwinkle 2.8s ease-in-out infinite; }
+@keyframes wandTwinkle {
+    0%, 100% { filter: drop-shadow(0 2px 4px rgba(2,8,22,.5)) brightness(1); }
+    50% { filter: drop-shadow(0 2px 10px rgba(253,224,71,.9)) brightness(1.25); }
+}
+
+/* --- Battle Pass v2: tacche, orbita XP, ricompense a icone --- */
+.bp-tick {
+    position: absolute;
+    left: 50%;
+    width: 16px;
+    height: 3px;
+    transform: translate(-50%, -50%);
+    border-radius: 2px;
+    background: rgba(226, 232, 240, 0.5);
+    z-index: 1;
+    pointer-events: none;
+}
+.bp-tick-big {
+    width: 26px;
+    height: 4px;
+    background: linear-gradient(90deg, #fde047, #f472b6);
+    box-shadow: 0 0 8px rgba(253, 224, 71, 0.6);
+}
+.bp-xp-orb {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    background: radial-gradient(circle at 34% 28%, #a5f3fc, #0891b2 60%, #164e63);
+    border: 3px solid #67e8f9;
+    box-shadow: 0 0 24px rgba(103, 232, 249, 0.95), 0 0 60px rgba(34, 211, 238, 0.55), inset 0 2px 0 rgba(255,255,255,.55);
+    pointer-events: none;
+    animation: bpOrbPulse 1.8s ease-in-out infinite;
+}
+@keyframes bpOrbPulse {
+    0%, 100% { box-shadow: 0 0 20px rgba(103,232,249,.9), 0 0 50px rgba(34,211,238,.5), inset 0 2px 0 rgba(255,255,255,.55); }
+    50% { box-shadow: 0 0 36px rgba(103,232,249,1), 0 0 90px rgba(167,139,250,.75), inset 0 2px 0 rgba(255,255,255,.55); }
+}
+.bp-orb-lv {
+    font-family: "Orbitron", sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: #083344;
+    letter-spacing: 0.5px;
+}
+.bp-orb-xp {
+    font-family: "Chakra Petch", sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    color: #cffafe;
+    text-shadow: 0 1px 2px rgba(0,0,0,.4);
+    white-space: nowrap;
+}
+/* Chip -> medaglione icona senza testo */
+.bp-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    max-width: 150px;
+}
+.bp-left .bp-chips { justify-content: flex-end; }
+.bp-chip {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    font-size: 0;
+    overflow: visible;
+    box-shadow: 0 3px 10px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: transform .15s ease;
+}
+.bp-chip svg { width: 19px; height: 19px; }
+.bp-chip-xp { background: radial-gradient(circle at 35% 30%, #7dd3fc, #0284c7 75%); border: 2px solid #e0f2fe; }
+.bp-chip-chest { background: radial-gradient(circle at 35% 30%, #fcd34d, #b45309 75%); border: 2px solid #fef3c7; }
+.bp-chip-continue { background: radial-gradient(circle at 35% 30%, #f9a8d4, #be185d 75%); border: 2px solid #fce7f3; }
+.bp-chip-boost { background: radial-gradient(circle at 35% 30%, #d8b4fe, #7e22ce 75%); border: 2px solid #f3e8ff; }
+.bp-chip-ultra {
+    background: conic-gradient(from 0deg, #22d3ee, #a78bfa, #f472b6, #22d3ee);
+    border: 2px solid #e0f7ff;
+    box-shadow: 0 0 14px rgba(34,211,238,.8), 0 3px 10px rgba(0,0,0,.45);
+}
+.bp-chip-star { background: radial-gradient(circle at 35% 30%, #fef08a, #a16207 75%); border: 2px solid #fefce8; }
+.bp-future .bp-chip { opacity: 0.45; filter: saturate(0.4); }
+@media (max-width: 560px) {
+    .bp-chip { width: 26px; height: 26px; flex-basis: 26px; }
+    .bp-chip svg { width: 15px; height: 15px; }
+    .bp-chips { max-width: 110px; gap: 4px; }
+    .bp-xp-orb { width: 62px; height: 62px; }
+    .bp-orb-lv { font-size: 11px; }
+    .bp-orb-xp { font-size: 8px; }
+}
+
+/* --- Battle Pass v3: linea orizzontale, pallini, reward sotto --- */
+#battlePassModal .missions-body {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+.bp-track {
+    position: relative;
+    height: 196px;
+    flex: 0 0 auto;
+}
+.bp-center-line {
+    left: 0 !important;
+    right: 0;
+    bottom: auto !important;
+    width: auto !important;
+    height: 10px !important;
+    transform: none !important;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22d3ee, #818cf8, #c084fc, #f472b6, #fbbf24);
+    opacity: 0.6;
+    box-shadow: 0 0 22px rgba(103, 232, 249, 0.55), 0 0 44px rgba(167, 139, 250, 0.3);
+}
+.bp-tick {
+    top: 53px;
+    left: auto;
+    width: 3px;
+    height: 18px;
+    transform: translateX(-50%);
+    background: rgba(226, 232, 240, 0.55);
+    border-radius: 2px;
+}
+.bp-tick-big {
+    top: 50px;
+    width: 4px;
+    height: 24px;
+    background: linear-gradient(180deg, #fde047, #f472b6);
+    box-shadow: 0 0 10px rgba(253, 224, 71, 0.7);
+}
+.bp-node {
+    top: 0 !important;
+    width: 88px;
+    height: auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    transform: none;
+    padding-top: 40px;
+}
+.bp-alt .bp-medal { transform: translateY(-9px); }
+.bp-medal {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    font-size: 12px;
+    border-width: 3px;
+}
+.bp-medal::after { inset: -6px; border-width: 2px; }
+.bp-medal-lv { font-size: 12px; }
+.bp-current .bp-medal {
+    width: 52px;
+    height: 52px;
+    flex-basis: 52px;
+    font-size: 15px;
+    margin-top: -5px;
+}
+.bp-chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    margin-top: 10px;
+    max-width: 84px;
+}
+.bp-xp-orb {
+    top: 62px !important;
+    transform: translate(-50%, -50%);
+    width: 76px;
+    height: 76px;
+    z-index: 7;
+}
+.bp-you-tag {
+    top: 8px !important;
+    transform: translateX(-50%);
+    font-size: 10px;
+    padding: 2px 10px;
+}
+@media (max-width: 560px) {
+    .bp-node { width: 72px; padding-top: 36px; }
+    .bp-medal { width: 36px; height: 36px; flex-basis: 36px; font-size: 10px; }
+    .bp-current .bp-medal { width: 44px; height: 44px; flex-basis: 44px; font-size: 12px; }
+    .bp-chip { width: 26px; height: 26px; flex-basis: 26px; }
+    .bp-chip svg { width: 15px; height: 15px; }
+    .bp-xp-orb { width: 62px; height: 62px; }
+    .bp-orb-lv { font-size: 11px; }
+    .bp-orb-xp { font-size: 8px; }
+    .bp-tick { top: 53px; height: 16px; }
+    .bp-tick-big { top: 51px; height: 20px; }
+}
+
+/* --- Battle Pass v4: modale compatta, sfondo vivo, linea scorrevole, icone grandi --- */
+#battlePassModal {
+    width: min(720px, 95vw);
+    height: min(620px, 86dvh);
+    margin: auto;
+    border-radius: 30px;
+    border: 1.5px solid rgba(125, 211, 252, 0.38);
+    box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.65),
+        0 0 70px rgba(56, 189, 248, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 50% -12%, rgba(56, 189, 248, 0.30), transparent 55%),
+        radial-gradient(ellipse at 88% 112%, rgba(167, 139, 250, 0.26), transparent 55%),
+        radial-gradient(ellipse at 8% 100%, rgba(244, 114, 182, 0.14), transparent 50%),
+        linear-gradient(165deg, #0a1130 0%, #170b38 55%, #060d22 100%);
+}
+#battlePassModal::before {
+    content: "";
+    position: absolute;
+    inset: -25%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 22% 30%, rgba(34, 211, 238, 0.20), transparent 26%),
+        radial-gradient(circle at 78% 62%, rgba(192, 132, 252, 0.18), transparent 28%),
+        radial-gradient(circle at 55% 88%, rgba(251, 191, 36, 0.10), transparent 24%);
+    filter: blur(30px);
+    animation: bpDrift 16s ease-in-out infinite alternate;
+}
+@keyframes bpDrift {
+    0%   { transform: translate3d(-3%, -2%, 0) scale(1); }
+    100% { transform: translate3d(3%, 3%, 0) scale(1.08); }
+}
+#battlePassModal .fullscreen-header,
+#battlePassModal .missions-body { position: relative; z-index: 1; }
+#battlePassModal .missions-body { background: transparent !important; }
+
+/* Linea centrale: scorrevole, doppio nucleo, glow intenso */
+.bp-center-line {
+    height: 13px !important;
+    opacity: 0.9;
+    background: linear-gradient(90deg, #22d3ee, #818cf8, #c084fc, #f472b6, #fbbf24, #22d3ee);
+    background-size: 220% 100%;
+    animation: bpLineFlow 7s linear infinite;
+    box-shadow:
+        0 0 26px rgba(129, 140, 248, 0.85),
+        0 0 60px rgba(34, 211, 238, 0.45),
+        inset 0 0 14px rgba(255, 255, 255, 0.35);
+}
+.bp-center-line::after {
+    content: "";
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: 50%;
+    height: 3px;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), transparent);
+    animation: bpCoreShimmer 3.2s ease-in-out infinite alternate;
+}
+@keyframes bpLineFlow { to { background-position: 220% 0; } }
+@keyframes bpCoreShimmer {
+    0%   { opacity: 0.35; }
+    100% { opacity: 1; }
+}
+
+/* Icone ricompensa: medaglioni grandi e lucidi */
+.bp-chips { gap: 6px; max-width: 92px; }
+.bp-chip {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    padding: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border-width: 2px;
+    box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        0 0 12px rgba(255, 255, 255, 0.08);
+    transition: transform 0.15s ease;
+}
+.bp-chip:hover { transform: scale(1.15); }
+.bp-chip svg { width: 21px; height: 21px; flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.bp-chip-xp {
+    background: radial-gradient(circle at 32% 28%, #bae6fd, #0369a1 78%);
+    border-color: #7dd3fc;
+    box-shadow: 0 4px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.45), 0 0 14px rgba(56,189,248,.75);
+}
+.bp-chip-chest {
+    background: radial-gradient(circle at 32% 28%, #fde68a, #92400e 78%);
+    border-color: #fbbf24;
+    box-shadow: 0 4px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.45), 0 0 14px rgba(251,191,36,.7);
+}
+.bp-chip-continue {
+    background: radial-gradient(circle at 32% 28%, #fbcfe8, #9d174d 78%);
+    border-color: #f472b6;
+    box-shadow: 0 4px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.45), 0 0 14px rgba(244,114,182,.7);
+}
+.bp-chip-boost {
+    background: radial-gradient(circle at 32% 28%, #e9d5ff, #6b21a8 78%);
+    border-color: #c084fc;
+    box-shadow: 0 4px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.45), 0 0 14px rgba(192,132,252,.7);
+}
+.bp-chip-ultra {
+    background: radial-gradient(circle at 32% 28%, #cffafe, #155e75 78%);
+    border-color: #67e8f9;
+    box-shadow: 0 4px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5), 0 0 18px rgba(34,211,238,.85), 0 0 26px rgba(167,139,250,.5);
+    animation: bpUltraChip 2s ease-in-out infinite;
+}
+@keyframes bpUltraChip {
+    0%, 100% { box-shadow: 0 4px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5), 0 0 14px rgba(34,211,238,.7), 0 0 20px rgba(167,139,250,.4); }
+    50%      { box-shadow: 0 4px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5), 0 0 22px rgba(34,211,238,1), 0 0 34px rgba(167,139,250,.7); }
+}
+.bp-chip-star {
+    background: radial-gradient(circle at 32% 28%, #fef9c3, #a16207 78%);
+    border-color: #fde047;
+    box-shadow: 0 4px 12px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.45), 0 0 14px rgba(253,224,71,.7);
+}
+.bp-future .bp-chip { opacity: 0.55; }
+
+@media (max-width: 560px) {
+    #battlePassModal { width: 96vw; height: 90dvh; border-radius: 22px; }
+    .bp-chip { width: 30px; height: 30px; flex-basis: 30px; }
+    .bp-chip svg { width: 18px; height: 18px; }
+    .bp-chips { gap: 5px; max-width: 80px; }
+}
+
+/* --- Battle Pass v5: frecce desktop + lucidatura extra --- */
+.bp-nav-arrows {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 10px;
+    pointer-events: none;
+}
+.bp-nav-btn {
+    pointer-events: auto;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2px solid rgba(125, 211, 252, 0.7);
+    background: radial-gradient(circle at 35% 30%, rgba(103, 232, 249, 0.9), rgba(30, 58, 138, 0.95) 75%);
+    color: #e0f2fe;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.7), 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,.4);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    animation: bpNavPulse 1.8s ease-in-out infinite;
+}
+.bp-nav-btn:hover:not(:disabled) { transform: scale(1.12); box-shadow: 0 0 28px rgba(56, 189, 248, 0.95), 0 6px 16px rgba(0,0,0,.5); }
+.bp-nav-btn:disabled { opacity: 0.3; animation: none; cursor: default; }
+@keyframes bpNavPulse {
+    0%, 100% { box-shadow: 0 0 14px rgba(56,189,248,.6), 0 6px 16px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); }
+    50%      { box-shadow: 0 0 26px rgba(56,189,248,.95), 0 6px 16px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); }
+}
+
+/* Lucidatura extra: alone sotto ogni nodo, gloss sulle medaglie, pop delle icone */
+.bp-node::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 58px;
+    width: 30px;
+    height: 16px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(103, 232, 249, 0.35), transparent 70%);
+    z-index: 0;
+    pointer-events: none;
+}
+.bp-node .bp-medal { z-index: 1; }
+.bp-medal {
+    overflow: hidden;
+}
+.bp-medal::before {
+    content: "";
+    position: absolute;
+    top: 8%;
+    left: 18%;
+    width: 46%;
+    height: 30%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(255,255,255,.55), transparent 70%);
+    transform: rotate(-18deg);
+    pointer-events: none;
+}
+.bp-current .bp-medal::after {
+    border-style: solid;
+    border-color: rgba(103, 232, 249, 0.85);
+    animation: bpRingSpin 4s linear infinite;
+}
+@keyframes bpRingSpin { to { transform: rotate(360deg); } }
+@keyframes bpChipIn {
+    from { opacity: 0; transform: scale(0.4) translateY(8px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+.bp-chip { animation: bpChipIn 0.45s cubic-bezier(0.2, 1.25, 0.4, 1) both; }
+.bp-future .bp-medal { box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 4px 10px rgba(0,0,0,.4); }
+.bp-milestone .bp-medal { border-width: 4px; }
+
+/* --- Battle Pass v6: pallini grandi sopra la linea, ricompense in riquadri, più spazio --- */
+.bp-node {
+    width: 118px;
+    padding-top: 18px;
+}
+.bp-alt .bp-medal { transform: translateY(-12px); }
+.bp-medal {
+    width: 56px;
+    height: 56px;
+    flex-basis: 56px;
+    font-size: 17px;
+    border-width: 4px;
+}
+.bp-medal-lv { font-size: 15px; }
+.bp-medal::after { inset: -8px; border-width: 2px; }
+.bp-current .bp-medal {
+    width: 68px;
+    height: 68px;
+    flex-basis: 68px;
+    font-size: 20px;
+    margin-top: -7px;
+}
+.bp-node::before { top: 66px; }
+.bp-chips {
+    gap: 7px;
+    max-width: 114px;
+    margin-top: 12px;
+}
+.bp-chip {
+    width: 42px;
+    height: 36px;
+    flex: 0 0 42px;
+    border-radius: 12px;
+    padding: 0 5px;
+    border-width: 2px;
+}
+.bp-chip svg { width: 22px; height: 22px; }
+@media (max-width: 560px) {
+    .bp-node { width: 88px; padding-top: 16px; }
+    .bp-medal { width: 46px; height: 46px; flex-basis: 46px; font-size: 13px; }
+    .bp-current .bp-medal { width: 56px; height: 56px; flex-basis: 56px; font-size: 16px; }
+    .bp-chip { width: 36px; height: 31px; flex-basis: 36px; border-radius: 10px; }
+    .bp-chip svg { width: 19px; height: 19px; }
+    .bp-chips { gap: 5px; max-width: 88px; }
+}
+
+/* --- Battle Pass v7: pallini piccoli SULLA linea, ricompense grandissime sotto --- */
+.bp-node { padding-top: 43px; }
+.bp-alt .bp-medal { transform: translateY(-6px); }
+.bp-medal {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+    font-size: 12px;
+    border-width: 3px;
+}
+.bp-medal-lv { font-size: 11px; }
+.bp-medal::after { inset: -6px; border-width: 2px; }
+.bp-current .bp-medal {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    font-size: 15px;
+    margin-top: -4px;
+}
+.bp-node::before { top: 56px; width: 34px; height: 18px; }
+.bp-chips {
+    gap: 9px;
+    max-width: 175px;
+    margin-top: 8px;
+}
+.bp-chip {
+    width: 54px;
+    height: 46px;
+    flex: 0 0 54px;
+    border-radius: 14px;
+    padding: 0 6px;
+    border-width: 2.5px;
+}
+.bp-chip svg { width: 28px; height: 28px; }
+@media (max-width: 560px) {
+    .bp-node { padding-top: 46px; }
+    .bp-alt .bp-medal { transform: translateY(-5px); }
+    .bp-medal { width: 32px; height: 32px; flex-basis: 32px; font-size: 10px; }
+    .bp-current .bp-medal { width: 40px; height: 40px; flex-basis: 40px; font-size: 13px; }
+    .bp-chip { width: 46px; height: 39px; flex-basis: 46px; border-radius: 12px; }
+    .bp-chip svg { width: 23px; height: 23px; }
+    .bp-chips { gap: 7px; max-width: 150px; }
+}
+
+/* --- Battle Pass v8: linea più spessa, parte sbloccata illuminata, resto vuoto --- */
+.bp-center-line {
+    height: 20px !important;
+    opacity: 1;
+    background:
+        repeating-linear-gradient(115deg, rgba(148, 163, 184, 0.10) 0 6px, transparent 6px 14px),
+        rgba(51, 65, 85, 0.55);
+    box-shadow:
+        inset 0 0 0 1.5px rgba(148, 163, 184, 0.28),
+        inset 0 -8px 14px rgba(0, 0, 0, 0.45),
+        0 4px 14px rgba(0, 0, 0, 0.4);
+    animation: none;
+}
+.bp-center-line::after {
+    height: 4px;
+    opacity: 0.3;
+}
+.bp-line-fill {
+    position: absolute;
+    left: 0;
+    height: 20px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22d3ee, #818cf8, #c084fc, #f472b6, #fbbf24);
+    background-size: 220% 100%;
+    animation: bpLineFlow 7s linear infinite;
+    box-shadow:
+        0 0 26px rgba(129, 140, 248, 0.85),
+        0 0 60px rgba(34, 211, 238, 0.45),
+        inset 0 0 14px rgba(255, 255, 255, 0.35);
+    z-index: 1;
+    pointer-events: none;
+}
+.bp-line-fill::after {
+    content: "";
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    top: 50%;
+    height: 4px;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.9), transparent);
+    animation: bpCoreShimmer 3.2s ease-in-out infinite alternate;
+}
+.bp-line-fill::before {
+    content: "";
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff, #67e8f9 55%, transparent 75%);
+    box-shadow: 0 0 18px rgba(103, 232, 249, 1), 0 0 40px rgba(129, 140, 248, 0.8);
+    animation: bpTipPulse 1.4s ease-in-out infinite;
+}
+@keyframes bpTipPulse {
+    0%, 100% { transform: translateY(-50%) scale(1); opacity: 0.9; }
+    50%      { transform: translateY(-50%) scale(1.25); opacity: 1; }
+}
+.bp-tick { z-index: 2; }
+
+/* --- Battle Pass v9: tutti i cerchi livello gialli --- */
+.bp-medal {
+    background: radial-gradient(circle at 34% 28%, #fefce8, #fde047 45%, #f59e0b 75%, #b45309);
+    border-color: #fde047;
+    color: #451a03;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+    box-shadow:
+        0 0 16px rgba(251, 191, 36, 0.55),
+        inset 0 2px 0 rgba(255, 255, 255, 0.55),
+        0 5px 12px rgba(0, 0, 0, 0.45);
+}
+.bp-medal::after { border-color: rgba(253, 224, 71, 0.65); }
+.bp-past .bp-medal {
+    background: radial-gradient(circle at 34% 28%, #fef9c3, #f59e0b 60%, #b45309);
+    border-color: #fde047;
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.7), inset 0 2px 0 rgba(255,255,255,.5);
+}
+.bp-future .bp-medal {
+    background: radial-gradient(circle at 34% 28%, #fef9c3, #eab308 60%, #a16207);
+    border-color: #fde047;
+    opacity: 0.6;
+    filter: saturate(0.75);
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.3), inset 0 2px 0 rgba(255,255,255,.4), 0 4px 10px rgba(0,0,0,.4);
+}
+.bp-current .bp-medal {
+    background: radial-gradient(circle at 34% 28%, #ffffff, #fde047 40%, #f59e0b 72%, #b45309);
+    border-color: #fef08a;
+    color: #422006;
+    box-shadow:
+        0 0 30px rgba(253, 224, 71, 1),
+        0 0 70px rgba(251, 191, 36, 0.55),
+        inset 0 2px 0 rgba(255, 255, 255, 0.7);
+}
+.bp-current .bp-medal::after { border-color: rgba(254, 240, 138, 0.95); }
+.bp-milestone.bp-future .bp-medal { border-color: #eab308; }
+.bp-milestone.bp-past .bp-medal { border-color: #f472b6; box-shadow: 0 0 20px rgba(244,114,182,.7), 0 0 14px rgba(251,191,36,.5); }
+
+/* --- Apertura cassa: premio che vola fuori + shake scheda --- */
+.realistic-chest-stage { position: relative; }
+.luxury-chest-card.shake-hard { animation: chestCardShake 0.55s ease-in-out; }
+@keyframes chestCardShake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    15% { transform: translate(-7px, 4px) rotate(-0.7deg); }
+    30% { transform: translate(7px, -4px) rotate(0.7deg); }
+    45% { transform: translate(-5px, 3px) rotate(-0.5deg); }
+    60% { transform: translate(5px, -3px) rotate(0.5deg); }
+    80% { transform: translate(-3px, 2px) rotate(-0.3deg); }
+}
+.chest-prize-reveal {
+    position: absolute;
+    left: 50%;
+    top: 36%;
+    width: 120px;
+    height: 120px;
+    transform: translate(-50%, -50%);
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    animation: chestPrizeFly 2.4s cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+}
+.chest-prize-reveal svg {
+    width: 74px;
+    height: 74px;
+    filter: drop-shadow(0 0 16px currentColor) drop-shadow(0 4px 8px rgba(0,0,0,.6));
+}
+.chest-prize-reveal::before {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    border: 3px solid currentColor;
+    animation: chestPrizeRing 1.5s ease-out forwards;
+}
+.chest-prize-reveal::after {
+    content: "";
+    position: absolute;
+    inset: -26px;
+    border-radius: 50%;
+    background: radial-gradient(circle, currentColor 0%, transparent 65%);
+    opacity: 0.28;
+    filter: blur(10px);
+    animation: chestPrizeGlow 1.6s ease-out forwards;
+}
+@keyframes chestPrizeFly {
+    0%   { transform: translate(-50%, -20%) scale(0.15); opacity: 0; }
+    16%  { transform: translate(-50%, -58%) scale(1.18); opacity: 1; }
+    30%  { transform: translate(-50%, -50%) scale(1); }
+    68%  { transform: translate(-50%, -46%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -170%) scale(0.85); opacity: 0; }
+}
+@keyframes chestPrizeRing {
+    from { transform: scale(0.35); opacity: 0.95; }
+    to   { transform: scale(2.1); opacity: 0; }
+}
+@keyframes chestPrizeGlow {
+    from { transform: scale(0.4); opacity: 0.5; }
+    to   { transform: scale(1.6); opacity: 0; }
+}
+.chest-prize-reveal.rarity-common    { color: #cbd5e1; }
+.chest-prize-reveal.rarity-rare      { color: #38bdf8; }
+.chest-prize-reveal.rarity-epic      { color: #c084fc; width: 140px; height: 140px; }
+.chest-prize-reveal.rarity-epic svg  { width: 88px; height: 88px; }
+.chest-prize-reveal.rarity-legendary { color: #facc15; width: 160px; height: 160px; }
+.chest-prize-reveal.rarity-legendary svg { width: 102px; height: 102px; }
+.chest-prize-reveal.rarity-legendary::before { border-width: 4px; }
+@keyframes prizePop {
+    0% { transform: scale(0.6); opacity: 0; }
+    60% { transform: scale(1.12); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+#chestRewardName.prize-pop { animation: prizePop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+/* --- Cassa 3D: prospettiva + tilt --- */
+.realistic-chest-stage {
+    perspective: 1100px;
+}
+.chest-illustration {
+    transform: rotateX(9deg) translateZ(0);
+    transition: transform 0.6s cubic-bezier(0.2, 1.2, 0.3, 1), filter 0.4s ease;
+    transform-style: preserve-3d;
+}
+.luxury-chest-box:hover .chest-illustration {
+    transform: rotateX(5deg) scale(1.03);
+}
+.luxury-chest-box.chest-opened .chest-illustration {
+    transform: rotateX(3deg) scale(1.05);
+}
+.luxury-chest-box.chest-shaking .chest-illustration {
+    animation: chestArtWobble 0.65s ease-in-out infinite;
+}
+@keyframes chestArtWobble {
+    0%, 100% { transform: rotateX(9deg) rotateZ(0deg); }
+    25% { transform: rotateX(9deg) rotateZ(-2.5deg) translateY(-4px); }
+    75% { transform: rotateX(9deg) rotateZ(2.5deg) translateY(-6px); }
+}
+
+/* --- Battle Pass v10: icone ricompensa più grandi --- */
+.bp-chip {
+    width: 62px;
+    height: 52px;
+    flex: 0 0 62px;
+    border-radius: 15px;
+    padding: 0 7px;
+}
+.bp-chip svg { width: 34px; height: 34px; }
+.bp-chips { gap: 9px; max-width: 190px; }
+@media (max-width: 560px) {
+    .bp-chip { width: 52px; height: 44px; flex-basis: 52px; border-radius: 13px; }
+    .bp-chip svg { width: 28px; height: 28px; }
+    .bp-chips { gap: 7px; max-width: 160px; }
+}
+
+/* --- v52: pass battaglia riscuotibile, progresso, countdown grande, biglietti XP --- */
+#battlePassModal { height: min(540px, 86dvh); }
+.bp-track { height: 208px; }
+.bp-progress {
+    position: relative;
+    height: 26px;
+    border-radius: 999px;
+    background: rgba(10, 16, 38, 0.75);
+    border: 1px solid rgba(125, 211, 252, 0.4);
+    overflow: hidden;
+    margin: 2px 0 10px;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,.6), 0 0 16px rgba(56,189,248,.18);
+}
+.bp-progress-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #22d3ee, #818cf8, #c084fc, #f472b6);
+    box-shadow: 0 0 16px rgba(129, 140, 248, 0.85);
+    transition: width 0.6s ease;
+}
+.bp-progress-text {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: "Chakra Petch", "Orbitron", sans-serif;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: #e0f2fe;
+    text-shadow: 0 1px 3px rgba(0,0,0,.8);
+}
+.bp-node.bp-claimable { cursor: pointer; }
+.bp-claimable .bp-medal { animation: bpClaimPulse 1.7s ease-in-out infinite; }
+.bp-claimable .bp-chip { animation: bpChipGlow 1.9s ease-in-out infinite; }
+@keyframes bpClaimPulse {
+    0%, 100% { box-shadow: 0 0 14px rgba(253,224,71,.55), inset 0 2px 0 rgba(255,255,255,.55), 0 5px 12px rgba(0,0,0,.45); }
+    50%      { box-shadow: 0 0 32px rgba(253,224,71,1), 0 0 64px rgba(251,191,36,.65), inset 0 2px 0 rgba(255,255,255,.55), 0 5px 12px rgba(0,0,0,.45); }
+}
+@keyframes bpChipGlow {
+    0%, 100% { filter: brightness(1) saturate(1); transform: scale(1); }
+    50%      { filter: brightness(1.5) saturate(1.3) drop-shadow(0 0 9px rgba(253,224,71,.95)); transform: scale(1.13); }
+}
+.bp-node.bp-done .bp-medal {
+    filter: saturate(0.5) brightness(0.72);
+    box-shadow: 0 0 6px rgba(251,191,36,.25), inset 0 2px 0 rgba(255,255,255,.3), 0 4px 10px rgba(0,0,0,.4);
+}
+.bp-node.bp-done .bp-chip { opacity: 0.42; filter: saturate(0.45); }
+.bp-node.bp-done::after {
+    content: "✓";
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #a7f3d0, #10b981 70%);
+    color: #022c22;
+    font-size: 11px;
+    font-weight: 900;
+    display: grid;
+    place-items: center;
+    border: 2px solid #d1fae5;
+    box-shadow: 0 0 10px rgba(52,211,153,.8);
+    z-index: 3;
+}
+
+/* Countdown 3-2-1-GO più grande */
+#countdown { font-size: clamp(180px, 40vw, 290px); }
+@media (max-width: 560px) {
+    #countdown { font-size: clamp(120px, 30vw, 175px); }
+}
+
+/* Biglietti XP che volano verso la barra pass */
+.xp-fly-card {
+    position: fixed;
+    transform: translate(-50%, -50%);
+    z-index: 99999;
+    padding: 8px 16px;
+    border-radius: 14px;
+    background: linear-gradient(160deg, #fef9c3 0%, #fbbf24 55%, #b45309 100%);
+    border: 2px solid #fff3c4;
+    color: #422006;
+    font-family: "Orbitron", "Chakra Petch", sans-serif;
+    font-weight: 800;
+    font-size: clamp(13px, 2.4vw, 19px);
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    box-shadow: 0 0 22px rgba(251, 191, 36, 0.85), 0 10px 22px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.65);
+    pointer-events: none;
+    animation: xpCardFly 1.15s cubic-bezier(0.25, 0.8, 0.35, 1) forwards;
+}
+@keyframes xpCardFly {
+    0%   { transform: translate(-50%, -50%) scale(0.5) rotate(-8deg); opacity: 0; }
+    14%  { transform: translate(-50%, -64%) scale(1.12) rotate(5deg); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(0.3) rotate(12deg); opacity: 0.95; }
+}
+
+/* --- v53: sfondo home stile partita sfocata, nome, countdown, 3D --- */
+#menu { isolation: isolate; }
+#homeGameBg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    filter: blur(8px) saturate(1.35) brightness(0.72) contrast(1.06);
+}
+.hgb-btn {
+    position: absolute;
+    border-radius: 50%;
+    box-shadow: 0 0 26px 6px rgba(255,255,255,0.28), inset -6px -8px 14px rgba(0,0,0,0.35), inset 4px 6px 10px rgba(255,255,255,0.55);
+    animation: hgbFloat 9s ease-in-out infinite;
+    will-change: transform;
+}
+.hgb-btn span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-family: var(--tt-font-display, inherit);
+    font-weight: 900;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.65);
+}
+.hgb-burst {
+    position: absolute;
+    border-radius: 50%;
+    border: 3px solid;
+    opacity: 0.5;
+    animation: hgbBurst 5.5s ease-out infinite;
+    will-change: transform, opacity;
+}
+@keyframes hgbFloat {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(14px, -18px) scale(1.14); }
+    50% { transform: translate(-10px, 12px) scale(0.95); }
+    75% { transform: translate(8px, 16px) scale(1.1); }
+}
+@keyframes hgbBurst {
+    0% { transform: scale(0.35); opacity: 0; }
+    15% { opacity: 0.55; }
+    100% { transform: scale(1.9); opacity: 0; }
+}
+
+/* nome profilo: niente overflow, lettere leggermente più grandi */
+#menu .profile-text-group { max-width: min(260px, 62vw); min-width: 0; }
+#menu .home-profile-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(18px, 2.6vw, 24px) !important;
+    letter-spacing: 1px;
+}
+
+/* countdown più bello: alone luminoso colorato + contorno */
+#countdown {
+    -webkit-text-stroke-width: 3px;
+    letter-spacing: 4px;
+    text-shadow: 0 0 45px currentColor, 0 0 110px currentColor, 0 12px 0 rgba(0,0,0,0.55) !important;
+}
+
+/* rifinitura 3D più "secca" su pulsanti e pannelli */
+.top-icon-btn,
+.action-green-btn,
+.action-red-btn {
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), inset 0 -5px 9px rgba(0,0,0,0.30), 0 9px 20px rgba(0,0,0,0.45);
+}
+.top-icon-btn:active,
+.action-green-btn:active,
+.action-red-btn:active {
+    transform: translateY(3px) scale(0.97);
+    box-shadow: inset 0 3px 8px rgba(0,0,0,0.35), 0 3px 8px rgba(0,0,0,0.4);
+}
+.modal-card {
+    box-shadow: 0 26px 64px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.16);
+}

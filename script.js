@@ -28,6 +28,10 @@ let cgSdkReady = false;
         if (cgSdkFailureReported) return;
         cgSdkFailureReported = true;
         console.warn("CrazyGames SDK is unavailable; continuing without platform services.", error);
+        try {
+            const g = cgGetSdkGame();
+            if (g && typeof g.loadingStop === "function") g.loadingStop();
+        } catch (e) {}
     }
     function cgSyncGameplayState() {
         if (!cgSdkReady || cgSdkGameplayActive === cgGameplayActive) return;
@@ -65,10 +69,17 @@ let cgSdkReady = false;
     async function initCrazyGamesSDK() {
         try {
             if (window.CrazyGames && window.CrazyGames.SDK) {
+                const preSdkGame = cgGetSdkGame();
+                if (preSdkGame && typeof preSdkGame.loadingStart === "function") {
+                    try { preSdkGame.loadingStart(); } catch (e) {}
+                }
                 await window.CrazyGames.SDK.init();
                 cgSdkReady = true;
                 const sdkGame = cgGetSdkGame();
                 if (sdkGame) {
+                    if (typeof sdkGame.loadingStop === "function") {
+                        try { sdkGame.loadingStop(); } catch (e) {}
+                    }
                     cgApplySdkSettings(sdkGame.settings);
                     if (typeof sdkGame.addSettingsChangeListener === "function") {
                         sdkGame.addSettingsChangeListener(cgApplySdkSettings);
@@ -99,8 +110,11 @@ let cgSdkReady = false;
         let ambientX = window.innerWidth * 0.5;
         let ambientY = window.innerHeight * 0.42;
 
+        let renderQuality = 1;
+        let emaFrameMs = 16.7;
+        let qualityCheckCounter = 0;
         function resizeArena() {
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * renderQuality;
             canvasWidth = window.innerWidth;
             canvasHeight = window.innerHeight;
             bgCanvas.width = Math.round(canvasWidth * dpr);
@@ -125,8 +139,20 @@ let cgSdkReady = false;
         function drawArena(timestamp) {
             arenaFrame = 0;
             if (document.hidden) return;
-            const frameScale = lastFrameTime ? Math.min(2, (timestamp - lastFrameTime) / 16.67) : 1;
+            const rawDt = lastFrameTime ? timestamp - lastFrameTime : 16.7;
+            emaFrameMs = emaFrameMs * 0.92 + Math.min(rawDt, 100) * 0.08;
+            const frameScale = lastFrameTime ? Math.min(2, rawDt / 16.67) : 1;
             lastFrameTime = timestamp;
+            if (++qualityCheckCounter >= 120) {
+                qualityCheckCounter = 0;
+                if (emaFrameMs > 27 && renderQuality > 0.6) {
+                    renderQuality = Math.max(0.6, renderQuality - 0.2);
+                    resizeArena();
+                } else if (emaFrameMs < 15 && renderQuality < 1) {
+                    renderQuality = Math.min(1, renderQuality + 0.2);
+                    resizeArena();
+                }
+            }
             const fever = overdriveRemainingMs > 0;
             const comboEnergy = Math.min(1, comboCount / 80);
             const hue = (202 + comboCount * 1.15 + (fever ? 34 + Math.sin(timestamp / 180) * 12 : 0)) % 360;
@@ -214,6 +240,8 @@ let cgSdkReady = false;
         });
         resizeArena();
         window.addEventListener("resize", resizeArena);
+        window.addEventListener("orientationchange", resizeArena);
+        if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeArena);
         window.addEventListener("pointermove", (event) => {
             ambientX += (event.clientX - ambientX) * 0.12;
             ambientY += (event.clientY - ambientY) * 0.12;
@@ -453,7 +481,7 @@ let cgSdkReady = false;
     const MAX_TIME = 8.0;
     const RING_CIRCUMFERENCE = 427.25;
     const MAX_LEVEL = 100;
-    const MAX_XP = 250000000;
+    let MAX_XP = 340000000;
     const PAUSE_COOLDOWN_MS = 10000;
     const GAMEPLAY_SAFE_TOP = 96;
 
@@ -503,6 +531,7 @@ let cgSdkReady = false;
         Boolean(navigator.userAgentData && navigator.userAgentData.mobile) ||
         (hasTouchInput && Math.min(window.innerWidth, window.innerHeight) <= 600);
     const isDesktop = window.innerWidth >= 768 && !isMobileDevice;
+    MAX_XP = isDesktop ? 11000000 : 340000000;
     const pcXPBonusBadgeLabel = isDesktop ? " | PC BONUS +25% XP" : "";
     function getTimerWrapperSize() {
         if (hasTouchInput && window.innerWidth <= 600 && window.innerWidth <= window.innerHeight) {
@@ -806,20 +835,27 @@ let highestCelebratedLevel = Number(localStorage.getItem("highestCelebratedLevel
 let lastHappyTimeTier = highestCelebratedLevel;
 const LEVELS_CONFIG = [];
 const EXPONENT = 3.2;
-for (let lv = 1; lv <= MAX_LEVEL; lv++) {
-let xpReq = 0;
-if (lv === 1) {
-xpReq = 0;
-} else if (lv === MAX_LEVEL) {
-xpReq = MAX_XP;
-} else {
-const ratio = (lv - 1) / (MAX_LEVEL - 1);
-xpReq = Math.round(MAX_XP * Math.pow(ratio, EXPONENT));
+function levelXpRequirement(lv) {
+if (lv <= 1) return 0;
+if (isDesktop) {
+const bands = [[11, 20000], [21, 50000], [41, 90000], [61, 120000], [81, 135000], [101, 150000]];
+let req = 0;
+let prev = 1;
+for (const b of bands) {
+if (lv < b[0]) return req + b[1] * (lv - prev);
+req += b[1] * (b[0] - prev);
+prev = b[0];
 }
+return req;
+}
+const ratio = (lv - 1) / (MAX_LEVEL - 1);
+return Math.round(250000000 * Math.pow(ratio, EXPONENT) * (4 / 3));
+}
+for (let lv = 1; lv <= MAX_LEVEL; lv++) {
 LEVELS_CONFIG.push({
 level: lv,
 name: "LEVEL " + lv,
-xpRequired: xpReq
+xpRequired: levelXpRequirement(lv)
 });
 }
 const LB_STYLE_MAP = {
@@ -860,9 +896,7 @@ const connector = lang.startsWith("it") || timezone.includes("rome") ? "di" : "o
 return fmtNum(current) + " " + connector + " " + fmtNum(total);
 }
 function localizedUiText(italianText, englishText) {
-const lang = (navigator.language || navigator.userLanguage || "").toLowerCase();
-const timezone = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
-return lang.startsWith("it") || timezone.includes("rome") ? italianText : englishText;
+return englishText;
 }
 function sbHeaders(extra = {}) {
 return Object.assign({
@@ -2325,7 +2359,7 @@ countdown.style.display = "block";
 triggerCountdownStep("3", "beep", "Three!", 1.0);
 scheduleCountdownTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 1000);
 scheduleCountdownTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
-scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.15), 3000);
+scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go", 1.15), 3000);
 scheduleCountdownTimeout(() => {
 countdown.style.display = "none"; hideAccessoryOverlay();
 pauseCooldownUntil = Date.now() + PAUSE_COOLDOWN_MS;
@@ -2771,6 +2805,7 @@ triggerWorldFlash("#4ade80", 0.35);
 }
 function triggerCountdownStep(text, soundType, spokenWord, pitch = 1.05) {
 countdown.textContent = text;
+countdown.dataset.cdStep = text;
 countdown.classList.remove("count-animate");
 void countdown.offsetWidth;
 countdown.classList.add("count-animate");
@@ -3314,6 +3349,17 @@ setTimeout(() => { if (spark.parentNode) spark.remove(); }, 420);
 }
 game.appendChild(frag);
 }
+function updateChronoCore(pulse) {
+const orbit = document.getElementById("chronoOrbit");
+if (!orbit) return;
+const tier = Math.min(4, Math.floor(comboCount / 25));
+orbit.dataset.tier = String(tier);
+if (pulse) {
+orbit.classList.remove("chrono-pulse");
+void orbit.offsetWidth;
+orbit.classList.add("chrono-pulse");
+}
+}
 function activateButton(btn) {
 if (!btn || !btn.parentNode || !running || isPaused) return;
 const action = btn.dataset.action;
@@ -3347,6 +3393,15 @@ time = rawNextTime;
 comboCount++;
 if (comboCount > maxComboRun) maxComboRun = comboCount;
 document.documentElement.style.setProperty("--combo-energy", Math.min(1, comboCount / 100).toFixed(3));
+updateChronoCore(true);
+if (comboCount > 0 && comboCount % 25 === 0) {
+const chronoColors = { 25: "#7dd3fc", 50: "#a78bfa", 75: "#f472b6", 100: "#fde047", 125: "#4ade80", 150: "#fb923c" };
+const mColor = chronoColors[comboCount] || "#fde047";
+triggerWorldFlash(mColor, 0.2);
+spawnImpactBurst(window.innerWidth / 2, window.innerHeight / 2, mColor, 26, 1.1);
+if (window.timeTapFx) window.timeTapFx.milestone(window.innerWidth / 2, window.innerHeight * 0.55, "COMBO x" + comboCount + "!", mColor, 1.25);
+playSynthEffect("milestone");
+}
 if (comboCount === 15 && window.timeTapFx) {
 window.timeTapFx.text(centerX, centerY - 24, "COMBO x15", "#fff4b1", 31);
 } else if ([5, 10, 20, 30].includes(comboCount) && window.timeTapFx) {
@@ -3408,6 +3463,7 @@ playSynthEffect("red");
 const value = Number(btn.dataset.value);
 time = Number((time - value).toFixed(3));
 comboCount = 0;
+updateChronoCore(false);
 overdriveRemainingMs = 0;
 spawnTapRipple(centerX, centerY, "#ef4444");
 spawnFloatingText(centerX, centerY, "-" + value.toFixed(1) + "s", "#f87171");
@@ -3606,6 +3662,7 @@ game.classList.remove("overdrive-active", "slowmo-active", "freeze-active");
 time = baseTime;
 score = 0;
 comboCount = 0;
+updateChronoCore(false);
 maxComboRun = 0;
 document.documentElement.style.setProperty("--combo-energy", "0");
 doubleBonus = false;
@@ -3643,7 +3700,7 @@ countdown.style.display = "block";
 triggerCountdownStep("3", "beep", "Three!", 1.0);
 scheduleCountdownTimeout(() => triggerCountdownStep("2", "beep", "Two!", 1.05), 1000);
 scheduleCountdownTimeout(() => triggerCountdownStep("1", "beep", "One!", 1.1), 2000);
-scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go!", 1.15), 3000);
+scheduleCountdownTimeout(() => triggerCountdownStep("GO!", "go", "Go", 1.15), 3000);
 scheduleCountdownTimeout(() => {
 countdown.style.display = "none"; hideAccessoryOverlay();
 startGame(false);
@@ -3802,6 +3859,16 @@ playSynthEffect("miss");
 }
 }
 });
+window.spawnImpactBurst = spawnImpactBurst;
+window.triggerWorldFlash = triggerWorldFlash;
+window.cgHappyTime = cgHappyTime;
+window.playSynthEffect = playSynthEffect;
+window.stopHomeSymphony = stopHomeSymphony;
+window.startHomeSymphony = startHomeSymphony;
+window.playSparkleNote = (freq, dur = 0.22, vol = 0.085) => {
+const ctx = ensureAudioContext();
+if (ctx) playSymphonyNote(freq, dur, ctx.currentTime, vol, "sine");
+};
 window.ttCoreBridge = {
         playXpSound: () => playSynthEffect("xpclaim"),
         playClick: () => playSynthEffect("click"),
@@ -3852,12 +3919,44 @@ window.ttCoreBridge = {
         }
     };
 
+    const TUTORIAL_DONE_KEY = "timeTapTutorialDone_v1";
+    const tutorialOverlayEl = document.getElementById("tutorialOverlay");
+    const tutorialDoneBtnEl = document.getElementById("tutorialDoneBtn");
+    function applyTutorialLocalization() {
+        const set = (id, it, en) => { const el = document.getElementById(id); if (el) el.textContent = localizedUiText(it, en); };
+        set("tutorialTitle", "COME SI GIOCA!", "HOW TO PLAY!");
+        set("tutorialStep1Title", "TAPPA I PULSANTI VERDI!", "TAP THE GREEN BUTTONS!");
+        set("tutorialStep1Desc", "Ogni tocco aggiunge TEMPO e PUNTI alla partita.", "Every tap adds TIME and POINTS to your run.");
+        set("tutorialStep2Title", "EVITA QUELLI ROSSI!", "AVOID THE RED ONES!");
+        set("tutorialStep2Desc", "I pulsanti rossi tolgono tempo e azzerano la combo.", "Red buttons steal your time and reset your combo.");
+        set("tutorialStep3Title", "CONCATENA PER LA COMBO!", "CHAIN FOR COMBO!");
+        set("tutorialStep3Desc", "Combo alte = punti enormi. Se il timer arriva a 0, hai perso!", "High combos = huge points. If the timer hits 0, you lose!");
+        set("tutorialDoneBtn", "CAPITO — GIOCHIAMO!", "GOT IT — LET'S PLAY!");
+    }
+    function maybeShowFirstTimeTutorial() {
+        if (!tutorialOverlayEl) return;
+        if (localStorage.getItem(TUTORIAL_DONE_KEY) === "1") return;
+        if (onboardingScreen && onboardingScreen.style.display !== "none") return;
+        applyTutorialLocalization();
+        tutorialOverlayEl.style.display = "flex";
+        playSynthEffect("milestone");
+    }
+    if (tutorialDoneBtnEl && tutorialOverlayEl) {
+        tutorialDoneBtnEl.addEventListener("click", () => {
+            localStorage.setItem(TUTORIAL_DONE_KEY, "1");
+            tutorialOverlayEl.style.display = "none";
+            playSynthEffect("go");
+            triggerWorldFlash("#4ade80", 0.2);
+        });
+    }
+
     function enterHomeScreen() {
         refreshAllProfileAndRankUI();
         showHomeMenu();
         syncPlayerToCloud(playerUsername);
         checkAndTriggerRankUpCelebration();
         startHomeSymphony();
+        maybeShowFirstTimeTutorial();
     }
 
     async function runStartupSequence() {
@@ -3928,7 +4027,7 @@ window.ttCoreBridge = {
     const isDesktopDevice = window.innerWidth >= 768 && !isMobileDeviceV2;
     const userLang = (navigator.language || navigator.userLanguage || "").toLowerCase();
     const userTz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
-    const USE_ITALIAN = userLang.startsWith("it") || userTz.includes("rome");
+    const USE_ITALIAN = false;
 
     function t(itText, enText) {
         return USE_ITALIAN ? itText : enText;
@@ -4101,39 +4200,17 @@ showXpGainToast(labelText || ("+" + amount.toLocaleString("it-IT") + " XP!"));
 }
 function syncLevelMilestones(currentLevel) {
 const state = loadState();
+const ms = state.claimedLevelMilestones || (state.claimedLevelMilestones = {});
 let changed = false;
 for (let lv = 20; lv <= currentLevel; lv += 20) {
-const key = "revive20_" + lv;
-if (!state.claimedLevelMilestones[key]) {
-state.claimedLevelMilestones[key] = true;
-state.reviveTokens = clampItemStack(state.reviveTokens + 2);
-changed = true;
-}
+const key = "bp_" + lv;
+if (!ms[key] && ms["chest_" + lv]) { ms[key] = true; changed = true; }
 }
 for (let lv = 25; lv <= currentLevel; lv += 25) {
-const key = "xp15_" + lv;
-if (!state.claimedLevelMilestones[key]) {
-state.claimedLevelMilestones[key] = true;
-state.xp15Tokens = clampItemStack(state.xp15Tokens + 1);
-changed = true;
+const key = "bp_" + lv;
+if (!ms[key] && ms["ultra25_" + lv]) { ms[key] = true; changed = true; }
 }
-}
-for (let lv = 20; lv <= currentLevel; lv += 20) {
-const key = "chest_" + lv;
-if (!state.claimedLevelMilestones[key]) {
-state.claimedLevelMilestones[key] = true;
-state.luxuryChests = clampItemStack(state.luxuryChests + 1);
-changed = true;
-}
-}
-if (currentLevel >= 50) {
-const key = "ultra50_50";
-if (!state.claimedLevelMilestones[key]) {
-state.claimedLevelMilestones[key] = true;
-state.ultraChests = clampItemStack((state.ultraChests || 0) + 1);
-changed = true;
-}
-}
+if (ms["bp_lv1_chest"] && !ms["bp_1"]) { ms["bp_1"] = true; changed = true; }
 if (changed) {
 saveState(state);
 updateAllAlertDots();
@@ -4148,28 +4225,28 @@ if (n >= 1000) return Math.round(n / 1000) + "K";
 return String(n);
 }
 function getMissionsCatalog(state) {
-const wGamesTarget = scaleMissionTarget(40);
-const wScoreMin = scaleMissionTarget(800000);
-const g50 = scaleMissionTarget(50);
-const c150 = scaleMissionTarget(150);
-const s250k = scaleMissionTarget(250000);
-const tot3m = scaleMissionTarget(3000000);
-const g150 = scaleMissionTarget(150);
-const c250 = scaleMissionTarget(250);
-const s600k = scaleMissionTarget(600000);
-const tot10m = scaleMissionTarget(10000000);
-const g300 = scaleMissionTarget(300);
-const c360 = scaleMissionTarget(360);
-const s1m = scaleMissionTarget(1000000);
-const tot25m = scaleMissionTarget(25000000);
-const c540 = scaleMissionTarget(540);
-const g500 = scaleMissionTarget(500);
-const s1_5m = scaleMissionTarget(1500000);
-const c720 = scaleMissionTarget(720);
-const tot50m = scaleMissionTarget(50000000);
-const s2_2m = scaleMissionTarget(2200000);
-const c900 = scaleMissionTarget(900);
-const g800 = scaleMissionTarget(800);
+const wGamesTarget = scaleMissionTarget(28);
+const wScoreMin = scaleMissionTarget(550000);
+const g50 = scaleMissionTarget(35);
+const c150 = scaleMissionTarget(100);
+const s250k = scaleMissionTarget(170000);
+const tot3m = scaleMissionTarget(2000000);
+const g150 = scaleMissionTarget(100);
+const c250 = scaleMissionTarget(170);
+const s600k = scaleMissionTarget(400000);
+const tot10m = scaleMissionTarget(7000000);
+const g300 = scaleMissionTarget(200);
+const c360 = scaleMissionTarget(250);
+const s1m = scaleMissionTarget(700000);
+const tot25m = scaleMissionTarget(17000000);
+const c540 = scaleMissionTarget(380);
+const g500 = scaleMissionTarget(350);
+const s1_5m = scaleMissionTarget(1000000);
+const c720 = scaleMissionTarget(500);
+const tot50m = scaleMissionTarget(35000000);
+const s2_2m = scaleMissionTarget(1500000);
+const c900 = scaleMissionTarget(650);
+const g800 = scaleMissionTarget(550);
 return [
 {
 id: "w_40_games",
@@ -4427,9 +4504,9 @@ rewardLabel: t("NOME ARCOBALENO + 2 CASSE", "RAINBOW NAME + 2 CHESTS")
 id: "m_ultra_1080",
 type: "MONTHLY",
 title: t("TEMPO LEGGENDARIO", "LEGENDARY TIME"),
-desc: t("Raggiungi Combo " + scaleMissionTarget(1080) + " in una partita", "Reach " + scaleMissionTarget(1080) + " Combo in one run"),
+desc: t("Raggiungi Combo " + scaleMissionTarget(800) + " in una partita", "Reach " + scaleMissionTarget(800) + " Combo in one run"),
 progress: state.monthlyBestCombo,
-target: scaleMissionTarget(1080),
+target: scaleMissionTarget(800),
 rewardType: "ultra_chest",
 rewardAmount: 0,
 chestCount: 0,
@@ -4462,8 +4539,11 @@ const textMap = {
 "#missionsModal .daily-reward-title": "REGALO GIORNALIERO",
 "#missionsModal .daily-reward-sub": "+10.000 XP (Si azzera ogni giorno)",
 "#masterBannerDesc": "Completa tutte le missioni mensili per MAESTRO I - V e Nome Arcobaleno!",
-"#levelRewardsModal h2": "RICOMPENSE LIVELLO",
-"#levelRewardsModal .guide-title": "PREMI LIVELLO (MAX 10 OGGETTI)",
+"#battlePassModal h2": "BATTLE PASS",
+"#battlePassModal .guide-title": "PREMIO PER OGNI LIVELLO",
+"#battlePassModal .guide-pills-row .guide-pill:nth-child(1)": "LIVELLO 50: CASSA ULTRA",
+"#battlePassModal .guide-pills-row .guide-pill:nth-child(2)": "OGNI 20 LV: CONTINUE + CASSA",
+"#battlePassModal .guide-pills-row .guide-pill:nth-child(3)": "OGNI 25 LV: +15% XP",
 "#inventoryModal h2": "OGGETTI E CASSE",
 "#inventoryModal .guide-title": "IL TUO ZAINO (MAX 10 PER OGGETTO)",
 "#chestOpenModal .luxury-chest-tag": "CASSA SFARZOSA",
@@ -4666,59 +4746,198 @@ card.appendChild(footer);
 listContainer.appendChild(card);
 });
 }
-function renderLevelRewardsModal() {
-const listEl = document.getElementById("levelRewardsListContainer");
-if (!listEl) return;
-const currentXP = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
-let currentLevel = 1;
-for (let lv = 1; lv <= 100; lv++) {
-const req = lv === 1 ? 0 : (lv === 100 ? 250000000 : Math.round(250000000 * Math.pow((lv - 1) / 99, 3.2)));
-if (currentXP >= req) currentLevel = lv;
+const BP_MAX_LEVEL = 100;
+function bpLevelXpRequirement(lv) {
+if (lv <= 1) return 0;
+if (isDesktopDevice) {
+const bands = [[11, 20000], [21, 50000], [41, 90000], [61, 120000], [81, 135000], [101, 150000]];
+let req = 0;
+let prev = 1;
+for (const b of bands) {
+if (lv < b[0]) return req + b[1] * (lv - prev);
+req += b[1] * (b[0] - prev);
+prev = b[0];
+}
+return req;
+}
+const ratio = (lv - 1) / (BP_MAX_LEVEL - 1);
+return Math.round(250000000 * Math.pow(ratio, 3.2) * (4 / 3));
+}
+function getBattlePassLevelFromXP(xp) {
+let lv = 1;
+for (let i = 1; i <= BP_MAX_LEVEL; i++) {
+if (xp >= bpLevelXpRequirement(i)) lv = i;
 else break;
 }
-const milestones = [];
-for (let lv = 20; lv <= 100; lv += 5) {
+return lv;
+}
+function getBattlePassRewardsForLevel(lv) {
+if (lv <= 1) return [{ kind: "chest", qty: 1, label: t("+1 CHEST", "+1 CHEST") }];
 const rewards = [];
-if (lv === 50) rewards.push(t("+1 CASSA ULTRA RARA", "+1 ULTRA RARE CHEST"));
-if (lv % 20 === 0) rewards.push(t("+2 CONTINUA PARTITA & +1 CASSA", "+2 CONTINUE & +1 CHEST"));
-if (lv % 25 === 0) rewards.push(t("+1 BOOST +15% XP", "+1 (+15% XP BOOST)"));
-if (rewards.length > 0) {
-milestones.push({
-level: lv,
-title: rewards.join(" + "),
-sub: lv === 100 ? t("PREMIO FINALE LIVELLO 100!", "MAX LEVEL GRAND PRIZE!") : t("Aggiunto nello Zaino (Max 10)", "Auto-added to Bag (Max 10)")
+if (lv % 25 === 0) rewards.push({ kind: "ultra", qty: 1, label: t("+1 CASSA ULTRA", "+1 ULTRA CHEST") });
+if (lv % 20 === 0) {
+rewards.push({ kind: "continue", qty: 2, label: "+2 CONTINUE" });
+rewards.push({ kind: "chest", qty: 1, label: "+1 CHEST" });
+} else if (lv % 10 === 0) {
+rewards.push({ kind: "chest", qty: 1, label: "+1 CHEST" });
+} else if (lv % 3 === 0) {
+rewards.push({ kind: "boost", qty: 1, label: "+1 BOOST +15%" });
+} else {
+rewards.push({ kind: "continue", qty: 1, label: "+1 CONTINUE" });
+}
+return rewards;
+}
+function claimBattlePassReward(lv) {
+const state = loadState();
+const ms = state.claimedLevelMilestones || (state.claimedLevelMilestones = {});
+if (ms["bp_" + lv]) return false;
+const currentXP = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
+if (lv > getBattlePassLevelFromXP(currentXP)) return false;
+ms["bp_" + lv] = true;
+const rewards = getBattlePassRewardsForLevel(lv);
+for (const rw of rewards) {
+const q = rw.qty || 1;
+if (rw.kind === "chest") state.luxuryChests = clampItemStack(state.luxuryChests + q);
+else if (rw.kind === "ultra") state.ultraChests = clampItemStack((state.ultraChests || 0) + q);
+else if (rw.kind === "boost") state.xp15Tokens = clampItemStack(state.xp15Tokens + q);
+else if (rw.kind === "continue") state.reviveTokens = clampItemStack(state.reviveTokens + q);
+}
+saveState(state);
+updateAllAlertDots();
+const nodeEl = document.querySelector('.bp-node[data-lv="' + lv + '"]');
+if (nodeEl) {
+const r = nodeEl.getBoundingClientRect();
+if (window.spawnImpactBurst) window.spawnImpactBurst(r.left + r.width / 2, r.top + r.height / 2, "#fde047", 20, 1.1);
+}
+if (window.playSynthEffect) window.playSynthEffect("gold");
+showXpGainToast(t("RICOMPENSA SBLLOCCATA!", "REWARD CLAIMED!"));
+renderBattlePass();
+return true;
+}
+const BP_ICONS = {
+star: `<svg viewBox="0 0 24 24"><defs><linearGradient id="bpStarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset=".55" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="url(#bpStarG)" stroke="#a16207" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 5.6l1.5 3.4 3.7.4-2.8 2.5.8 3.6-3.2-1.9-3.2 1.9.8-3.6-2.8-2.5 3.7-.4z" fill="#fff" opacity=".4"/></svg>`,
+xp: `<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 5 7.6 13H12l-.8 5.2 4.9-6.8h-4.3z" fill="#fff" opacity=".45"/></svg>`,
+chest: `<svg viewBox="0 0 24 24"><ellipse cx="12" cy="21.5" rx="9" ry="1.5" fill="#000" opacity=".4"/><path d="M4.5 10.5C4.5 6 7.5 3.5 12 3.5s7.5 2.5 7.5 7v8.5h-15z" fill="#92400e"/><path d="M4.5 10.5C4.5 6 7.5 3.5 12 3.5s7.5 2.5 7.5 7h-15z" fill="#d97706"/><rect x="4.5" y="10.5" width="15" height="2.6" fill="#78350f"/><rect x="4.5" y="13.1" width="15" height="6.4" rx="1.5" fill="#b45309"/><path d="M4.5 13.1h15" stroke="#fbbf24" stroke-width=".8" opacity=".7"/><rect x="10.3" y="12.6" width="3.4" height="6.5" rx="1.2" fill="#fde047" stroke="#a16207" stroke-width=".9"/><circle cx="12" cy="15.4" r="1.3" fill="#a16207"/><path d="M6.8 12.8l1.5 1.5M17.2 12.8l-1.5 1.5" stroke="#fef3c7" stroke-width="1" stroke-linecap="round" opacity=".9"/></svg>`,
+continue: `<svg viewBox="0 0 24 24"><path d="M12 20.5C5.5 15 3.5 11.2 3.5 8.2 3.5 5.4 5.7 3.5 8.4 3.5c1.5 0 2.9.7 3.6 1.8.7-1.1 2.1-1.8 3.6-1.8 2.7 0 4.9 1.9 4.9 4.7 0 3-2 6.8-8.5 12.3z" fill="#f472b6" stroke="#9d174d" stroke-width="1.3" stroke-linejoin="round"/><path d="M7.6 8.6c1-1.6 2.6-2.5 4.4-2.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>`,
+boost: `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.9H21l-5.4 4.2 2 7-5.6-4.1L6.4 20l2-7L3 8.9h6.6z" fill="#c084fc" stroke="#6b21a8" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 6.2l1.2 3.4h3.6l-2.9 2.2.9 3.5-2.8-2.1-2.8 2.1.9-3.5-2.9-2.2h3.6z" fill="#fff" opacity=".38"/></svg>`,
+ultra: `<svg viewBox="0 0 24 24"><path d="M12 1.5l1.7 3.4 3.8-.6.5 3.8 3.3 2-2.2 3.1 2.2 3.1-3.3 2-.5 3.8-3.8-.6L12 22.5l-1.7-3.4-3.8.6-.5-3.8-3.3-2 2.2-3.1-2.2-3.1 3.3-2 .5-3.8 3.8.6z" fill="#a78bfa" opacity=".95"/><path d="M4.5 10.5C4.5 6.5 7.8 4 12 4s7.5 2.5 7.5 6.5v8.5h-15z" fill="#4c1d95"/><path d="M4.5 10.5C4.5 6.5 7.8 4 12 4s7.5 2.5 7.5 6.5h-15z" fill="#8b5cf6"/><rect x="4.5" y="10.5" width="15" height="2.4" fill="#2e1065"/><rect x="4.5" y="12.9" width="15" height="6.1" rx="1.4" fill="#5b21b6"/><path d="M12 13.6l2 3.4-2 4.6-2-4.6z" fill="#22d3ee" stroke="#cffafe" stroke-width=".8" stroke-linejoin="round"/><circle cx="9.6" cy="12.4" r=".9" fill="#e0f7ff" opacity=".85"/><circle cx="14.4" cy="12.4" r=".9" fill="#e0f7ff" opacity=".85"/></svg>`
+};
+const CHEST_PRIZE_ICONS = {
+star: `<svg viewBox="0 0 24 24"><defs><linearGradient id="bpStarG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef9c3"/><stop offset=".55" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="url(#bpStarG)" stroke="#a16207" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 5.6l1.5 3.4 3.7.4-2.8 2.5.8 3.6-3.2-1.9-3.2 1.9.8-3.6-2.8-2.5 3.7-.4z" fill="#fff" opacity=".4"/></svg>`,
+xp: `<svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="#7dd3fc" stroke="#0369a1" stroke-width="1.3" stroke-linejoin="round"/><path d="M13 5 7.6 13H12l-.8 5.2 4.9-6.8h-4.3z" fill="#fff" opacity=".45"/></svg>`,
+chest: `<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2" fill="#b45309" stroke="#451a03" stroke-width="1.6"/><path d="M3 9c0-4 4-7 9-7s9 3 9 7" fill="#d97706" stroke="#451a03" stroke-width="1.6"/><rect x="10.5" y="12" width="3" height="5" rx="1" fill="#fde047"/></svg>`,
+continue: `<svg viewBox="0 0 24 24"><path d="M12 20.5C5.5 15 3.5 11.2 3.5 8.2 3.5 5.4 5.7 3.5 8.4 3.5c1.5 0 2.9.7 3.6 1.8.7-1.1 2.1-1.8 3.6-1.8 2.7 0 4.9 1.9 4.9 4.7 0 3-2 6.8-8.5 12.3z" fill="#f472b6" stroke="#9d174d" stroke-width="1.3" stroke-linejoin="round"/><path d="M7.6 8.6c1-1.6 2.6-2.5 4.4-2.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg>`,
+boost: `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.9H21l-5.4 4.2 2 7-5.6-4.1L6.4 20l2-7L3 8.9h6.6z" fill="#c084fc" stroke="#6b21a8" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 6.2l1.2 3.4h3.6l-2.9 2.2.9 3.5-2.8-2.1-2.8 2.1.9-3.5-2.9-2.2h3.6z" fill="#fff" opacity=".38"/></svg>`,
+totem: `<svg viewBox="0 0 24 24"><path d="M12 1l4 7-4 15L8 8z" fill="#22d3ee" stroke="#155e75" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 8h8" stroke="#fff" stroke-width="1.2" opacity=".8"/></svg>`,
+accessory: `<svg viewBox="0 0 64 64"><use href="#icon-wand"/></svg>`,
+style: `<svg viewBox="0 0 64 64"><use href="#icon-crown"/></svg>`
+};
+function chestPrizeIcon(prize) {
+const n = String(prize.name || "").toUpperCase();
+const d = String(prize.desc || "").toUpperCase();
+if (n.includes("ACCESSORIO") || n.includes("ACCESSORY")) return "accessory";
+if (n.includes("TOTEM")) return "totem";
+if (n.includes("CASSA") || n.includes("CHEST")) return "chest";
+if (n.includes("CONTINUA") || n.includes("CONTINUE") || n.includes("ARSENALE")) return "continue";
+if (n.includes("BOOST") || n.includes("RADDOPPIA") || n.includes("2X XP")) return "boost";
+if (n.includes("XP")) return "xp";
+if (d.includes("PROFILO") || d.includes("PROFILE")) return "style";
+return "star";
+}
+function renderBattlePass() {
+const track = document.getElementById("battlePassTrack");
+if (!track) return;
+const currentXP = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
+const currentLevel = getBattlePassLevelFromXP(currentXP);
+track.innerHTML = "";
+const NODE_W = 140;
+const LINE_Y = 62;
+track.style.width = (BP_MAX_LEVEL * NODE_W) + "px";
+track.style.height = "196px";
+const line = document.createElement("div");
+line.className = "bp-center-line";
+line.style.top = LINE_Y + "px";
+track.appendChild(line);
+const fill = document.createElement("div");
+fill.className = "bp-line-fill";
+fill.style.top = LINE_Y + "px";
+fill.style.width = Math.max(0, ((currentLevel - 0.5) / BP_MAX_LEVEL) * 100) + "%";
+track.appendChild(fill);
+for (let lv = 1; lv <= BP_MAX_LEVEL; lv++) {
+const tick = document.createElement("div");
+tick.className = "bp-tick" + ((lv % 20 === 0 || lv % 25 === 0 || lv % 50 === 0) ? " bp-tick-big" : "");
+tick.style.left = ((lv - 0.5) * NODE_W) + "px";
+track.appendChild(tick);
+}
+const bpState = loadState();
+const bpMs = bpState.claimedLevelMilestones || {};
+const isClaimed = (lv) => !!bpMs["bp_" + lv];
+for (let lv = 1; lv <= BP_MAX_LEVEL; lv++) {
+const rewards = getBattlePassRewardsForLevel(lv);
+const isMilestone = lv % 20 === 0 || lv % 25 === 0 || lv % 50 === 0;
+const stateCls = isClaimed(lv) ? "bp-done" : (lv <= currentLevel ? "bp-claimable" : "bp-future");
+const node = document.createElement("div");
+node.className = "bp-node " + stateCls + (lv % 2 ? " bp-alt" : "") + (isMilestone ? " bp-milestone" : "");
+node.dataset.lv = lv;
+node.style.left = ((lv - 1) * NODE_W) + "px";
+const medal = document.createElement("div");
+medal.className = "bp-medal";
+medal.innerHTML = `<span class="bp-medal-lv">${lv}</span>`;
+const chips = document.createElement("div");
+chips.className = "bp-chips";
+rewards.forEach(rw => {
+const chip = document.createElement("div");
+chip.className = "bp-chip bp-chip-" + rw.kind;
+chip.title = rw.label;
+chip.style.animationDelay = Math.min(150 + lv * 14, 700) + "ms";
+chip.innerHTML = BP_ICONS[rw.kind] || BP_ICONS.xp;
+chips.appendChild(chip);
+});
+node.appendChild(medal);
+node.appendChild(chips);
+track.appendChild(node);
+}
+const youTag = document.createElement("div");
+youTag.className = "bp-you-tag";
+youTag.textContent = "YOU";
+youTag.style.left = ((currentLevel - 0.5) * NODE_W) + "px";
+track.appendChild(youTag);
+const xpOrb = document.createElement("div");
+xpOrb.className = "bp-xp-orb";
+const xpShort = currentXP >= 1000000 ? (currentXP / 1000000).toFixed(currentXP >= 10000000 ? 0 : 1) + "M"
+: currentXP >= 1000 ? Math.round(currentXP / 1000) + "K" : String(currentXP);
+xpOrb.innerHTML = `<span class="bp-orb-lv">LV ${currentLevel}</span><span class="bp-orb-xp">${xpShort} XP</span>`;
+xpOrb.style.left = ((currentLevel - 0.5) * NODE_W) + "px";
+xpOrb.title = currentXP.toLocaleString("it-IT") + " XP";
+track.appendChild(xpOrb);
+const curNode = track.querySelector(".bp-node.bp-claimable") || track.querySelector(".bp-node.bp-current");
+if (curNode) {
+const body = track.closest(".missions-body") || track.parentElement;
+requestAnimationFrame(() => {
+body.scrollLeft = Math.max(0, curNode.offsetLeft - body.clientWidth * 0.4);
 });
 }
-}
-listEl.innerHTML = "";
-let nextFound = false;
-milestones.forEach(m => {
-const isUnlocked = currentLevel >= m.level;
-const isNext = !isUnlocked && !nextFound;
-if (isNext) nextFound = true;
-const row = document.createElement("div");
-row.className = "level-reward-row" + (isUnlocked ? " lv-unlocked" : (isNext ? " lv-next-target" : ""));
-const lvBadge = document.createElement("div");
-lvBadge.className = "lv-badge-box";
-lvBadge.textContent = "LV " + m.level;
-const details = document.createElement("div");
-details.className = "lv-reward-details";
-const mainTxt = document.createElement("div");
-mainTxt.className = "lv-reward-main";
-mainTxt.textContent = m.title;
-const subTxt = document.createElement("div");
-subTxt.className = "lv-reward-sub";
-subTxt.textContent = m.sub;
-details.appendChild(mainTxt);
-details.appendChild(subTxt);
-const status = document.createElement("div");
-status.className = "lv-status-badge";
-status.textContent = isUnlocked ? t("SBLOCCATO", "UNLOCKED") : (isNext ? t("PROSSIMO", "NEXT") : t("BLOCCATO", "LOCKED"));
-row.appendChild(lvBadge);
-row.appendChild(details);
-row.appendChild(status);
-listEl.appendChild(row);
+if (!track.dataset.claimBound) {
+track.dataset.claimBound = "1";
+track.addEventListener("click", (e) => {
+const node = e.target.closest(".bp-node.bp-claimable");
+if (!node) return;
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+claimBattlePassReward(Number(node.dataset.lv));
 });
+}
+const progFill = document.getElementById("bpProgressFill");
+const progText = document.getElementById("bpProgressText");
+if (progFill && progText) {
+const reqNow = bpLevelXpRequirement(currentLevel);
+const reqNext = bpLevelXpRequirement(Math.min(BP_MAX_LEVEL, currentLevel + 1));
+const span = Math.max(1, reqNext - reqNow);
+const pct = currentLevel >= BP_MAX_LEVEL ? 100 : Math.max(0, Math.min(100, ((currentXP - reqNow) / span) * 100));
+progFill.style.width = pct.toFixed(1) + "%";
+progText.textContent = currentLevel >= BP_MAX_LEVEL
+? t("LIVELLO MAX", "MAX LEVEL")
+: t("ANCORA " + Math.max(0, reqNext - currentXP).toLocaleString("it-IT") + " XP AL LV " + (currentLevel + 1), Math.max(0, reqNext - currentXP).toLocaleString("en-US") + " XP TO LV " + (currentLevel + 1));
+}
 }
 const INVENTORY_ART_SVGS = {
     "mini-chest-icon": `<svg class="inventory-art-svg" viewBox="0 0 100 86" aria-hidden="true">
@@ -5014,16 +5233,13 @@ list.appendChild(card);
 }
 function rollUltraChestReward(state) {
 const r = Math.random();
-const lockedAcc = ACCESSORIES.filter(a => !(Array.isArray(state.ownedAccessories) && state.ownedAccessories.includes(a.id)));
 if (r < 0.08 && (Number(state.ostrichTotems) || 0) < OSTRICH_TOTEM_MAX_STACK) {
 state.ostrichTotems = (Number(state.ostrichTotems) || 0) + 1;
 return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("TOTEM STRUZZO!", "OSTRICH TOTEM!"), desc: t("Drop potenziato della Cassa Ultra Rara!", "Boosted Ultra Rare Chest drop!") };
 }
-if (r < 0.38 && lockedAcc.length > 0) {
-const picked = lockedAcc[Math.floor(Math.random() * lockedAcc.length)];
-state.ownedAccessories = state.ownedAccessories || [];
-state.ownedAccessories.push(picked.id);
-return { rarity: picked.rarity === "LEGENDARIO" ? t("LEGGENDARIO", "LEGENDARY") : (picked.rarity === "EPICO" ? t("EPICO", "EPIC") : t("RARO", "RARE")), rarityClass: picked.rarity === "LEGENDARIO" ? "rarity-legendary" : (picked.rarity === "EPICO" ? "rarity-epic" : "rarity-rare"), name: t("ACCESSORIO: " + picked.name + "!", "ACCESSORY: " + picked.name + "!"), desc: t("Nuovo effetto di inizio partita! Equipaggialo in ACCESSORI!", "New start animation! Equip it in ACCESSORIES!") };
+if (r < 0.38) {
+const xpUltra = 30000 + Math.floor(Math.random() * 20001);
+return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("JACKPOT ULTRA +" + xpUltra.toLocaleString("it-IT") + " XP!", "ULTRA JACKPOT +" + xpUltra.toLocaleString("en-US") + " XP!"), desc: t("XP massiccio della Cassa Ultra Rara!", "Massive Ultra Rare Chest XP!"), xpAmount: xpUltra };
 }
 if (r < 0.60) {
 const xp = 25000 + Math.floor(Math.random() * 25001);
@@ -5078,6 +5294,51 @@ rarCls = "rarity-rare";
 }
 return { rarity: rar, rarityClass: rarCls, name: "+" + xpWon.toLocaleString("it-IT") + " XP", desc: t("XP bonus aggiunti!", "Bonus XP added!"), xpAmount: xpWon };
 }
+let chestSparkleTimer = null;
+function stopChestSparkleMusic() {
+if (chestSparkleTimer) { clearInterval(chestSparkleTimer); chestSparkleTimer = null; }
+}
+function startChestSparkleMusic() {
+stopChestSparkleMusic();
+if (!window.playSparkleNote) return;
+const seq = [2093, 2637, 3136, 3520, 4186, 3520, 3136, 2637, 2093, 2637, 3136, 3520];
+let i = 0;
+chestSparkleTimer = setInterval(() => {
+if (i >= seq.length * 2) { stopChestSparkleMusic(); return; }
+window.playSparkleNote(seq[i % seq.length], 0.26, 0.095);
+i++;
+}, 165);
+}
+function spawnXpFlyCards(totalXP, originRect) {
+const target = document.querySelector(".home-xp-fill") || document.querySelector(".home-xp-widget");
+const tr = target ? target.getBoundingClientRect() : { left: window.innerWidth / 2, top: 34, width: 0, height: 0 };
+const tx = tr.left + tr.width / 2;
+const ty = tr.top + tr.height / 2;
+const count = Math.min(9, Math.max(4, Math.round(totalXP / 4000)));
+const per = Math.floor(totalXP / count);
+let remaining = totalXP;
+const ox = originRect.left + originRect.width / 2;
+const oy = originRect.top + originRect.height / 2;
+for (let i = 0; i < count; i++) {
+const amt = i === count - 1 ? remaining : Math.min(per, remaining);
+remaining -= amt;
+const card = document.createElement("div");
+card.className = "xp-fly-card";
+card.style.left = ox + "px";
+card.style.top = oy + "px";
+card.style.setProperty("--dx", (tx - ox + (Math.random() * 60 - 30)) + "px");
+card.style.setProperty("--dy", (ty - oy + (Math.random() * 40 - 20)) + "px");
+card.style.animationDelay = (i * 0.1) + "s";
+card.textContent = "+" + amt.toLocaleString("it-IT") + " XP";
+document.body.appendChild(card);
+const idx = i;
+card.addEventListener("animationend", () => {
+if (card.parentNode) card.remove();
+if (window.playSynthEffect) window.playSynthEffect("tick");
+if (idx === count - 1) grantBonusXPAnimated(totalXP, "+" + totalXP.toLocaleString("it-IT") + " XP!");
+}, { once: true });
+}
+}
 function openChestModal(kind) {
 const isUltra = kind === "ultra";
 const chestField = isUltra ? "ultraChests" : "luxuryChests";
@@ -5097,20 +5358,32 @@ rewDisplay.style.display = "none";
 openBtn.style.display = "block";
 openBtn.textContent = isUltra ? t("APRI CASSA ULTRA!", "OPEN ULTRA CHEST!") : t("APRI CASSA!", "OPEN CHEST!");
 closeBtn.style.display = "none";
+modal.querySelectorAll(".chest-prize-reveal").forEach(el => el.remove());
 modal.style.display = "flex";
 openBtn.onclick = () => {
 const state = loadState();
 if ((state[chestField] || 0) <= 0) return;
 if (window.ttCoreBridge) window.ttCoreBridge.playChestOpen();
+if (window.stopHomeSymphony) window.stopHomeSymphony();
+startChestSparkleMusic();
 state[chestField] = (state[chestField] || 0) - 1;
 const prize = isUltra ? rollUltraChestReward(state) : rollLuxuryChestReward(state);
 box.dataset.rarity = prize.rarityClass.replace("rarity-", "");
 saveState(state);
 openBtn.style.display = "none";
 box.classList.add("chest-shaking");
+const chestCard = modal.querySelector(".luxury-chest-card");
+if (chestCard) chestCard.classList.add("shake-hard");
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+if (window.playSynthEffect) {
+setTimeout(() => window.playSynthEffect("tick"), 180);
+setTimeout(() => window.playSynthEffect("tick"), 400);
+setTimeout(() => window.playSynthEffect("tick"), 600);
+}
+try { if (navigator.vibrate) navigator.vibrate(35); } catch (e) {}
 setTimeout(() => {
 box.classList.remove("chest-shaking");
+if (chestCard) chestCard.classList.remove("shake-hard");
 box.classList.add("chest-opened");
 const chestRect = box.getBoundingClientRect();
 const chestX = chestRect.left + chestRect.width / 2;
@@ -5122,9 +5395,22 @@ const rarityEffects = {
     "rarity-legendary": { color: "#facc15", count: 30, power: 1.25, sound: "legendary" }
 };
 const rarityEffect = rarityEffects[prize.rarityClass] || rarityEffects["rarity-common"];
-spawnImpactBurst(chestX, chestY, rarityEffect.color, rarityEffect.count, rarityEffect.power);
+const isBigPrize = prize.rarityClass === "rarity-epic" || prize.rarityClass === "rarity-legendary";
+const stage = box.closest(".realistic-chest-stage") || box.parentElement;
+const prizeEl = document.createElement("div");
+prizeEl.className = "chest-prize-reveal " + (prize.rarityClass || "rarity-common");
+prizeEl.innerHTML = CHEST_PRIZE_ICONS[chestPrizeIcon(prize)] || CHEST_PRIZE_ICONS.star;
+if (stage) stage.appendChild(prizeEl);
+setTimeout(() => { if (prizeEl.parentNode) prizeEl.remove(); }, 2600);
+spawnImpactBurst(chestX, chestY, rarityEffect.color, rarityEffect.count + (isBigPrize ? 14 : 0), rarityEffect.power + (isBigPrize ? 0.25 : 0));
+setTimeout(() => {
+spawnImpactBurst(chestX, chestY, "#ffffff", Math.round(rarityEffect.count * 0.6), rarityEffect.power * 0.9);
+}, 220);
 if (window.ttCoreBridge) window.ttCoreBridge.playChestRarity(rarityEffect.sound);
-if (prize.rarityClass === "rarity-epic" || prize.rarityClass === "rarity-legendary") {
+if (window.playSynthEffect) window.playSynthEffect("whoosh");
+if (isBigPrize) {
+try { playSynthEffect("gold"); } catch (e) {}
+try { playSynthEffect("surge"); } catch (e) {}
 cgHappyTime();
 if (window.timeTapFx) {
 const epicChest = prize.rarityClass === "rarity-epic";
@@ -5132,22 +5418,31 @@ window.timeTapFx.milestone(chestX, chestY, epicChest ? "EPIC!" : "LEGENDARY!", e
 }
 }
 triggerWorldFlash("#ffe27a", 0.28);
+setTimeout(() => {
 const rarEl = document.getElementById("chestRewardRarity");
 const nameEl = document.getElementById("chestRewardName");
 const descEl = document.getElementById("chestRewardDesc");
 if (rarEl) { rarEl.textContent = prize.rarity; rarEl.className = "rarity-badge " + prize.rarityClass; }
-if (nameEl) nameEl.textContent = prize.name;
+if (nameEl) { nameEl.textContent = prize.name; nameEl.classList.remove("prize-pop"); void nameEl.offsetWidth; nameEl.classList.add("prize-pop"); }
 if (descEl) descEl.textContent = prize.desc;
 rewDisplay.style.display = "flex";
 closeBtn.style.display = "block";
-if (prize.xpAmount) grantBonusXPAnimated(prize.xpAmount, "+" + prize.xpAmount.toLocaleString("it-IT") + " XP!");
-else if (window.ttCoreBridge) window.ttCoreBridge.playNewRecord();
+if (prize.xpAmount) spawnXpFlyCards(prize.xpAmount, chestRect);
+else {
+if (window.ttCoreBridge) window.ttCoreBridge.playNewRecord();
+if (window.playSynthEffect) window.playSynthEffect("equip");
+}
 if (window.ttCoreBridge) window.ttCoreBridge.fireworks(document.getElementById("chestFireworksContainer"));
 updateAllAlertDots();
 renderInventoryModal();
+}, 550);
 }, 750);
 };
-closeBtn.onclick = () => { modal.style.display = "none"; };
+closeBtn.onclick = () => {
+stopChestSparkleMusic();
+if (window.startHomeSymphony) window.startHomeSymphony();
+modal.style.display = "none";
+};
 }
 function openLuxuryChestModal() { openChestModal("luxury"); }
 function openUltraChestModal() { openChestModal("ultra"); }
@@ -5655,26 +5950,16 @@ if (inv) inv.style.display = "flex";
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 const inv = document.getElementById("inventoryModal");
 if (inv) inv.style.display = "none";
-} else if (e.target.closest("#levelRewardsBtn")) {
+} else if (e.target.closest("#homeXpWidget") || e.target.closest("#bpEntryTag")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
-renderLevelRewardsModal();
-const lr = document.getElementById("levelRewardsModal");
-if (lr) lr.style.display = "flex";
-} else if (e.target.closest("#closeLevelRewardsBtn")) {
+renderBattlePass();
+const bp = document.getElementById("battlePassModal");
+if (bp) bp.style.display = "flex";
+} else if (e.target.closest("#closeBattlePassBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
-const lr = document.getElementById("levelRewardsModal");
-if (lr) lr.style.display = "none";
-} else if (e.target.closest("#accessoriesBtn")) {
-if (window.ttCoreBridge) window.ttCoreBridge.playClick();
-if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
-renderAccessoriesModal();
-const am = document.getElementById("accessoriesModal");
-if (am) am.style.display = "flex";
-} else if (e.target.closest("#closeAccessoriesBtn")) {
-if (window.ttCoreBridge) window.ttCoreBridge.playClick();
-const am = document.getElementById("accessoriesModal");
-if (am) am.style.display = "none";
+const bp = document.getElementById("battlePassModal");
+if (bp) bp.style.display = "none";
 } else if (e.target.closest("#openNameCustomBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
@@ -5766,5 +6051,87 @@ initTimeTapGame();
                 update();
             } catch (err) { /* ignore per-modal errors */ }
         });
+    } catch (err) { /* ignore */ }
+})();
+
+/* Frecce orizzontali del Battle Pass — solo desktop */
+(function initBattlePassNav() {
+    try {
+        if (!document.documentElement.hasAttribute("data-device-layout") ||
+            document.documentElement.getAttribute("data-device-layout") !== "desktop") return;
+        var modal = document.getElementById("battlePassModal");
+        var scroller = modal && modal.querySelector(".missions-body.bp-body");
+        if (!modal || !scroller || modal.dataset.bpNav === "1") return;
+        modal.dataset.bpNav = "1";
+        var wrap = document.createElement("div");
+        wrap.className = "bp-nav-arrows";
+        wrap.innerHTML =
+            '<button type="button" class="bp-nav-btn bp-nav-left" aria-label="Scroll left">&#9664;</button>' +
+            '<button type="button" class="bp-nav-btn bp-nav-right" aria-label="Scroll right">&#9654;</button>';
+        modal.appendChild(wrap);
+        var leftBtn = wrap.querySelector(".bp-nav-left");
+        var rightBtn = wrap.querySelector(".bp-nav-right");
+        function page() { return Math.max(160, scroller.clientWidth * 0.8); }
+        function update() {
+            var canScroll = scroller.scrollWidth > scroller.clientWidth + 12;
+            wrap.style.display = canScroll ? "flex" : "none";
+            leftBtn.disabled = scroller.scrollLeft <= 8;
+            rightBtn.disabled = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 8;
+        }
+        leftBtn.addEventListener("click", function (e) {
+            e.preventDefault(); e.stopPropagation();
+            scroller.scrollBy({ left: -page(), behavior: "smooth" });
+        });
+        rightBtn.addEventListener("click", function (e) {
+            e.preventDefault(); e.stopPropagation();
+            scroller.scrollBy({ left: page(), behavior: "smooth" });
+        });
+        scroller.addEventListener("scroll", update, { passive: true });
+        new MutationObserver(update).observe(scroller, { childList: true, subtree: true });
+        window.addEventListener("resize", update);
+        update();
+    } catch (err) { /* ignore */ }
+})();
+
+/* ---- HOME BLURRED GAME BACKDROP ---- */
+(function initHomeGameBackdrop() {
+    try {
+        const menu = document.getElementById("menu");
+        if (!menu || document.getElementById("homeGameBg")) return;
+        const wrap = document.createElement("div");
+        wrap.id = "homeGameBg";
+        wrap.setAttribute("aria-hidden", "true");
+        const colors = ["#22c55e", "#ef4444", "#fbbf24", "#38bdf8", "#a855f7", "#f472b6"];
+        const labels = ["+100", "+250", "+500", "GO!", "x25", "+1K", "SWISH", "BANG", "+2K"];
+        const N = 18;
+        for (let i = 0; i < N; i++) {
+            const b = document.createElement("div");
+            b.className = "hgb-btn hgb-pop";
+            const c = colors[i % colors.length];
+            b.style.background = "radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), " + c + " 55%, rgba(0,0,0,.35))";
+            b.style.left = (6 + Math.random() * 88) + "%";
+            b.style.top = (4 + Math.random() * 92) + "%";
+            b.style.width = (46 + Math.random() * 60) + "px";
+            b.style.height = b.style.width;
+            b.style.animationDelay = (-Math.random() * 9) + "s";
+            b.style.animationDuration = (7 + Math.random() * 7) + "s";
+            const lb = document.createElement("span");
+            lb.textContent = labels[i % labels.length];
+            lb.style.fontSize = (10 + Math.random() * 8) + "px";
+            b.appendChild(lb);
+            wrap.appendChild(b);
+        }
+        for (let i = 0; i < 7; i++) {
+            const ring = document.createElement("div");
+            ring.className = "hgb-burst hgb-pop";
+            ring.style.left = (10 + Math.random() * 80) + "%";
+            ring.style.top = (10 + Math.random() * 80) + "%";
+            ring.style.width = ring.style.height = (60 + Math.random() * 110) + "px";
+            ring.style.borderColor = colors[i % colors.length];
+            ring.style.animationDelay = (-Math.random() * 6) + "s";
+            ring.style.animationDuration = (2.4 + Math.random() * 2.4) + "s";
+            wrap.appendChild(ring);
+        }
+        menu.insertBefore(wrap, menu.firstChild);
     } catch (err) { /* ignore */ }
 })();
