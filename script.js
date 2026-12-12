@@ -4897,6 +4897,13 @@ chips.appendChild(chip);
 });
 node.appendChild(medal);
 node.appendChild(chips);
+if (stateCls === "bp-claimable") {
+node.addEventListener("click", (ev) => {
+ev.stopPropagation();
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+claimBattlePassReward(lv);
+});
+}
 track.appendChild(node);
 }
 const youTag = document.createElement("div");
