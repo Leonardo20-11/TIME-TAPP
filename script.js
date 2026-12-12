@@ -4256,9 +4256,9 @@ desc: t("Gioca " + wGamesTarget + " partite ognuna da almeno " + fmtShortK(wScor
 progress: state.weekly800kGames || 0,
 target: wGamesTarget,
 rewardType: "xp_and_chest",
-rewardAmount: 500000,
+rewardAmount: 5000,
 chestCount: 1,
-rewardLabel: t("+500K XP & 1 CASSA", "+500K XP & 1 CHEST")
+rewardLabel: t("+5K XP & 1 CASSA", "+5K XP & 1 CHEST")
 },
 {
 id: "m_games_50",
@@ -4268,9 +4268,9 @@ desc: t("Gioca " + g50 + " partite questo mese", "Play " + g50 + " games this mo
 progress: state.monthlyGames,
 target: g50,
 rewardType: "xp",
-rewardAmount: 75000,
+rewardAmount: 750,
 chestCount: 0,
-rewardLabel: "+75.000 XP"
+rewardLabel: "+750 XP"
 },
 {
 id: "m_combo_150",
@@ -4280,9 +4280,9 @@ desc: t("Raggiungi Combo " + c150 + " in una partita", "Reach " + c150 + " Combo
 progress: state.monthlyBestCombo,
 target: c150,
 rewardType: "xp",
-rewardAmount: 100000,
+rewardAmount: 1000,
 chestCount: 0,
-rewardLabel: "+100.000 XP"
+rewardLabel: "+1.000 XP"
 },
 {
 id: "m_score_250k",
@@ -4292,9 +4292,9 @@ desc: t("Fai " + s250k.toLocaleString("it-IT") + " punti in una partita", "Score
 progress: state.monthlyBestScore,
 target: s250k,
 rewardType: "xp",
-rewardAmount: 120000,
+rewardAmount: 1200,
 chestCount: 0,
-rewardLabel: "+120.000 XP"
+rewardLabel: "+1.200 XP"
 },
 {
 id: "m_total_3m",
@@ -4304,9 +4304,9 @@ desc: t("Accumula " + tot3m.toLocaleString("it-IT") + " punti nel mese", "Accumu
 progress: state.monthlyTotalScore,
 target: tot3m,
 rewardType: "xp",
-rewardAmount: 150000,
+rewardAmount: 1500,
 chestCount: 0,
-rewardLabel: "+150.000 XP"
+rewardLabel: "+1.500 XP"
 },
 {
 id: "m_games_150",
@@ -4316,9 +4316,9 @@ desc: t("Gioca " + g150 + " partite questo mese", "Play " + g150 + " games this 
 progress: state.monthlyGames,
 target: g150,
 rewardType: "xp",
-rewardAmount: 200000,
+rewardAmount: 2000,
 chestCount: 0,
-rewardLabel: "+200.000 XP"
+rewardLabel: "+2.000 XP"
 },
 {
 id: "m_combo_250",
@@ -4328,9 +4328,9 @@ desc: t("Raggiungi Combo " + c250 + " in una partita", "Reach " + c250 + " Combo
 progress: state.monthlyBestCombo,
 target: c250,
 rewardType: "xp",
-rewardAmount: 250000,
+rewardAmount: 2500,
 chestCount: 0,
-rewardLabel: "+250.000 XP"
+rewardLabel: "+2.500 XP"
 },
 {
 id: "m_score_600k",
@@ -4340,9 +4340,9 @@ desc: t("Fai " + s600k.toLocaleString("it-IT") + " punti in una partita", "Score
 progress: state.monthlyBestScore,
 target: s600k,
 rewardType: "xp",
-rewardAmount: 300000,
+rewardAmount: 3000,
 chestCount: 0,
-rewardLabel: "+300.000 XP"
+rewardLabel: "+3.000 XP"
 },
 {
 id: "m_total_10m",
@@ -4352,9 +4352,9 @@ desc: t("Accumula " + tot10m.toLocaleString("it-IT") + " punti nel mese", "Accum
 progress: state.monthlyTotalScore,
 target: tot10m,
 rewardType: "xp",
-rewardAmount: 400000,
+rewardAmount: 4000,
 chestCount: 0,
-rewardLabel: "+400.000 XP"
+rewardLabel: "+4.000 XP"
 },
 {
 id: "m_games_300",
@@ -4376,9 +4376,9 @@ desc: t("Raggiungi Combo " + c360 + " in una partita", "Reach " + c360 + " Combo
 progress: state.monthlyBestCombo,
 target: c360,
 rewardType: "xp",
-rewardAmount: 500000,
+rewardAmount: 5000,
 chestCount: 0,
-rewardLabel: "+500.000 XP"
+rewardLabel: "+5.000 XP"
 },
 {
 id: "m_score_1m",
@@ -4400,9 +4400,9 @@ desc: t("Accumula " + tot25m.toLocaleString("it-IT") + " punti nel mese", "Accum
 progress: state.monthlyTotalScore,
 target: tot25m,
 rewardType: "xp",
-rewardAmount: 700000,
+rewardAmount: 7000,
 chestCount: 0,
-rewardLabel: "+700.000 XP"
+rewardLabel: "+7.000 XP"
 },
 {
 id: "m_combo_540",
@@ -4424,9 +4424,9 @@ desc: t("Gioca " + g500 + " partite questo mese", "Play " + g500 + " games this 
 progress: state.monthlyGames,
 target: g500,
 rewardType: "xp",
-rewardAmount: 900000,
+rewardAmount: 9000,
 chestCount: 0,
-rewardLabel: "+900.000 XP"
+rewardLabel: "+9.000 XP"
 },
 {
 id: "m_score_1_5m",
@@ -4436,9 +4436,9 @@ desc: t("Fai " + s1_5m.toLocaleString("it-IT") + " punti in una partita", "Score
 progress: state.monthlyBestScore,
 target: s1_5m,
 rewardType: "xp_and_chest",
-rewardAmount: 500000,
+rewardAmount: 5000,
 chestCount: 1,
-rewardLabel: t("+500K XP & 1 CASSA", "+500K XP & 1 CHEST")
+rewardLabel: t("+5K XP & 1 CASSA", "+5K XP & 1 CHEST")
 },
 {
 id: "m_combo_720",
@@ -4460,9 +4460,9 @@ desc: t("Accumula " + tot50m.toLocaleString("it-IT") + " punti nel mese", "Accum
 progress: state.monthlyTotalScore,
 target: tot50m,
 rewardType: "xp",
-rewardAmount: 1200000,
+rewardAmount: 10000,
 chestCount: 0,
-rewardLabel: "+1.200.000 XP"
+rewardLabel: "+10.000 XP"
 },
 {
 id: "m_score_2_2m",
@@ -4484,9 +4484,9 @@ desc: t("Raggiungi Combo " + c900 + " (5x Esplosione!)", "Reach " + c900 + " Com
 progress: state.monthlyBestCombo,
 target: c900,
 rewardType: "xp_and_chest",
-rewardAmount: 1000000,
+rewardAmount: 10000,
 chestCount: 1,
-rewardLabel: t("+1M XP & 1 CASSA", "+1M XP & 1 CHEST")
+rewardLabel: t("+10K XP & 1 CASSA", "+10K XP & 1 CHEST")
 },
 {
 id: "m_games_800",
@@ -4795,12 +4795,13 @@ const currentXP = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
 if (lv > getBattlePassLevelFromXP(currentXP)) return false;
 ms["bp_" + lv] = true;
 const rewards = getBattlePassRewardsForLevel(lv);
+const grantedNames = [];
 for (const rw of rewards) {
 const q = rw.qty || 1;
-if (rw.kind === "chest") state.luxuryChests = clampItemStack(state.luxuryChests + q);
-else if (rw.kind === "ultra") state.ultraChests = clampItemStack((state.ultraChests || 0) + q);
-else if (rw.kind === "boost") state.xp15Tokens = clampItemStack(state.xp15Tokens + q);
-else if (rw.kind === "continue") state.reviveTokens = clampItemStack(state.reviveTokens + q);
+if (rw.kind === "chest") { state.luxuryChests = clampItemStack(state.luxuryChests + q); grantedNames.push("+" + q + " CHEST"); }
+else if (rw.kind === "ultra") { state.ultraChests = clampItemStack((state.ultraChests || 0) + q); grantedNames.push("+" + q + " ULTRA CHEST"); }
+else if (rw.kind === "boost") { state.xp15Tokens = clampItemStack(state.xp15Tokens + q); grantedNames.push("+" + q + " BOOST"); }
+else if (rw.kind === "continue") { state.reviveTokens = clampItemStack(state.reviveTokens + q); grantedNames.push("+" + q + " CONTINUE"); }
 }
 saveState(state);
 updateAllAlertDots();
@@ -4810,7 +4811,8 @@ const r = nodeEl.getBoundingClientRect();
 if (window.spawnImpactBurst) window.spawnImpactBurst(r.left + r.width / 2, r.top + r.height / 2, "#fde047", 20, 1.1);
 }
 if (window.playSynthEffect) window.playSynthEffect("gold");
-showXpGainToast(t("RICOMPENSA SBLLOCCATA!", "REWARD CLAIMED!"));
+showXpGainToast(t("RICOMPENSA SBLLOCCATA: ", "REWARD CLAIMED: ") + grantedNames.join(", "));
+renderInventoryModal();
 renderBattlePass();
 return true;
 }
