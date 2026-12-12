@@ -11144,3 +11144,7 @@ html[data-device-layout="desktop"] #menu .block-letter {
 @media (max-width: 560px) {
     #battlePassModal .bp2-nav-btn { font-size: 10.5px !important; padding: 9px 5px !important; }
 }
+
+/* bp-fix: il padding-top di #menu riserva gia' lo spazio per i pulsanti in alto —
+   il margin-top enorme del titolo spingeva PLAY fuori dallo schermo */
+#menu .logo-wrapper { margin-top: clamp(20px, 4vh, 48px) !important; }
