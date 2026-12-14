@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>TIME TAP</title>
-    <link rel="stylesheet" href="style.css?v=77">
+    <link rel="stylesheet" href="style.css?v=78">
 </head>
 <body>
       <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -163,6 +163,12 @@
             <span class="hdg-icon">🎁</span>
             <span class="hdg-text">DAILY GIFT</span>
             <span class="hdg-xp">+10K XP</span>
+        </button>
+
+        <button id="homeBonusChestBtn" class="home-bonus-chest" type="button">
+            <span class="hbc-icon">💎</span>
+            <span class="hbc-text">BONUS: ULTRA CHEST</span>
+            <span class="hbc-tag">FREE • AD</span>
         </button>
     </div>
      <div id="countdown">3</div>
@@ -559,6 +565,7 @@
             <button id="closeBattlePassBtn" class="close-fullscreen-btn">X</button>
         </div>
         <div class="missions-body bp-body">
+            <div class="bp-sticky-top">
             <div class="level-rewards-guide">
                 <div class="guide-title">CLAIM EVERY LEVEL REWARD</div>
                 <div class="guide-pills-row">
@@ -568,6 +575,7 @@
                 </div>
             </div>
             <div class="bp-progress"><div id="bpProgressFill" class="bp-progress-fill"></div><span id="bpProgressText" class="bp-progress-text"></span></div>
+            </div>
             <div id="battlePassTrack" class="bp-track"></div>
         </div>
     </div>
@@ -750,7 +758,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=68"></script>
+    <script src="script.js?v=70"></script>
 </body>
 </html>
 

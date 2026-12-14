@@ -11103,3 +11103,68 @@ body::before {
 #menu .home-stats-centered {
     display: none !important;
 }
+
+/* --- BP: guida fissa in alto, solo la track scorre in orizzontale --- */
+#battlePassModal .missions-body.bp-body { overflow-x: hidden !important; }
+.bp-track {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    width: 100% !important;
+}
+.bp-sticky-top {
+    position: sticky;
+    top: 0;
+    z-index: 9;
+    background: linear-gradient(180deg, rgba(10, 16, 38, 0.92), rgba(10, 16, 38, 0.75));
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+}
+/* --- PLAY: la scritta CONTINUE entra sempre tutta --- */
+#menu #playBtn.continue-mode {
+    width: auto !important;
+    min-width: min(300px, 80vw) !important;
+    max-width: 94vw !important;
+    padding-left: 42px !important;
+    padding-right: 42px !important;
+    font-size: clamp(24px, 7vw, 42px) !important;
+    letter-spacing: 1px !important;
+    white-space: nowrap;
+}
+/* --- card bonus ultra chest (video) sulla home --- */
+.home-bonus-chest {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 10px 18px;
+    border-radius: 18px;
+    border: 2px solid rgba(167, 139, 250, 0.6);
+    background: linear-gradient(160deg, rgba(76, 29, 149, 0.85), rgba(15, 23, 42, 0.9));
+    color: #ddd6fe;
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45), 0 0 22px rgba(167,139,250,0.35), inset 0 1px 0 rgba(255,255,255,0.15);
+    transition: transform 0.13s ease, filter 0.15s ease, box-shadow 0.2s ease;
+    position: relative;
+    max-width: 92vw;
+}
+.home-bonus-chest:hover { filter: brightness(1.18); transform: translateY(-2px); }
+.home-bonus-chest:active { transform: translateY(1px) scale(0.97); }
+.hbc-icon { font-size: 20px; filter: drop-shadow(0 0 8px rgba(167,139,250,0.9)); }
+.hbc-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hbc-tag {
+    margin-left: auto;
+    flex: 0 0 auto;
+    background: linear-gradient(90deg, #22d3ee, #818cf8);
+    color: #082f49;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+}

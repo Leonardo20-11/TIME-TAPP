@@ -1626,7 +1626,7 @@ KeyJ: "J",
 KeyS: "S",
 KeyQ: "Q"
 };
-let baseButtonDuration = isDesktop ? 1400 : 1100;
+let baseButtonDuration = isDesktop ? 1600 : 1100;
 const SCORE_REWARD_MULTIPLIER = 1.35;
 const DESKTOP_GREEN_PROFILES = [
     { time: 0.500, points: 1000 },
@@ -3155,10 +3155,11 @@ function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCatego
             const canSpawnBomb = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 6;
 
             if (type === "green" && canSpawnPowerup) {
+                const specialBias = isDesktop ? 1 : 0.45;
                 const rand = Math.random();
-                if (rand < 0.008 && !isSlowMo) type = "clock";
-                else if (rand < 0.026 && !isFrozen) type = "ice";
-                else if (rand < 0.027 && !doubleBonus) type = "gold";
+                if (rand < 0.008 * specialBias && !isSlowMo) type = "clock";
+                else if (rand < 0.026 * specialBias && !isFrozen) type = "ice";
+                else if (!doubleBonus && Math.random() < 0.001) type = "gold";
             } else if (type === "red" && canSpawnBomb) {
                 if (Math.random() < 0.014) type = "bomb";
             }
@@ -4857,11 +4858,12 @@ track.style.height = "196px";
 const line = document.createElement("div");
 line.className = "bp-center-line";
 line.style.top = LINE_Y + "px";
+line.style.setProperty("width", (BP_MAX_LEVEL * NODE_W) + "px", "important");
 track.appendChild(line);
 const fill = document.createElement("div");
 fill.className = "bp-line-fill";
 fill.style.top = LINE_Y + "px";
-fill.style.width = Math.max(0, ((currentLevel - 0.5) / BP_MAX_LEVEL) * 100) + "%";
+fill.style.width = Math.max(0, (currentLevel - 0.5) * NODE_W) + "px";
 track.appendChild(fill);
 for (let lv = 1; lv <= BP_MAX_LEVEL; lv++) {
 const tick = document.createElement("div");
@@ -4919,9 +4921,8 @@ xpOrb.title = currentXP.toLocaleString("en-US") + " XP";
 track.appendChild(xpOrb);
 const curNode = track.querySelector(".bp-node.bp-claimable") || track.querySelector(".bp-node.bp-current");
 if (curNode) {
-const body = track.closest(".missions-body") || track.parentElement;
 requestAnimationFrame(() => {
-body.scrollLeft = Math.max(0, curNode.offsetLeft - body.clientWidth * 0.4);
+track.scrollLeft = Math.max(0, curNode.offsetLeft - track.clientWidth * 0.4);
 });
 }
 if (!track.dataset.claimBound) {
@@ -5953,6 +5954,23 @@ if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 if (window.ttProgressionEngine && window.ttProgressionEngine.claimDailyGift) {
 window.ttProgressionEngine.claimDailyGift();
 }
+} else if (e.target.closest("#homeBonusChestBtn")) {
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+const bonusState = loadState();
+if ((bonusState.ultraChests || 0) >= 10) {
+showXpGainToast("ULTRA CHEST BAG FULL (MAX 10)");
+} else if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
+window.ttCoreBridge.showRewardedAd(() => {
+const fresh = loadState();
+fresh.ultraChests = clampItemStack((fresh.ultraChests || 0) + 1);
+saveState(fresh);
+updateAllAlertDots();
+if (window.playSynthEffect) window.playSynthEffect("gold");
+showXpGainToast("+1 ULTRA RARE CHEST!");
+});
+} else {
+showXpGainToast("VIDEO ADS NOT AVAILABLE");
+}
 } else if (e.target.closest("#missionsBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 if (window.ttCoreBridge) window.ttCoreBridge.playWhoosh();
@@ -6083,7 +6101,7 @@ initTimeTapGame();
         if (!document.documentElement.hasAttribute("data-device-layout") ||
             document.documentElement.getAttribute("data-device-layout") !== "desktop") return;
         var modal = document.getElementById("battlePassModal");
-        var scroller = modal && modal.querySelector(".missions-body.bp-body");
+        var scroller = modal && modal.querySelector("#battlePassTrack");
         if (!modal || !scroller || modal.dataset.bpNav === "1") return;
         modal.dataset.bpNav = "1";
         var wrap = document.createElement("div");
