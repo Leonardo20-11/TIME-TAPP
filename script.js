@@ -3155,7 +3155,7 @@ function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCatego
             const canSpawnBomb = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 6;
 
             if (type === "green" && canSpawnPowerup) {
-                const specialBias = isDesktop ? 1 : 0.45;
+                const specialBias = isDesktop ? 1.8 : 0.45;
                 const rand = Math.random();
                 if (rand < 0.008 * specialBias && !isSlowMo) type = "clock";
                 else if (rand < 0.026 * specialBias && !isFrozen) type = "ice";
