@@ -11420,3 +11420,107 @@ body::before {
     from { filter: brightness(1) saturate(1); }
     to   { filter: brightness(1.18) saturate(1.25); }
 }
+
+/* ============================================================
+   FREEZE V2 — tutto lo schermo ghiacciato
+   ============================================================ */
+/* tinta ghiacciata globale: copre pulsanti e HUD (pointer-events:none) */
+.freeze-fx {
+    background-color: rgba(147, 197, 253, 0.12);
+    background-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.95) 1.6px, rgba(186, 230, 253, 0.55) 2.6px, transparent 3.4px),
+        radial-gradient(circle, rgba(255, 255, 255, 0.7) 1.2px, transparent 2.2px),
+        radial-gradient(ellipse at center, transparent 42%, rgba(30, 58, 138, 0.32) 100%);
+    background-size: 130px 130px, 74px 74px, 100% 100%;
+    background-position: 0 0, 34px 22px, 0 0;
+}
+/* alone di luce fredda che attraversa lo schermo */
+.freeze-sheen {
+    position: absolute;
+    inset: 0;
+    z-index: 45;
+    pointer-events: none;
+    display: none;
+    overflow: hidden;
+}
+#game.freeze-active .freeze-sheen { display: block; }
+.freeze-sheen::before {
+    content: "";
+    position: absolute;
+    top: -25%;
+    bottom: -25%;
+    left: 0;
+    width: 42%;
+    background: linear-gradient(105deg,
+        transparent 0%,
+        rgba(186, 230, 253, 0.10) 38%,
+        rgba(255, 255, 255, 0.30) 50%,
+        rgba(186, 230, 253, 0.10) 62%,
+        transparent 100%);
+    transform: skewX(-14deg) translateX(-120%);
+    animation: freezeSheenSweep 2.4s ease-in-out infinite;
+    will-change: transform;
+}
+@keyframes freezeSheenSweep {
+    0%   { transform: skewX(-14deg) translateX(-120%); }
+    60%  { transform: skewX(-14deg) translateX(260%); }
+    100% { transform: skewX(-14deg) translateX(260%); }
+}
+/* ingresso: tutto "congela" in ~0.45s */
+#game.freeze-active .freeze-fx,
+#game.freeze-active .freeze-icicles,
+#game.freeze-active .freeze-sheen {
+    animation: freezeFxIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+#game.freeze-active .freeze-fx { animation-name: freezeFxIn, freezeSparkle; animation-duration: 0.45s, 1.6s; animation-timing-function: cubic-bezier(0.2,0.9,0.3,1.2), ease-in-out; animation-iteration-count: 1, infinite; animation-delay: 0s, 0.45s; }
+#game.freeze-active .freeze-icicles { animation-name: freezeFxIn, freezeIcicleSway; animation-duration: 0.45s, 3.2s; animation-timing-function: cubic-bezier(0.2,0.9,0.3,1.2), ease-in-out; animation-iteration-count: 1, infinite; animation-delay: 0s, 0.45s; }
+#game.freeze-active .freeze-sheen { animation: freezeFxIn 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes freezeFxIn {
+    from { opacity: 0; transform: scale(1.04); }
+    to   { opacity: 1; transform: scale(1); }
+}
+/* sfumatura ghiacciata ai bordi che "avanza" durante il freeze */
+#game.freeze-active::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 42;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 120% 60% at 50% -10%, rgba(186, 230, 253, 0.30), transparent 60%),
+        radial-gradient(ellipse 120% 60% at 50% 110%, rgba(186, 230, 253, 0.26), transparent 60%),
+        radial-gradient(ellipse 60% 40% at -10% 50%, rgba(125, 211, 252, 0.20), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 110% 50%, rgba(125, 211, 252, 0.20), transparent 70%);
+    animation: freezeEdgeCreep 1.6s ease-in-out infinite alternate;
+}
+@keyframes freezeEdgeCreep {
+    from { opacity: 0.75; }
+    to   { opacity: 1; }
+}
+/* brina sui pulsanti: superficie ghiacciata */
+#game.freeze-active .button-circle::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    background:
+        radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.5), transparent 42%),
+        radial-gradient(circle at 76% 82%, rgba(186, 230, 253, 0.35), transparent 46%),
+        linear-gradient(160deg, rgba(224, 242, 254, 0.28), rgba(125, 211, 252, 0.10) 55%, transparent);
+    pointer-events: none;
+    z-index: 2;
+}
+/* timer: anello ghiacciato più spesso */
+#game.freeze-active #timerCircle {
+    box-shadow:
+        0 0 0 3px rgba(186, 230, 253, 0.65),
+        0 0 34px rgba(125, 211, 252, 0.75),
+        inset 0 0 22px rgba(186, 230, 253, 0.4) !important;
+}
+/* testi flottanti e HUD restano leggibili sopra il ghiaccio */
+#game.freeze-active .floating-text,
+#game.freeze-active .score-display,
+#game.freeze-active .combo-display {
+    text-shadow: 0 0 14px rgba(186, 230, 253, 0.9), 0 3px 8px rgba(0, 0, 0, 0.8) !important;
+    filter: brightness(1.1);
+}

@@ -3151,13 +3151,13 @@ function computeFastSwapPosition(isPositiveType, currentCategory, oppositeCatego
                     break;
                 }
             }
-            const canSpawnPowerup = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 8 && time < 3.0;
-            const canSpawnBomb = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 8;
+            const canSpawnPowerup = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 6 && time < 3.0;
+            const canSpawnBomb = !hasSpecialOnScreen && normalSpawnsSinceLastSpecial >= 6;
 
             if (type === "green" && canSpawnPowerup) {
                 const rand = Math.random();
                 if (rand < 0.008 && !isSlowMo) type = "clock";
-                else if (rand < 0.017 && !isFrozen) type = "ice";
+                else if (rand < 0.026 && !isFrozen) type = "ice";
                 else if (rand < 0.027 && !doubleBonus) type = "gold";
             } else if (type === "red" && canSpawnBomb) {
                 if (Math.random() < 0.014) type = "bomb";
