@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>TIME TAP</title>
-    <link rel="stylesheet" href="style.css?v=78">
+    <link rel="stylesheet" href="style.css?v=79">
 </head>
 <body>
       <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -160,8 +160,8 @@
         </div>
 
         <button id="homeDailyGiftBtn" class="home-daily-gift" type="button">
-            <span class="hdg-icon">🎁</span>
-            <span class="hdg-text">DAILY GIFT</span>
+            <span class="hdg-icon">🎡</span>
+            <span class="hdg-text">DAILY SPIN</span>
             <span class="hdg-xp">+10K XP</span>
         </button>
 
@@ -170,6 +170,19 @@
             <span class="hbc-text">BONUS: ULTRA CHEST</span>
             <span class="hbc-tag">FREE • AD</span>
         </button>
+    </div>
+    <div id="dailySpinOverlay" class="fullscreen-screen daily-spin-overlay" style="display: none;">
+        <div class="dsw-card">
+            <button id="dswCloseBtn" class="close-fullscreen-btn dsw-close">X</button>
+            <div class="dsw-title">DAILY GIFT</div>
+            <div class="dsw-sub">SPIN THE WHEEL — EVERY PRIZE IS <b>+10,000 XP</b></div>
+            <div class="dsw-stage">
+                <div class="dsw-pointer"></div>
+                <div id="dswWheel" class="dsw-wheel"></div>
+                <div id="dswResult" class="dsw-result"></div>
+            </div>
+            <button id="dswSpinBtn" class="dsw-spin-btn">SPIN!</button>
+        </div>
     </div>
      <div id="countdown">3</div>
      <div id="tutorialOverlay" class="fullscreen-screen tutorial-overlay" style="display: none;">
@@ -758,7 +771,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=70"></script>
+    <script src="script.js?v=72"></script>
 </body>
 </html>
 

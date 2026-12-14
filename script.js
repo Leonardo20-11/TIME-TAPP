@@ -4132,7 +4132,7 @@ state.weekKey = curWeek;
 state.weeklyGames = 0;
 state.weeklyBestScore = 0;
 state.weekly800kGames = 0;
-delete state.claimedIds["w_40_games"];
+Object.keys(state.claimedIds || {}).forEach(k => { if (k.indexOf("w_") === 0) delete state.claimedIds[k]; });
 }
 if (state.monthKey !== curMonth) {
 const prevMonth = getPreviousMonthKey(curMonth);
@@ -4229,7 +4229,7 @@ const tot50m = scaleMissionTarget(35000000);
 const s2_2m = scaleMissionTarget(1500000);
 const c900 = scaleMissionTarget(650);
 const g800 = scaleMissionTarget(550);
-return [
+const allPool = [
 {
 id: "w_40_games",
 type: "WEEKLY",
@@ -4495,6 +4495,84 @@ chestCount: 0,
 rewardLabel: t("1 CASSA ULTRA RARA", "1 ULTRA RARE CHEST")
 }
 ];
+/* ---- Rotazione missioni: set diverso ogni settimana / ogni mese ---- */
+function ttHashStr(str) {
+let h = 2166136261;
+for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+return h >>> 0;
+}
+function ttPickSeeded(pool, seedKey, count) {
+let s = ttHashStr(seedKey) >>> 0;
+const rnd = () => {
+s = (s + 0x6D2B79F5) >>> 0;
+let t = s;
+t = Math.imul(t ^ (t >>> 15), t | 1);
+t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const copy = pool.slice();
+for (let i = copy.length - 1; i > 0; i--) {
+const j = Math.floor(rnd() * (i + 1));
+const tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+}
+return copy.slice(0, Math.min(count, copy.length));
+}
+const weeklyBase = allPool.filter(m => m.type === "WEEKLY");
+const wVariants = [];
+[12, 18, 25, 35].forEach((n, i) => {
+const tN = scaleMissionTarget(n);
+const amt = 1500 + i * 900;
+wVariants.push({
+id: "w_vgames_" + n,
+type: "WEEKLY",
+title: ["WEEKLY WARMUP", "STEADY GRIND", "WEEKLY MACHINE", "UNSTOPPABLE"][i],
+desc: "Play " + tN + " games this week",
+progress: state.weeklyGames || 0,
+target: tN,
+rewardType: i >= 2 ? "xp_and_chest" : "xp",
+rewardAmount: amt,
+chestCount: i >= 2 ? 1 : 0,
+rewardLabel: i >= 2 ? "+" + amt + " XP & 1 CHEST" : "+" + amt + " XP"
+});
+});
+[350000, 550000, 850000].forEach((s, i) => {
+const tS = scaleMissionTarget(s);
+const amt = 2000 + i * 1200;
+wVariants.push({
+id: "w_vscore_" + s,
+type: "WEEKLY",
+title: ["WEEKLY SWISH", "BIG GAME HUNTER", "WEEKLY LEGEND"][i],
+desc: "Score " + fmtShortK(tS) + "+ in one run this week",
+progress: state.weeklyBestScore || 0,
+target: tS,
+rewardType: "xp",
+rewardAmount: amt,
+chestCount: 0,
+rewardLabel: "+" + amt + " XP"
+});
+});
+[2, 4, 6].forEach((n, i) => {
+const tN = scaleMissionTarget(n);
+const amt = 2500 + i * 1000;
+wVariants.push({
+id: "w_v800k_" + n,
+type: "WEEKLY",
+title: ["QUALITY WINS", "ELITE ROUNDS", "GOLDEN WEEK"][i],
+desc: "Play " + tN + " games scoring " + fmtShortK(scaleMissionTarget(800000)) + "+ this week",
+progress: state.weekly800kGames || 0,
+target: tN,
+rewardType: i === 2 ? "xp_and_chest" : "xp",
+rewardAmount: amt,
+chestCount: i === 2 ? 1 : 0,
+rewardLabel: i === 2 ? "+" + amt + " XP & 1 CHEST" : "+" + amt + " XP"
+});
+});
+const weekMissions = ttPickSeeded(weeklyBase.concat(wVariants), "WK" + getCurrentWeekKey(), 3);
+const monthlyPool = allPool.filter(m => m.type === "MONTHLY");
+const monthlySpecials = monthlyPool.filter(m => m.rewardType === "maestro_chest" || m.rewardType === "ultra_chest");
+const monthlyRegulars = monthlyPool.filter(m => m.rewardType !== "maestro_chest" && m.rewardType !== "ultra_chest");
+const monthMissions = monthlySpecials.concat(ttPickSeeded(monthlyRegulars, "MO" + getCurrentMonthKey(), 12));
+return weekMissions.concat(monthMissions);
 }
 function applyAutoLanguageUI() {
 if (!USE_ITALIAN) return;
@@ -5948,12 +6026,104 @@ grantBonusXPAnimated(10000, "+10,000 DAILY XP!");
 renderMissionsModal();
 });
 }
-document.addEventListener("click", (e) => {
-if (e.target.closest("#homeDailyGiftBtn")) {
-if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+/* ---- DAILY SPIN: ruota premio giornaliero sulla home ---- */
+const dailySpinOverlay = document.getElementById("dailySpinOverlay");
+const dswWheel = document.getElementById("dswWheel");
+const dswResult = document.getElementById("dswResult");
+const dswSpinBtn = document.getElementById("dswSpinBtn");
+const dswCloseBtn = document.getElementById("dswCloseBtn");
+let dswSpinning = false;
+const DSW_ICONS = ["🎁", "⭐", "⚡", "💎", "❤️", "🕐", "💰", "🔔"];
+function buildDailyWheel() {
+if (!dswWheel || dswWheel.childElementCount) return;
+const size = dswWheel.clientWidth || 300;
+const radius = size / 2 - 48;
+DSW_ICONS.forEach((ic, i) => {
+const a = i * 45;
+const el = document.createElement("div");
+el.className = "dsw-ico";
+el.style.transform = "rotate(" + a + "deg) translateY(" + (-radius) + "px) rotate(" + (-a) + "deg)";
+el.textContent = ic;
+const lb = document.createElement("span");
+lb.textContent = "10K XP";
+el.appendChild(lb);
+dswWheel.appendChild(el);
+});
+}
+function openDailySpin() {
+const state = loadState();
+const today = getTodayDateKey();
+if (state.lastDailyClaimDate === today) {
+showXpGainToast("DAILY GIFT ALREADY CLAIMED — COME BACK TOMORROW!");
+return;
+}
+if (dailySpinOverlay) dailySpinOverlay.style.display = "flex";
+if (dswResult) { dswResult.className = "dsw-result"; dswResult.innerHTML = ""; }
+if (dswSpinBtn) { dswSpinBtn.disabled = false; dswSpinBtn.textContent = "SPIN!"; }
+buildDailyWheel();
+if (window.playSynthEffect) window.playSynthEffect("whoosh");
+}
+function startDailySpin() {
+if (dswSpinning || !dswWheel) return;
+dswSpinning = true;
+if (dswSpinBtn) dswSpinBtn.disabled = true;
+if (dswResult) { dswResult.className = "dsw-result"; dswResult.innerHTML = ""; }
+const land = 22.5 + 45 * Math.floor(Math.random() * 8);
+const dur = 4200;
+dswWheel.style.transition = "none";
+dswWheel.style.transform = "rotate(0deg)";
+void dswWheel.offsetWidth;
+dswWheel.style.transition = "transform " + dur + "ms cubic-bezier(0.15, 0.85, 0.2, 1)";
+dswWheel.style.transform = "rotate(" + (6 * 360 + land) + "deg)";
+const tickInt = setInterval(() => { if (window.playSynthEffect) window.playSynthEffect("tick"); }, 140);
+setTimeout(() => { clearInterval(tickInt); finishDailySpin(); }, dur + 80);
+}
+function finishDailySpin() {
+dswSpinning = false;
+if (window.playSynthEffect) { window.playSynthEffect("whoosh"); setTimeout(() => { if (window.playSynthEffect) window.playSynthEffect("surge"); }, 140); }
+const stage = document.querySelector(".dsw-stage");
+if (stage) {
+const r = stage.getBoundingClientRect();
+const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+if (window.spawnImpactBurst) window.spawnImpactBurst(cx, cy, "#fde047", 30, 1.2);
+if (window.timeTapFx && window.timeTapFx.burst) window.timeTapFx.burst(cx, cy, "#fde047", 42, 1.3);
+spawnDailyConfetti(cx, cy);
+}
+if (dswResult) {
+dswResult.innerHTML = '<div class="dsw-result-card"><div class="dsw-result-amount">+10,000 XP</div><div class="dsw-result-label">DAILY GIFT</div></div>';
+dswResult.className = "dsw-result show";
+}
 if (window.ttProgressionEngine && window.ttProgressionEngine.claimDailyGift) {
 window.ttProgressionEngine.claimDailyGift();
 }
+if (dswSpinBtn) { dswSpinBtn.disabled = true; dswSpinBtn.textContent = "COLLECTED!"; }
+}
+function spawnDailyConfetti(cx, cy) {
+const colors = ["#fde047", "#22d3ee", "#a78bfa", "#f472b6", "#4ade80", "#fb923c"];
+for (let i = 0; i < 30; i++) {
+const c = document.createElement("i");
+c.className = "dsw-confetti";
+c.style.left = cx + "px";
+c.style.top = cy + "px";
+c.style.background = colors[i % colors.length];
+c.style.setProperty("--dx", (Math.random() * 380 - 190) + "px");
+c.style.setProperty("--dy", (-(50 + Math.random() * 240)) + "px");
+document.body.appendChild(c);
+setTimeout(() => c.remove(), 1700);
+}
+}
+if (dswSpinBtn) dswSpinBtn.addEventListener("click", () => {
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+startDailySpin();
+});
+if (dswCloseBtn) dswCloseBtn.addEventListener("click", () => {
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+if (dailySpinOverlay) dailySpinOverlay.style.display = "none";
+});
+document.addEventListener("click", (e) => {
+if (e.target.closest("#homeDailyGiftBtn")) {
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+openDailySpin();
 } else if (e.target.closest("#homeBonusChestBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 const bonusState = loadState();
