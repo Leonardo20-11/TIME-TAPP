@@ -11235,3 +11235,62 @@ html[data-device-layout="desktop"] #menu .block-letter {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* --- Testi dentro i pulsanti (CONTINUE, HOME, PLAY AGAIN, boost) --- */
+#resumeBtn, #quitToHomeBtn, #playAgainBtn, #homeBtn,
+.consumable-use-btn, .postgame-prompt-no-btn {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.postgame-choice-item-btn > span:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.consumable-use-btn {
+    font-size: clamp(12px, 3.6vw, 15px) !important;
+    letter-spacing: 0.5px;
+}
+@media (max-width: 420px) {
+    #resumeBtn, #quitToHomeBtn, #playAgainBtn, #homeBtn { font-size: clamp(15px, 4.6vw, 22px) !important; }
+}
+
+/* --- pallini notifica: mai tagliati dal bordo del pulsante --- */
+.top-icon-btn, .quick-action-btn, .home-xp-widget, .profile-corner-btn,
+.missions-trigger, .inventory-trigger, .leaderboard-trigger {
+    overflow: visible !important;
+}
+.missions-alert-dot {
+    z-index: 5;
+}
+
+/* --- gioco più vivo: macchie colore animate sullo sfondo --- */
+body::before {
+    content: "";
+    position: fixed;
+    inset: -25%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(38% 32% at 18% 22%, rgba(34, 211, 238, 0.20), transparent 62%),
+        radial-gradient(34% 30% at 82% 16%, rgba(236, 72, 153, 0.18), transparent 60%),
+        radial-gradient(40% 34% at 72% 86%, rgba(251, 146, 60, 0.16), transparent 62%),
+        radial-gradient(34% 30% at 12% 82%, rgba(52, 211, 153, 0.18), transparent 60%),
+        radial-gradient(30% 26% at 50% 55%, rgba(167, 139, 250, 0.12), transparent 65%);
+    animation: ttBgAlive 26s ease-in-out infinite alternate;
+}
+@keyframes ttBgAlive {
+    from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+    to   { transform: translate3d(1.5%, 2%, 0) scale(1.07); }
+}
+/* vetro dei pannelli leggermente più luminoso e colorato */
+:root {
+    --tt-glass: linear-gradient(160deg, rgba(30, 38, 84, 0.9), rgba(38, 22, 76, 0.92));
+}
