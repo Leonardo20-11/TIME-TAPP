@@ -6137,6 +6137,27 @@ saveState(fresh);
 updateAllAlertDots();
 if (window.playSynthEffect) window.playSynthEffect("gold");
 showXpGainToast("+1 ULTRA RARE CHEST!");
+}, () => {
+showXpGainToast("AD SKIPPED — NO CHEST GRANTED");
+});
+} else {
+showXpGainToast("VIDEO ADS NOT AVAILABLE");
+}
+} else if (e.target.closest("#homeFreeChestBtn")) {
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+const freeState = loadState();
+if ((freeState.luxuryChests || 0) >= 10) {
+showXpGainToast("CHEST BAG FULL (MAX 10)");
+} else if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
+window.ttCoreBridge.showRewardedAd(() => {
+const fresh = loadState();
+fresh.luxuryChests = clampItemStack(fresh.luxuryChests + 1);
+saveState(fresh);
+updateAllAlertDots();
+if (window.playSynthEffect) window.playSynthEffect("gold");
+showXpGainToast("+1 LUXURY CHEST!");
+}, () => {
+showXpGainToast("AD SKIPPED — NO CHEST GRANTED");
 });
 } else {
 showXpGainToast("VIDEO ADS NOT AVAILABLE");

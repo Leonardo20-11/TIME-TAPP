@@ -11208,7 +11208,7 @@ body::before {
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 700;
+    z-index: 950;
 }
 .dsw-card {
     position: relative;
@@ -11391,7 +11391,7 @@ body::before {
 }
 /* coriandoli CSS di riserva */
 .dsw-confetti {
-    position: absolute;
+    position: fixed;
     width: 8px; height: 14px;
     border-radius: 2px;
     pointer-events: none;
@@ -11401,4 +11401,16 @@ body::before {
 @keyframes dswConfettiFly {
     0% { transform: translate(0,0) rotate(0deg); opacity: 1; }
     100% { transform: translate(var(--dx), var(--dy)) rotate(720deg); opacity: 0; }
+}
+
+/* --- variante oro per la luxury chest bonus --- */
+.home-bonus-chest.hbc-lux {
+    border-color: rgba(251, 191, 36, 0.6);
+    background: linear-gradient(160deg, rgba(120, 53, 15, 0.85), rgba(15, 23, 42, 0.9));
+    color: #fde68a;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45), 0 0 22px rgba(251,191,36,0.3), inset 0 1px 0 rgba(255,255,255,0.15);
+}
+.home-bonus-chest.hbc-lux .hbc-tag {
+    background: linear-gradient(90deg, #fbbf24, #f97316);
+    color: #451a03;
 }
