@@ -11414,3 +11414,9 @@ body::before {
     background: linear-gradient(90deg, #fbbf24, #f97316);
     color: #451a03;
 }
+
+/* Home: blocco centrale più in alto, niente a filo schermo */
+#menu {
+    justify-content: flex-start !important;
+    padding-bottom: clamp(28px, 5vh, 56px) !important;
+}
