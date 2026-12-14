@@ -10743,7 +10743,7 @@ html[data-device-layout="desktop"] #menu .block-letter {
 #menu .logo-row { margin: 4px 0; }
 
 /* --- v61: titolo più in basso, TIME e TAP più vicini --- */
-#menu .logo-wrapper { gap: 18px !important; margin-top: clamp(150px, 24vh, 240px) !important; }
+#menu .logo-wrapper { gap: 18px !important; margin-top: clamp(70px, 11vh, 120px) !important; }
 #menu .logo-row { margin: 0; }
 
 /* --- TIME TAP: titolo più bello --- */
