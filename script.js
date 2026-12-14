@@ -4803,7 +4803,7 @@ else if (rw.kind === "continue") { state.reviveTokens = clampItemStack(state.rev
 }
 saveState(state);
 updateAllAlertDots();
-const nodeEl = document.querySelector('.bp2-node[data-lv="' + lv + '"]');
+const nodeEl = document.querySelector('.bp-node[data-lv="' + lv + '"]');
 if (nodeEl) {
 const r = nodeEl.getBoundingClientRect();
 if (window.spawnImpactBurst) window.spawnImpactBurst(r.left + r.width / 2, r.top + r.height / 2, "#fde047", 20, 1.1);
@@ -4844,187 +4844,106 @@ if (n.includes("XP")) return "xp";
 if (d.includes("PROFILO") || d.includes("PROFILE")) return "style";
 return "star";
 }
-function bp2CompactXP(n) {
-if (n >= 1000000) return (n / 1000000).toFixed(n >= 10000000 ? 0 : 1) + "M";
-if (n >= 1000) return Math.round(n / 1000) + "K";
-return String(Math.round(n));
-}
-function bp2SplitRewards(rewards) {
-const free = rewards.filter(r => r.kind !== "ultra");
-const prem = rewards.filter(r => r.kind === "ultra");
-return { free, prem };
-}
-function bp2RewardCard(rw, lv, claimed, reachable, milestone) {
-const card = document.createElement("div");
-let cls = "bp2-card";
-if (claimed) cls += " bp2-taken";
-else if (reachable) cls += " bp2-ready";
-else cls += " bp2-locked";
-if (milestone) cls += " bp2-milestone";
-card.className = cls;
-card.title = rw.label + " — LV " + lv;
-const icon = document.createElement("span");
-icon.className = "bp2-card-icon bp2-ic-" + rw.kind;
-icon.innerHTML = BP_ICONS[rw.kind] || BP_ICONS.xp;
-const qty = document.createElement("span");
-qty.className = "bp2-card-qty";
-qty.textContent = "x" + (rw.qty || 1);
-const badge = document.createElement("span");
-badge.className = "bp2-card-badge";
-if (claimed) { badge.textContent = "✓"; badge.classList.add("bp2-badge-taken"); }
-else if (reachable) { badge.textContent = "CLAIM"; badge.classList.add("bp2-badge-ready"); }
-else { badge.innerHTML = "&#128274;"; badge.classList.add("bp2-badge-lock"); }
-card.appendChild(icon); card.appendChild(qty); card.appendChild(badge);
-return card;
-}
 function renderBattlePass() {
 const track = document.getElementById("battlePassTrack");
 if (!track) return;
 const currentXP = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
 const currentLevel = getBattlePassLevelFromXP(currentXP);
 track.innerHTML = "";
-const NODE_W = 148;
-const TRACK_H = 178;
+const NODE_W = (window.innerWidth < 700 ? 88 : 140);
+const LINE_Y = 62;
 track.style.width = (BP_MAX_LEVEL * NODE_W) + "px";
-track.style.height = TRACK_H + "px";
-const bpState = loadState();
-const bpMs = bpState.claimedLevelMilestones || {};
-const isClaimed = (lv) => !!bpMs["bp_" + lv];
-const reachable = (lv) => lv <= currentLevel;
+track.style.height = "196px";
 const line = document.createElement("div");
-line.className = "bp2-line";
+line.className = "bp-center-line";
+line.style.top = LINE_Y + "px";
 track.appendChild(line);
+const fill = document.createElement("div");
+fill.className = "bp-line-fill";
+fill.style.top = LINE_Y + "px";
+fill.style.width = Math.max(0, ((currentLevel - 0.5) / BP_MAX_LEVEL) * 100) + "%";
+track.appendChild(fill);
 for (let lv = 1; lv <= BP_MAX_LEVEL; lv++) {
 const tick = document.createElement("div");
-const big = lv % 25 === 0 || lv % 20 === 0;
-tick.className = "bp2-tick" + (big ? " bp2-tick-big" : "");
+tick.className = "bp-tick" + ((lv % 20 === 0 || lv % 25 === 0 || lv % 50 === 0) ? " bp-tick-big" : "");
 tick.style.left = ((lv - 0.5) * NODE_W) + "px";
 track.appendChild(tick);
 }
-const fill = document.createElement("div");
-fill.className = "bp2-line-fill";
-fill.style.width = Math.max(0, ((currentLevel - 0.5) / BP_MAX_LEVEL) * 100) + "%";
-track.appendChild(fill);
-const endcap = document.createElement("div");
-endcap.className = "bp2-endcap";
-endcap.style.left = ((currentLevel - 0.5) * NODE_W) + "px";
-track.appendChild(endcap);
-const laneFree = document.createElement("div");
-laneFree.className = "bp2-lane-label bp2-lane-free";
-laneFree.textContent = "FREE";
-track.appendChild(laneFree);
-const lanePrem = document.createElement("div");
-lanePrem.className = "bp2-lane-label bp2-lane-prem";
-lanePrem.textContent = "PREMIUM";
-track.appendChild(lanePrem);
+const bpState = loadState();
+const bpMs = bpState.claimedLevelMilestones || {};
+const isClaimed = (lv) => !!bpMs["bp_" + lv];
 for (let lv = 1; lv <= BP_MAX_LEVEL; lv++) {
 const rewards = getBattlePassRewardsForLevel(lv);
-const { free, prem } = bp2SplitRewards(rewards);
-const claimed = isClaimed(lv);
-const canReach = reachable(lv);
-const milestone = lv % 5 === 0;
-const band = lv <= 25 ? "b1" : lv <= 50 ? "b2" : lv <= 75 ? "b3" : "b4";
+const isMilestone = lv % 20 === 0 || lv % 25 === 0 || lv % 50 === 0;
+const stateCls = isClaimed(lv) ? "bp-done" : (lv <= currentLevel ? "bp-claimable" : "bp-future");
 const node = document.createElement("div");
-let ncls = "bp2-node " + band;
-if (claimed) ncls += " bp2-done";
-else if (canReach) ncls += " bp2-ready-node";
-else ncls += " bp2-lock";
-if (lv === currentLevel) ncls += " bp2-current";
-if (milestone) ncls += " bp2-ms";
-node.className = ncls;
+node.className = "bp-node " + stateCls + (lv % 2 ? " bp-alt" : "") + (isMilestone ? " bp-milestone" : "");
 node.dataset.lv = lv;
 node.style.left = ((lv - 1) * NODE_W) + "px";
-node.style.width = NODE_W + "px";
-const freeRow = document.createElement("div");
-freeRow.className = "bp2-row bp2-row-free";
-if (free.length) free.forEach(rw => freeRow.appendChild(bp2RewardCard(rw, lv, claimed, canReach, milestone)));
-else { const dash = document.createElement("span"); dash.className = "bp2-dash"; dash.textContent = "—"; freeRow.appendChild(dash); }
 const medal = document.createElement("div");
-medal.className = "bp2-medal";
-medal.innerHTML = `<span class="bp2-medal-num">${lv}</span>`;
-if (claimed) { const ck = document.createElement("span"); ck.className = "bp2-medal-check"; ck.textContent = "✓"; medal.appendChild(ck); }
-else if (!canReach) { const lk = document.createElement("span"); lk.className = "bp2-medal-lock"; lk.innerHTML = "&#128274;"; medal.appendChild(lk); }
-const premRow = document.createElement("div");
-premRow.className = "bp2-row bp2-row-prem";
-if (prem.length) prem.forEach(rw => premRow.appendChild(bp2RewardCard(rw, lv, claimed, canReach, milestone)));
-else { const dash = document.createElement("span"); dash.className = "bp2-dash bp2-dash-prem"; dash.textContent = "·"; premRow.appendChild(dash); }
-if (lv === currentLevel) {
-const you = document.createElement("div");
-you.className = "bp2-you";
-you.textContent = "YOU";
-node.appendChild(you);
-}
-node.appendChild(freeRow);
+medal.className = "bp-medal";
+medal.innerHTML = `<span class="bp-medal-lv">${lv}</span>`;
+const chips = document.createElement("div");
+chips.className = "bp-chips";
+rewards.forEach(rw => {
+const chip = document.createElement("div");
+chip.className = "bp-chip bp-chip-" + rw.kind;
+chip.title = rw.label;
+chip.style.animationDelay = Math.min(150 + lv * 14, 700) + "ms";
+chip.innerHTML = BP_ICONS[rw.kind] || BP_ICONS.xp;
+chips.appendChild(chip);
+});
 node.appendChild(medal);
-node.appendChild(premRow);
-if (canReach && !claimed) node.addEventListener("click", (ev) => {
+node.appendChild(chips);
+if (stateCls === "bp-claimable") {
+node.addEventListener("click", (ev) => {
 ev.stopPropagation();
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 claimBattlePassReward(lv);
 });
+}
 track.appendChild(node);
 }
-const lvFrom = document.getElementById("bp2LvFrom");
-const lvTo = document.getElementById("bp2LvTo");
-const xpNums = document.getElementById("bp2XpNums");
-const xpFill = document.getElementById("bp2XpFill");
-const xpLeft = document.getElementById("bp2XpLeft");
-if (lvFrom && lvTo && xpNums && xpFill) {
+const youTag = document.createElement("div");
+youTag.className = "bp-you-tag";
+youTag.textContent = "YOU";
+youTag.style.left = ((currentLevel - 0.5) * NODE_W) + "px";
+track.appendChild(youTag);
+const xpOrb = document.createElement("div");
+xpOrb.className = "bp-xp-orb";
+const xpShort = currentXP >= 1000000 ? (currentXP / 1000000).toFixed(currentXP >= 10000000 ? 0 : 1) + "M"
+: currentXP >= 1000 ? Math.round(currentXP / 1000) + "K" : String(currentXP);
+xpOrb.innerHTML = `<span class="bp-orb-lv">LV ${currentLevel}</span><span class="bp-orb-xp">${xpShort} XP</span>`;
+xpOrb.style.left = ((currentLevel - 0.5) * NODE_W) + "px";
+xpOrb.title = currentXP.toLocaleString("en-US") + " XP";
+track.appendChild(xpOrb);
+const curNode = track.querySelector(".bp-node.bp-claimable") || track.querySelector(".bp-node.bp-current");
+if (curNode) {
+const body = track.closest(".missions-body") || track.parentElement;
+requestAnimationFrame(() => {
+body.scrollLeft = Math.max(0, curNode.offsetLeft - body.clientWidth * 0.4);
+});
+}
+if (!track.dataset.claimBound) {
+track.dataset.claimBound = "1";
+track.addEventListener("click", (e) => {
+const node = e.target.closest(".bp-node.bp-claimable");
+if (!node) return;
+if (window.ttCoreBridge) window.ttCoreBridge.playClick();
+claimBattlePassReward(Number(node.dataset.lv));
+});
+}
+const progFill = document.getElementById("bpProgressFill");
+const progText = document.getElementById("bpProgressText");
+if (progFill && progText) {
 const reqNow = bpLevelXpRequirement(currentLevel);
 const reqNext = bpLevelXpRequirement(Math.min(BP_MAX_LEVEL, currentLevel + 1));
-lvFrom.textContent = currentLevel;
-lvTo.textContent = currentLevel >= BP_MAX_LEVEL ? currentLevel : currentLevel + 1;
-const curInBand = Math.max(0, currentXP - reqNow);
-const bandSpan = Math.max(1, reqNext - reqNow);
-xpNums.textContent = bp2CompactXP(curInBand) + " / " + bp2CompactXP(bandSpan) + " XP";
-const pct = currentLevel >= BP_MAX_LEVEL ? 100 : Math.max(0, Math.min(100, (curInBand / bandSpan) * 100));
-xpFill.style.width = pct.toFixed(1) + "%";
-if (xpLeft) xpLeft.textContent = currentLevel >= BP_MAX_LEVEL ? "MAX LEVEL REACHED" : bp2CompactXP(Math.max(0, reqNext - currentXP)) + " XP TO LEVEL " + (currentLevel + 1);
-}
-const nextCard = document.getElementById("bp2NextCard");
-if (nextCard) {
-let targetLv = null;
-for (let i = 1; i <= BP_MAX_LEVEL; i++) { if (!isClaimed(i)) { targetLv = i; break; } }
-if (targetLv === null) targetLv = BP_MAX_LEVEL;
-const rw = getBattlePassRewardsForLevel(targetLv);
-const isNext = targetLv <= currentLevel;
-nextCard.innerHTML = "";
-const tag = document.createElement("span");
-tag.className = "bp2-next-tag";
-tag.textContent = isNext ? "READY TO CLAIM" : "NEXT REWARD";
-const lbl = document.createElement("span");
-lbl.className = "bp2-next-lv";
-lbl.textContent = "LV " + targetLv;
-const icons = document.createElement("span");
-icons.className = "bp2-next-icons";
-rw.forEach(r => { const s = document.createElement("span"); s.className = "bp2-next-ic"; s.innerHTML = BP_ICONS[r.kind] || BP_ICONS.xp; s.title = r.label; icons.appendChild(s); });
-nextCard.appendChild(tag); nextCard.appendChild(lbl); nextCard.appendChild(icons);
-nextCard.classList.toggle("bp2-next-ready", isNext);
-nextCard.onclick = () => {
-const scroller = document.getElementById("bp2Scroller");
-const nodeEl = track.querySelector('.bp2-node[data-lv="' + targetLv + '"]');
-if (scroller && nodeEl) scroller.scrollTo({ left: nodeEl.offsetLeft - scroller.clientWidth / 2 + NODE_W / 2, behavior: "smooth" });
-};
-}
-const scroller = document.getElementById("bp2Scroller");
-if (scroller) {
-requestAnimationFrame(() => {
-const nodeEl = track.querySelector('.bp2-node.bp2-current');
-if (nodeEl) scroller.scrollTo({ left: Math.max(0, nodeEl.offsetLeft - scroller.clientWidth / 2 + NODE_W / 2), behavior: "auto" });
-});
-if (!scroller.dataset.bp2Bound) {
-scroller.dataset.bp2Bound = "1";
-const goNow = document.getElementById("bp2GoNow");
-const goNext = document.getElementById("bp2GoNext");
-if (goNow) goNow.addEventListener("click", () => {
-const nodeEl = track.querySelector('.bp2-node.bp2-current');
-if (nodeEl) scroller.scrollTo({ left: nodeEl.offsetLeft - scroller.clientWidth / 2 + NODE_W / 2, behavior: "smooth" });
-});
-if (goNext) goNext.addEventListener("click", () => {
-const nodeEl = track.querySelector('.bp2-node.bp2-current');
-if (nodeEl) scroller.scrollTo({ left: nodeEl.offsetLeft - scroller.clientWidth / 2 + NODE_W / 2, behavior: "smooth" });
-});
-}
+const span = Math.max(1, reqNext - reqNow);
+const pct = currentLevel >= BP_MAX_LEVEL ? 100 : Math.max(0, Math.min(100, ((currentXP - reqNow) / span) * 100));
+progFill.style.width = pct.toFixed(1) + "%";
+progText.textContent = currentLevel >= BP_MAX_LEVEL
+? "MAX LEVEL"
+: Math.max(0, reqNext - currentXP).toLocaleString("en-US") + " XP TO LV " + (currentLevel + 1);
 }
 }
 const INVENTORY_ART_SVGS = {
@@ -6164,7 +6083,7 @@ initTimeTapGame();
         if (!document.documentElement.hasAttribute("data-device-layout") ||
             document.documentElement.getAttribute("data-device-layout") !== "desktop") return;
         var modal = document.getElementById("battlePassModal");
-        var scroller = modal && modal.querySelector("#bp2Scroller");
+        var scroller = modal && modal.querySelector(".missions-body.bp-body");
         if (!modal || !scroller || modal.dataset.bpNav === "1") return;
         modal.dataset.bpNav = "1";
         var wrap = document.createElement("div");
