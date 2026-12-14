@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Lilita+One&family=Orbitron:wght@600;700;800;900&family=Chakra+Petch:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700;800&family=Lilita+One&family=Orbitron:wght@600;700;800;900&family=Chakra+Petch:wght@500;600;700&display=swap');
 
 #bgCanvas {
     position: fixed;
@@ -11293,4 +11293,130 @@ body::before {
 /* vetro dei pannelli leggermente più luminoso e colorato */
 :root {
     --tt-glass: linear-gradient(160deg, rgba(30, 38, 84, 0.9), rgba(38, 22, 76, 0.92));
+}
+
+/* ============================================================
+   COUNTDOWN 3-2-1-GO: font rotondo + glow più sobrio
+   ============================================================ */
+#countdown {
+    font-family: 'Fredoka', 'Lilita One', 'Arial Rounded MT Bold', sans-serif !important;
+    font-weight: 800;
+    letter-spacing: 3px;
+    -webkit-text-stroke-width: 2.5px;
+    text-shadow:
+        0 0 22px currentColor,
+        0 0 55px currentColor,
+        0 10px 0 rgba(0, 0, 0, 0.55) !important;
+}
+/* raggi meno invadenti */
+#countdown::before {
+    opacity: 0.5;
+    -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 58%);
+    mask-image: radial-gradient(circle, #000 0%, transparent 58%);
+}
+/* alone centrale più morbido */
+#countdown::after {
+    filter: blur(38px);
+    opacity: 0.8;
+}
+
+/* ============================================================
+   FREEZE: neviata, scintille e icicoli (solo transform/opacity)
+   ============================================================ */
+.freeze-fx {
+    position: absolute;
+    inset: 0;
+    z-index: 43;
+    pointer-events: none;
+    display: none;
+    overflow: hidden;
+}
+#game.freeze-active .freeze-fx { display: block; }
+/* due strati di neve a velocità diverse */
+.freeze-fx::before,
+.freeze-fx::after {
+    content: "";
+    position: absolute;
+    inset: -60px 0 0 0;
+    background-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.95) 1.6px, rgba(186, 230, 253, 0.55) 2.6px, transparent 3.4px),
+        radial-gradient(circle, rgba(255, 255, 255, 0.7) 1.2px, transparent 2.2px);
+    background-size: 130px 130px, 74px 74px;
+    background-position: 0 0, 34px 22px;
+    animation: freezeSnowFall 1.15s linear infinite;
+}
+.freeze-fx::after {
+    background-size: 190px 190px, 110px 110px;
+    background-position: 60px 10px, 10px 55px;
+    opacity: 0.55;
+    filter: blur(0.6px);
+    animation-duration: 2.1s;
+    animation-delay: -0.7s;
+}
+@keyframes freezeSnowFall {
+    from { transform: translate3d(0, -70px, 0); }
+    to   { transform: translate3d(-26px, 70px, 0); }
+}
+/* scintille cristalline che brillano */
+.freeze-fx {
+    background-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.9) 1px, transparent 2px),
+        radial-gradient(circle, rgba(165, 243, 252, 0.8) 1.4px, transparent 2.6px);
+    background-size: 210px 210px, 160px 160px;
+    background-position: 80px 40px, 140px 120px;
+    animation: freezeSparkle 1.6s ease-in-out infinite alternate;
+}
+@keyframes freezeSparkle {
+    0%   { opacity: 0.15; }
+    45%  { opacity: 0.85; }
+    100% { opacity: 0.3; }
+}
+/* ghiaccioli che scendono dall'alto */
+.freeze-icicles {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 90px;
+    z-index: 44;
+    pointer-events: none;
+    display: none;
+    overflow: hidden;
+    background:
+        conic-gradient(from 180deg at 50% 0%, transparent 0deg, rgba(224, 247, 255, 0.55) 8deg, rgba(186, 230, 253, 0.9) 12deg, rgba(224, 247, 255, 0.55) 16deg, transparent 24deg) 0 0 / 90px 90px repeat-x,
+        conic-gradient(from 180deg at 50% 0%, transparent 0deg, rgba(224, 247, 255, 0.4) 10deg, rgba(186, 230, 253, 0.7) 14deg, rgba(224, 247, 255, 0.4) 18deg, transparent 26deg) 45px 0 / 110px 110px repeat-x;
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+    animation: freezeIcicleSway 3.2s ease-in-out infinite alternate;
+}
+#game.freeze-active .freeze-icicles { display: block; }
+@keyframes freezeIcicleSway {
+    from { transform: translateX(-6px); opacity: 0.85; }
+    to   { transform: translateX(6px); opacity: 1; }
+}
+/* durante il freeze: pulsazione ambientale continua dello schermo */
+#game.freeze-active::before {
+    animation: freezeAmbientPulse 2.2s ease-in-out infinite;
+}
+@keyframes freezeAmbientPulse {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50%      { transform: scale(1.015); opacity: 1; }
+}
+/* ghiaccio sui bordi dello schermo */
+#game.freeze-active {
+    box-shadow: inset 0 0 140px rgba(125, 211, 252, 0.45), inset 0 0 40px rgba(224, 242, 254, 0.35) !important;
+}
+/* pulsanti: effetto brina superiore */
+#game.freeze-active .button-circle {
+    box-shadow:
+        inset 0 3px 0 rgba(255, 255, 255, 0.5),
+        inset 0 -8px 14px rgba(0, 0, 0, 0.3),
+        0 12px 26px rgba(0, 0, 0, 0.5),
+        0 0 22px rgba(125, 211, 252, 0.55) !important;
+}
+/* alone ghiacciato sul timer */
+#timerCircle.timer-frozen {
+    animation: freezeTimerShimmer 1.4s ease-in-out infinite alternate;
+}
+@keyframes freezeTimerShimmer {
+    from { filter: brightness(1) saturate(1); }
+    to   { filter: brightness(1.18) saturate(1.25); }
 }
