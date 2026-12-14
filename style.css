@@ -8604,8 +8604,8 @@ body {
     animation: ttCountdownPulse 0.9s ease-in-out infinite;
 }
 @keyframes ttCountdownPulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.06); }
+    0%, 100% { transform: translate(-50%, -50%) scale(1); }
+    50% { transform: translate(-50%, -50%) scale(1.06); }
 }
 
 /* Header modali fullscreen: vetro */
@@ -11097,4 +11097,9 @@ body::before {
 #game.freeze-active .combo-display {
     text-shadow: 0 0 14px rgba(186, 230, 253, 0.9), 0 3px 8px rgba(0, 0, 0, 0.8) !important;
     filter: brightness(1.1);
+}
+
+/* --- riga centrale record/combo rimossa del tutto --- */
+#menu .home-stats-centered {
+    display: none !important;
 }
