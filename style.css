@@ -11532,3 +11532,15 @@ body, button, a, input, .button-circle, .bp-node, .bp-chip,
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
+
+/* --- BP aria interna: offset verticale per non tagliare glow/spunte --- */
+.bp-track .bp-node { top: 24px !important; }
+.bp-track .bp-xp-orb { top: 86px !important; }
+.bp-track .bp-tick { top: 77px; }
+.bp-track .bp-tick-big { top: 74px; }
+.bp-track .bp-you-tag { top: 14px !important; }
+@media (max-width: 700px) {
+    .bp-track .bp-xp-orb { top: 80px !important; }
+    .bp-track .bp-tick { top: 71px; }
+    .bp-track .bp-tick-big { top: 68px; }
+}
