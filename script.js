@@ -481,14 +481,7 @@ let cgSdkReady = false;
         }
     }
 
-    const LOCALE = "en-US";
-    const DAILY_GIFT_XP = 500;
-    function dailyGiftXpLabel() {
-        return DAILY_GIFT_XP >= 1000 ? (DAILY_GIFT_XP / 1000) + "K XP" : DAILY_GIFT_XP + " XP";
-    }
-    function _lsGet(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
-    function _lsSet(key, val) { try { window.localStorage.setItem(key, val); } catch (e) {} }
-    function _lsRemove(key) { try { window.localStorage.removeItem(key); } catch (e) {} }
+    const LOCALE = "it-IT";
     const PAUSE_STATE_KEY = "timeTapSavedPausedState";
     const MAX_TIME = 8.0;
     const RING_CIRCUMFERENCE = 427.25;
@@ -837,13 +830,13 @@ document.addEventListener("visibilitychange", () => {
     }
 });
 
-let playerUsername = _lsGet("timeTapUsername") || "";
-let record = Number(_lsGet("record")) || 0;
-let bestCombo = Number(_lsGet("bestCombo")) || 0;
-let gamesPlayed = Number(_lsGet("gamesPlayed")) || 0;
-let totalScoreAccumulated = Number(_lsGet("totalScoreAccumulated")) || 0;
-let storedBonusXP = Number(_lsGet("storedBonusXP")) || 0;
-let highestCelebratedLevel = Number(_lsGet("highestCelebratedLevel")) || 1;
+let playerUsername = localStorage.getItem("timeTapUsername") || "";
+let record = Number(localStorage.getItem("record")) || 0;
+let bestCombo = Number(localStorage.getItem("bestCombo")) || 0;
+let gamesPlayed = Number(localStorage.getItem("gamesPlayed")) || 0;
+let totalScoreAccumulated = Number(localStorage.getItem("totalScoreAccumulated")) || 0;
+let storedBonusXP = Number(localStorage.getItem("storedBonusXP")) || 0;
+let highestCelebratedLevel = Number(localStorage.getItem("highestCelebratedLevel")) || 1;
 let lastHappyTimeTier = highestCelebratedLevel;
 const LEVELS_CONFIG = [];
 const EXPONENT = 3.2;
@@ -902,7 +895,10 @@ function fmtNum(n) {
 return Number(n || 0).toLocaleString(LOCALE);
 }
 function formatProgress(current, total) {
-return fmtNum(current) + " of " + fmtNum(total);
+const lang = (navigator.language || "").toLowerCase();
+const timezone = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
+const connector = lang.startsWith("it") || timezone.includes("rome") ? "di" : "of";
+return fmtNum(current) + " " + connector + " " + fmtNum(total);
 }
 function localizedUiText(italianText, englishText) {
 return englishText;
@@ -998,7 +994,7 @@ return true;
 function getCurrentEquippedCosmetics() {
 let styles = { color: "default", font: "", symbol: "" };
 try {
-const rawProg = _lsGet("timeTapProgressionState_v3") || _lsGet("timeTapProgressionState_v2");
+const rawProg = localStorage.getItem("timeTapProgressionState_v3") || localStorage.getItem("timeTapProgressionState_v2");
 if (rawProg) {
 const parsed = JSON.parse(rawProg);
 styles.color = parsed.equippedColor || "default";
@@ -1301,7 +1297,7 @@ if (span <= 0) return 100;
 return Math.max(0, Math.min(100, ((xpVal - currentTier.xpRequired) / span) * 100));
 }
 function hasSavedRun() {
-const raw = _lsGet(PAUSE_STATE_KEY);
+const raw = localStorage.getItem(PAUSE_STATE_KEY);
 if (!raw) return false;
 try {
 const saved = JSON.parse(raw);
@@ -1323,7 +1319,7 @@ if (discardSavedBtn) discardSavedBtn.style.display = "none";
 }
 }
 function refreshAllProfileAndRankUI(animateHomeBarFromXP = null) {
-storedBonusXP = Number(_lsGet("storedBonusXP")) || storedBonusXP;
+storedBonusXP = Number(localStorage.getItem("storedBonusXP")) || storedBonusXP;
 const currentXP = calculateTotalXP();
 const { currentTier, nextTier } = getCurrentAndNextTier(currentXP);
 const displayName = formatTimeTapUsername(playerUsername || "PLAYER");
@@ -1449,7 +1445,7 @@ return;
 }
 const oldName = playerUsername;
 playerUsername = updated;
-_lsSet("timeTapUsername", playerUsername);
+localStorage.setItem("timeTapUsername", playerUsername);
 hideErrorBox(editUsernameErrorMsg);
 playSynthEffect("gold");
 if (editUsernameBox) editUsernameBox.style.display = "none";
@@ -1493,7 +1489,7 @@ const currentXP = calculateTotalXP();
 const { currentTier } = getCurrentAndNextTier(currentXP);
 if (currentTier.level > highestCelebratedLevel) {
 highestCelebratedLevel = currentTier.level;
-_lsSet("highestCelebratedLevel", highestCelebratedLevel);
+localStorage.setItem("highestCelebratedLevel", highestCelebratedLevel);
 if (currentTier.level > lastHappyTimeTier) {
 cgHappyTime();
 lastHappyTimeTier = currentTier.level;
@@ -1557,7 +1553,7 @@ gold: `<svg class="special-svg-icon" xmlns="http://www.w3.org/2000/svg" viewBox=
 <path class="star-glint" d="m11 12 2.2 5.1 5.2 1.9-5.2 1.8-2.2 5.2-1.8-5.2L5 19l5.2-1.9zM55 46l1.5 3.6 3.5 1.4-3.5 1.3-1.5 3.6-1.3-3.6-3.6-1.3 3.6-1.4z" fill="#fff" filter="url(#gold-glow)"/>
 </svg>`
 };
-let soundEnabled = _lsGet("soundEnabled") !== "false";
+let soundEnabled = localStorage.getItem("soundEnabled") !== "false";
 function updateAudioButton() {
 if (!audioToggleBtn) return;
 audioToggleBtn.textContent = soundEnabled ? "ON" : "OFF";
@@ -1567,13 +1563,13 @@ updateAudioButton();
 if (audioToggleBtn) {
 audioToggleBtn.addEventListener("click", () => {
 soundEnabled = !soundEnabled;
-_lsSet("soundEnabled", soundEnabled);
+localStorage.setItem("soundEnabled", soundEnabled);
 updateAudioButton();
 if (soundEnabled) playSynthEffect("click");
 else if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 });
 }
-let musicEnabled = _lsGet("musicEnabled") !== "false";
+let musicEnabled = localStorage.getItem("musicEnabled") !== "false";
 let musicToggleBtn = document.getElementById("musicToggleBtn");
 if (!musicToggleBtn && settingsModal) {
 const modalCard = settingsModal.querySelector(".modal-card");
@@ -1601,7 +1597,7 @@ updateMusicButton();
 if (musicToggleBtn) {
 musicToggleBtn.addEventListener("click", () => {
 musicEnabled = !musicEnabled;
-_lsSet("musicEnabled", musicEnabled);
+localStorage.setItem("musicEnabled", musicEnabled);
 updateMusicButton();
 playSynthEffect("click");
 if (musicEnabled) startHomeSymphony();
@@ -2278,10 +2274,10 @@ isSlowMo, slowMoRemainingMs, overdriveRemainingMs,
 secondChanceUsed, pauseCooldownUntil, ostrichTotemActive: ostrichTotemActiveRun,
 buttons: savedButtons
 };
-_lsSet(PAUSE_STATE_KEY, JSON.stringify(payload));
+localStorage.setItem(PAUSE_STATE_KEY, JSON.stringify(payload));
 }
 function clearSavedPausedState() {
-_lsRemove(PAUSE_STATE_KEY);
+localStorage.removeItem(PAUSE_STATE_KEY);
 updateHomePlayButtonState();
 }
 function updatePauseButtonUI() {
@@ -2454,7 +2450,7 @@ cgGamesPlayedCounter++;
 totalScoreAccumulated += score;
 if (isNewBest) {
 record = score;
-_lsSet("record", record);
+localStorage.setItem("record", record);
 cgHappyTime();
 if (window.timeTapFx) {
 window.timeTapFx.milestone(window.innerWidth / 2, window.innerHeight * 0.38, "NEW RECORD!", "#fde047", 1.3);
@@ -2467,12 +2463,12 @@ const finalRunXP = withPcXP + comboBonusXP;
 const naturalFormulaDiff = Math.max(0, calculateTotalXP() - xpBeforeRun);
 const extraToStore = Math.max(0, finalRunXP - Math.max(0, naturalFormulaDiff));
 storedBonusXP += extraToStore;
-_lsSet("gamesPlayed", gamesPlayed);
-_lsSet("totalScoreAccumulated", totalScoreAccumulated);
-_lsSet("storedBonusXP", storedBonusXP);
+localStorage.setItem("gamesPlayed", gamesPlayed);
+localStorage.setItem("totalScoreAccumulated", totalScoreAccumulated);
+localStorage.setItem("storedBonusXP", storedBonusXP);
 if (maxComboRun > bestCombo) {
 bestCombo = maxComboRun;
-_lsSet("bestCombo", bestCombo);
+localStorage.setItem("bestCombo", bestCombo);
 }
 const xpAfterRun = calculateTotalXP();
 const earnedXP = Math.max(0, xpAfterRun - xpBeforeRun);
@@ -3691,7 +3687,7 @@ startGame(false);
 }, 4000);
 }
 function restoreAndResumeSavedRun() {
-const raw = _lsGet(PAUSE_STATE_KEY);
+const raw = localStorage.getItem(PAUSE_STATE_KEY);
 if (!raw) {
 launchFreshNewRun();
 return;
@@ -3744,7 +3740,7 @@ startGame(true);
 });
 }
 function concludeAbandonedSavedRun() {
-const raw = _lsGet(PAUSE_STATE_KEY);
+const raw = localStorage.getItem(PAUSE_STATE_KEY);
 if (!raw) return false;
 let saved;
 try { saved = JSON.parse(raw); } catch (e) { saved = null; }
@@ -3867,12 +3863,12 @@ window.ttCoreBridge = {
         showRewardedAd: (onReward, onSkip) => cgShowRewardedAd(onReward, onSkip),
         setPlayerUsername: (newName, oldName = "") => {
             playerUsername = newName;
-            _lsSet("timeTapUsername", playerUsername);
+            localStorage.setItem("timeTapUsername", playerUsername);
             refreshAllProfileAndRankUI();
             syncPlayerToCloud(playerUsername, oldName);
         },
         refreshXPBar: (fromXP) => {
-            storedBonusXP = Number(_lsGet("storedBonusXP")) || 0;
+            storedBonusXP = Number(localStorage.getItem("storedBonusXP")) || 0;
             refreshAllProfileAndRankUI(fromXP);
             checkAndTriggerRankUpCelebration();
         },
@@ -3884,7 +3880,7 @@ window.ttCoreBridge = {
             const before = calculateTotalXP();
             const extraXP = Math.round(lastRunBaseEarnedXP * (mult - 1));
             storedBonusXP += extraXP;
-            _lsSet("storedBonusXP", storedBonusXP);
+            localStorage.setItem("storedBonusXP", storedBonusXP);
             const after = calculateTotalXP();
             if (xpEarnedBadge) {
                 xpEarnedBadge.textContent = "+" + fmtNum(lastRunBaseEarnedXP + extraXP) + " XP (BOOSTED!)" + pcXPBonusBadgeLabel;
@@ -3919,7 +3915,7 @@ window.ttCoreBridge = {
     }
     function maybeShowFirstTimeTutorial() {
         if (!tutorialOverlayEl) return;
-        if (_lsGet(TUTORIAL_DONE_KEY) === "1") return;
+        if (localStorage.getItem(TUTORIAL_DONE_KEY) === "1") return;
         if (onboardingScreen && onboardingScreen.style.display !== "none") return;
         applyTutorialLocalization();
         tutorialOverlayEl.style.display = "flex";
@@ -3927,7 +3923,7 @@ window.ttCoreBridge = {
     }
     if (tutorialDoneBtnEl && tutorialOverlayEl) {
         tutorialDoneBtnEl.addEventListener("click", () => {
-            _lsSet(TUTORIAL_DONE_KEY, "1");
+            localStorage.setItem(TUTORIAL_DONE_KEY, "1");
             tutorialOverlayEl.style.display = "none";
             playSynthEffect("go");
             triggerWorldFlash("#4ade80", 0.2);
@@ -3949,7 +3945,7 @@ window.ttCoreBridge = {
             playerUsername = (window.__cgSuggestedName && !containsProfanity(window.__cgSuggestedName))
                 ? window.__cgSuggestedName
                 : await generateUniqueProUsername();
-            _lsSet("timeTapUsername", playerUsername);
+            localStorage.setItem("timeTapUsername", playerUsername);
         }
         enterHomeScreen();
     }
@@ -3982,7 +3978,7 @@ window.ttCoreBridge = {
             }
             hideErrorBox(onboardingErrorMsg);
             playerUsername = chosen;
-            _lsSet("timeTapUsername", playerUsername);
+            localStorage.setItem("timeTapUsername", playerUsername);
             initAudio();
             playSynthEffect("newrecord");
             await syncPlayerToCloud(playerUsername);
@@ -4119,7 +4115,7 @@ equippedFont: "",
 equippedSymbol: ""
 };
 try {
-const raw = _lsGet(STATE_KEY) || _lsGet("timeTapProgressionState_v2");
+const raw = localStorage.getItem(STATE_KEY) || localStorage.getItem("timeTapProgressionState_v2");
 if (raw) state = Object.assign(state, JSON.parse(raw));
 } catch (e) {}
 state.reviveTokens = clampItemStack(state.reviveTokens);
@@ -4163,7 +4159,7 @@ state.ultraChests = clampItemStack(state.ultraChests);
 state.ostrichTotems = Math.min(OSTRICH_TOTEM_MAX_STACK, Math.max(0, Number(state.ostrichTotems) || 0));
 if (!Array.isArray(state.ownedAccessories)) state.ownedAccessories = [];
 state.ownedAccessories = state.ownedAccessories.filter(id => ACCESSORY_IDS.includes(id));
-_lsSet(STATE_KEY, JSON.stringify(state));
+localStorage.setItem(STATE_KEY, JSON.stringify(state));
 }
 function showXpGainToast(text) {
 const old = document.querySelector(".xp-claim-toast");
@@ -4176,13 +4172,13 @@ setTimeout(() => { if (toast.parentNode) toast.remove(); }, 2200);
 }
 function grantBonusXPAnimated(amount, labelText) {
 const beforeXP = window.ttCoreBridge ? window.ttCoreBridge.getCurrentXP() : 0;
-const cur = Number(_lsGet("storedBonusXP")) || 0;
-_lsSet("storedBonusXP", cur + amount);
+const cur = Number(localStorage.getItem("storedBonusXP")) || 0;
+localStorage.setItem("storedBonusXP", cur + amount);
 if (window.ttCoreBridge) {
 window.ttCoreBridge.playXpSound();
 window.ttCoreBridge.refreshXPBar(beforeXP);
 }
-showXpGainToast(labelText || ("+" + amount.toLocaleString("en-US") + " XP!"));
+showXpGainToast(labelText || ("+" + amount.toLocaleString("it-IT") + " XP!"));
 }
 function syncLevelMilestones(currentLevel) {
 const state = loadState();
@@ -4206,7 +4202,7 @@ function scaleMissionTarget(baseVal) {
 return isDesktopDevice ? Math.max(1, Math.round(baseVal * 0.6)) : baseVal;
 }
 function fmtShortK(n) {
-if (n >= 1000000) return (n / 1000000).toLocaleString("en-US") + "M";
+if (n >= 1000000) return (n / 1000000).toLocaleString("it-IT") + "M";
 if (n >= 1000) return Math.round(n / 1000) + "K";
 return String(n);
 }
@@ -4274,7 +4270,7 @@ rewardLabel: "+1.000 XP"
 id: "m_score_250k",
 type: "MONTHLY",
 title: t("SCALATORE", "CLIMBER"),
-desc: t("Fai " + s250k.toLocaleString("en-US") + " punti in una partita", "Score " + s250k.toLocaleString("en-US") + " points in one run"),
+desc: t("Fai " + s250k.toLocaleString("it-IT") + " punti in una partita", "Score " + s250k.toLocaleString("en-US") + " points in one run"),
 progress: state.monthlyBestScore,
 target: s250k,
 rewardType: "xp",
@@ -4286,7 +4282,7 @@ rewardLabel: "+1.200 XP"
 id: "m_total_3m",
 type: "MONTHLY",
 title: t("ACCUMULATORE", "ACCUMULATOR"),
-desc: t("Accumula " + tot3m.toLocaleString("en-US") + " punti nel mese", "Accumulate " + tot3m.toLocaleString("en-US") + " score this month"),
+desc: t("Accumula " + tot3m.toLocaleString("it-IT") + " punti nel mese", "Accumulate " + tot3m.toLocaleString("en-US") + " score this month"),
 progress: state.monthlyTotalScore,
 target: tot3m,
 rewardType: "xp",
@@ -4322,7 +4318,7 @@ rewardLabel: "+2.500 XP"
 id: "m_score_600k",
 type: "MONTHLY",
 title: t("CECCHINO VELOCE", "SPEED SNIPER"),
-desc: t("Fai " + s600k.toLocaleString("en-US") + " punti in una partita", "Score " + s600k.toLocaleString("en-US") + " points in one run"),
+desc: t("Fai " + s600k.toLocaleString("it-IT") + " punti in una partita", "Score " + s600k.toLocaleString("en-US") + " points in one run"),
 progress: state.monthlyBestScore,
 target: s600k,
 rewardType: "xp",
@@ -4334,7 +4330,7 @@ rewardLabel: "+3.000 XP"
 id: "m_total_10m",
 type: "MONTHLY",
 title: t("BANCHIERE D'ORO", "GOLD BANKER"),
-desc: t("Accumula " + tot10m.toLocaleString("en-US") + " punti nel mese", "Accumulate " + tot10m.toLocaleString("en-US") + " score this month"),
+desc: t("Accumula " + tot10m.toLocaleString("it-IT") + " punti nel mese", "Accumulate " + tot10m.toLocaleString("en-US") + " score this month"),
 progress: state.monthlyTotalScore,
 target: tot10m,
 rewardType: "xp",
@@ -4370,7 +4366,7 @@ rewardLabel: "+5.000 XP"
 id: "m_score_1m",
 type: "MONTHLY",
 title: t("MILIONARIO SINGOLO", "SINGLE MILLIONAIRE"),
-desc: t("Fai " + s1m.toLocaleString("en-US") + " punti in una partita", "Score " + s1m.toLocaleString("en-US") + " points in one run"),
+desc: t("Fai " + s1m.toLocaleString("it-IT") + " punti in una partita", "Score " + s1m.toLocaleString("en-US") + " points in one run"),
 progress: state.monthlyBestScore,
 target: s1m,
 rewardType: "chest",
@@ -4382,7 +4378,7 @@ rewardLabel: t("1 CASSA SFARZOSA", "1 LUXURY CHEST")
 id: "m_total_25m",
 type: "MONTHLY",
 title: t("IMPERO DI PUNTI", "SCORE EMPIRE"),
-desc: t("Accumula " + tot25m.toLocaleString("en-US") + " punti nel mese", "Accumulate " + tot25m.toLocaleString("en-US") + " score this month"),
+desc: t("Accumula " + tot25m.toLocaleString("it-IT") + " punti nel mese", "Accumulate " + tot25m.toLocaleString("en-US") + " score this month"),
 progress: state.monthlyTotalScore,
 target: tot25m,
 rewardType: "xp",
@@ -4418,7 +4414,7 @@ rewardLabel: "+9.000 XP"
 id: "m_score_1_5m",
 type: "MONTHLY",
 title: t("LEGGENDA VIVENTE", "LIVING LEGEND"),
-desc: t("Fai " + s1_5m.toLocaleString("en-US") + " punti in una partita", "Score " + s1_5m.toLocaleString("en-US") + " points in one run"),
+desc: t("Fai " + s1_5m.toLocaleString("it-IT") + " punti in una partita", "Score " + s1_5m.toLocaleString("en-US") + " points in one run"),
 progress: state.monthlyBestScore,
 target: s1_5m,
 rewardType: "xp_and_chest",
@@ -4442,7 +4438,7 @@ rewardLabel: t("1 CASSA SFARZOSA", "1 LUXURY CHEST")
 id: "m_total_50m",
 type: "MONTHLY",
 title: t("MAGNATE SUPREMO", "SUPREME TYCOON"),
-desc: t("Accumula " + tot50m.toLocaleString("en-US") + " punti nel mese", "Accumulate " + tot50m.toLocaleString("en-US") + " score this month"),
+desc: t("Accumula " + tot50m.toLocaleString("it-IT") + " punti nel mese", "Accumulate " + tot50m.toLocaleString("en-US") + " score this month"),
 progress: state.monthlyTotalScore,
 target: tot50m,
 rewardType: "xp",
@@ -4454,7 +4450,7 @@ rewardLabel: "+10.000 XP"
 id: "m_score_2_2m",
 type: "MONTHLY",
 title: t("DIVINITÀ DEL TEMPO", "TIME DEITY"),
-desc: t("Fai " + s2_2m.toLocaleString("en-US") + " punti in una partita", "Score " + s2_2m.toLocaleString("en-US") + " points in one run"),
+desc: t("Fai " + s2_2m.toLocaleString("it-IT") + " punti in una partita", "Score " + s2_2m.toLocaleString("en-US") + " points in one run"),
 progress: state.monthlyBestScore,
 target: s2_2m,
 rewardType: "chest",
@@ -4641,7 +4637,7 @@ if (sp.textContent.trim() === "Music") sp.textContent = "Musica";
 }
 function applyAllCosmetics() {
 const state = loadState();
-const rawUsername = _lsGet("timeTapUsername") || "PLAYER";
+const rawUsername = localStorage.getItem("timeTapUsername") || "PLAYER";
 const homeName = document.getElementById("homeProfileName");
 const homeTitle = document.getElementById("homeProfileTitle");
 const modalName = document.getElementById("profileModalUsername");
@@ -4710,7 +4706,7 @@ const hdg = document.getElementById("homeDailyGiftBtn");
 if (hdg) {
 const ready = state.lastDailyClaimDate !== getTodayDateKey();
 hdg.classList.toggle("ready", ready);
-hdg.querySelector(".hdg-xp").textContent = ready ? "+" + dailyGiftXpLabel() : "DONE";
+hdg.querySelector(".hdg-xp").textContent = ready ? "+10K XP" : "DONE";
 const dDot = document.getElementById("dailySpinAlertDot");
 if (dDot) dDot.style.display = ready ? "flex" : "none";
 }
@@ -4727,7 +4723,7 @@ claimDailyBtn.textContent = t("RISCATTATO OGGI", "CLAIMED TODAY");
 claimDailyBtn.disabled = true;
 claimDailyBtn.classList.add("claimed-disabled");
 } else {
-claimDailyBtn.textContent = t("RISCATTA " + DAILY_GIFT_XP + " XP", "CLAIM " + DAILY_GIFT_XP + " XP");
+claimDailyBtn.textContent = t("RISCATTA 10K XP", "CLAIM 10K XP");
 claimDailyBtn.disabled = false;
 claimDailyBtn.classList.remove("claimed-disabled");
 }
@@ -4768,7 +4764,7 @@ barFill.style.width = pct + "%";
 barTrack.appendChild(barFill);
 const barText = document.createElement("span");
 barText.className = "mission-bar-text";
-barText.textContent = Math.min(m.progress, m.target).toLocaleString("en-US") + " " + t("di", "of") + " " + m.target.toLocaleString("en-US");
+barText.textContent = Math.min(m.progress, m.target).toLocaleString("it-IT") + " " + t("di", "of") + " " + m.target.toLocaleString("it-IT");
 barWrap.appendChild(barTrack);
 barWrap.appendChild(barText);
 const footer = document.createElement("div");
@@ -4803,7 +4799,7 @@ window.ttCoreBridge.syncCloudNow();
 }
 if ((m.rewardType === "xp" || m.rewardType === "xp_and_chest") && m.rewardAmount > 0) {
 const suffix = m.chestCount > 0 ? t(" XP & +1 CASSA!", " XP & +1 CHEST!") : " XP!";
-grantBonusXPAnimated(m.rewardAmount, "+" + m.rewardAmount.toLocaleString("en-US") + suffix);
+grantBonusXPAnimated(m.rewardAmount, "+" + m.rewardAmount.toLocaleString("it-IT") + suffix);
 } else if (m.rewardType === "chest") {
 if (window.ttCoreBridge) window.ttCoreBridge.playXpSound();
 showXpGainToast("+" + m.chestCount + t(" CASSA AGGIUNTA!", " CHEST ADDED!"));
@@ -5336,11 +5332,11 @@ return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary",
 }
 if (r < 0.38) {
 const xpUltra = 30000 + Math.floor(Math.random() * 20001);
-return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("JACKPOT ULTRA +" + xpUltra.toLocaleString("en-US") + " XP!", "ULTRA JACKPOT +" + xpUltra.toLocaleString("en-US") + " XP!"), desc: t("XP massiccio della Cassa Ultra Rara!", "Massive Ultra Rare Chest XP!"), xpAmount: xpUltra };
+return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("JACKPOT ULTRA +" + xpUltra.toLocaleString("it-IT") + " XP!", "ULTRA JACKPOT +" + xpUltra.toLocaleString("en-US") + " XP!"), desc: t("XP massiccio della Cassa Ultra Rara!", "Massive Ultra Rare Chest XP!"), xpAmount: xpUltra };
 }
 if (r < 0.60) {
 const xp = 25000 + Math.floor(Math.random() * 25001);
-return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("JACKPOT ULTRA +" + xp.toLocaleString("en-US") + " XP!", "ULTRA JACKPOT +" + xp.toLocaleString("en-US") + " XP!"), desc: t("XP massiccio della Cassa Ultra Rara!", "Massive Ultra Rare Chest XP!"), xpAmount: xp };
+return { rarity: t("LEGGENDARIO", "LEGENDARY"), rarityClass: "rarity-legendary", name: t("JACKPOT ULTRA +" + xp.toLocaleString("it-IT") + " XP!", "ULTRA JACKPOT +" + xp.toLocaleString("en-US") + " XP!"), desc: t("XP massiccio della Cassa Ultra Rara!", "Massive Ultra Rare Chest XP!"), xpAmount: xp };
 }
 if (r < 0.82) {
 state.reviveTokens = clampItemStack(state.reviveTokens + 2);
@@ -5349,7 +5345,7 @@ return { rarity: t("EPICO", "EPIC"), rarityClass: "rarity-epic", name: t("ARSENA
 }
 const xp = 12000 + Math.floor(Math.random() * 8001);
 state.luxuryChests = clampItemStack(state.luxuryChests + 1);
-return { rarity: t("RARE", "RARE"), rarityClass: "rarity-rare", name: t("CASSA SFARZOSA + " + xp.toLocaleString("en-US") + " XP!", "LUXURY CHEST + " + xp.toLocaleString("en-US") + " XP!"), desc: t("Ricompensa Ultra Rara!", "Ultra Rare reward!"), xpAmount: xp };
+return { rarity: t("RARE", "RARE"), rarityClass: "rarity-rare", name: t("CASSA SFARZOSA + " + xp.toLocaleString("it-IT") + " XP!", "LUXURY CHEST + " + xp.toLocaleString("en-US") + " XP!"), desc: t("Ricompensa Ultra Rara!", "Ultra Rare reward!"), xpAmount: xp };
 }
 function rollLuxuryChestReward(state) {
 const r = Math.random();
@@ -5389,7 +5385,7 @@ xpWon = 1000 + Math.floor(Math.random() * 1201);
 rar = t("RARO", "RARE");
 rarCls = "rarity-rare";
 }
-return { rarity: rar, rarityClass: rarCls, name: "+" + xpWon.toLocaleString("en-US") + " XP", desc: t("XP bonus aggiunti!", "Bonus XP added!"), xpAmount: xpWon };
+return { rarity: rar, rarityClass: rarCls, name: "+" + xpWon.toLocaleString("it-IT") + " XP", desc: t("XP bonus aggiunti!", "Bonus XP added!"), xpAmount: xpWon };
 }
 let chestSparkleTimer = null;
 function stopChestSparkleMusic() {
@@ -5426,13 +5422,13 @@ card.style.top = oy + "px";
 card.style.setProperty("--dx", (tx - ox + (Math.random() * 60 - 30)) + "px");
 card.style.setProperty("--dy", (ty - oy + (Math.random() * 40 - 20)) + "px");
 card.style.animationDelay = (i * 0.1) + "s";
-card.textContent = "+" + amt.toLocaleString("en-US") + " XP";
+card.textContent = "+" + amt.toLocaleString("it-IT") + " XP";
 document.body.appendChild(card);
 const idx = i;
 card.addEventListener("animationend", () => {
 if (card.parentNode) card.remove();
 if (window.playSynthEffect) window.playSynthEffect("tick");
-if (idx === count - 1) grantBonusXPAnimated(totalXP, "+" + totalXP.toLocaleString("en-US") + " XP!");
+if (idx === count - 1) grantBonusXPAnimated(totalXP, "+" + totalXP.toLocaleString("it-IT") + " XP!");
 }, { once: true });
 }
 }
@@ -5560,7 +5556,7 @@ previewEl.textContent = (symItem ? symItem.prefix : "") + (inputEl.value || "PLA
 }
 function renderNameCustomModal() {
 const state = loadState();
-const rawUsername = _lsGet("timeTapUsername") || "PLAYER";
+const rawUsername = localStorage.getItem("timeTapUsername") || "PLAYER";
 const preview = document.getElementById("nameCustomPreview");
 const container = document.getElementById("nameStylesContainer");
 const previewCard = preview ? preview.parentElement : null;
@@ -5588,11 +5584,11 @@ saveCustomNameBtn.textContent = t("SALVA NOME", "SAVE NAME");
 saveCustomNameBtn.addEventListener("click", () => {
 const updated = editorInput.value.trim().replace(/\s+/g, " ").slice(0, 32);
 if (updated.length < 2) return;
-const oldName = _lsGet("timeTapUsername") || "";
+const oldName = localStorage.getItem("timeTapUsername") || "";
 if (window.ttCoreBridge && window.ttCoreBridge.setPlayerUsername) {
 window.ttCoreBridge.setPlayerUsername(updated, oldName);
 } else {
-_lsSet("timeTapUsername", updated);
+localStorage.setItem("timeTapUsername", updated);
 }
 if (window.ttCoreBridge) {
 window.ttCoreBridge.playXpSound();
@@ -5759,7 +5755,7 @@ promptOverlay.style.display = "none";
 if (window.ttCoreBridge) {
 const added = window.ttCoreBridge.applyRunXpMultiplier(1.15);
 window.ttCoreBridge.playXpSound();
-showXpGainToast("+" + added.toLocaleString("en-US") + " BONUS XP!");
+showXpGainToast("+" + added.toLocaleString("it-IT") + " BONUS XP!");
 }
 }));
 }
@@ -5773,7 +5769,7 @@ promptOverlay.style.display = "none";
 if (window.ttCoreBridge) {
 const added = window.ttCoreBridge.applyRunXpMultiplier(2.0);
 window.ttCoreBridge.playXpSound();
-showXpGainToast("2X XP! +" + added.toLocaleString("en-US") + " XP!");
+showXpGainToast("2X XP! +" + added.toLocaleString("it-IT") + " XP!");
 }
 }));
 } else if (canXp2xAd) {
@@ -5785,7 +5781,7 @@ promptOverlay.style.display = "none";
 if (window.ttCoreBridge) {
 const added = window.ttCoreBridge.applyRunXpMultiplier(2.0);
 window.ttCoreBridge.playXpSound();
-showXpGainToast("2X XP! +" + added.toLocaleString("en-US") + " XP!");
+showXpGainToast("2X XP! +" + added.toLocaleString("it-IT") + " XP!");
 }
 }));
 }
@@ -5838,7 +5834,7 @@ let cachedTopComboPlayers = [];
 let nearRecordToastShown = false;
 let nearComboToastShown = false;
 async function fetchRivalsLeaderboard() {
-const myName = _lsGet("timeTapUsername") || "";
+const myName = localStorage.getItem("timeTapUsername") || "";
 const platFilter = isDesktopDevice ? "pc" : "mobile";
 try {
 const [resRec, resCom] = await Promise.all([
@@ -5894,7 +5890,7 @@ if (state.lastDailyClaimDate === today) return false;
 state.lastDailyClaimDate = today;
 saveState(state);
 updateAllAlertDots();
-grantBonusXPAnimated(DAILY_GIFT_XP, "+" + DAILY_GIFT_XP.toLocaleString("en-US") + " DAILY XP!");
+grantBonusXPAnimated(10000, "+10,000 DAILY XP!");
 renderMissionsModal();
 return true;
 },
@@ -5966,7 +5962,7 @@ fetchRivalsLeaderboard();
 },
 onGreenHit(currentScore, currentCombo) {
 if (currentCombo > 0 && currentCombo % 180 === 0) triggerComboExplosion180(currentCombo);
-const mySavedBestCombo = Number(_lsGet("bestCombo")) || 0;
+const mySavedBestCombo = Number(localStorage.getItem("bestCombo")) || 0;
 const effectiveCombo = Math.max(mySavedBestCombo, currentCombo);
 if (!nearComboToastShown && cachedTopComboPlayers.length > 0) {
 const nextComboRival = findNextRivalAbove(cachedTopComboPlayers, "best_combo", effectiveCombo);
@@ -5975,13 +5971,13 @@ nearComboToastShown = true;
 showRivalInGameToast("ONLY " + nextComboRival.diff + " COMBO TO PASS " + formatTimeTapUsername(nextComboRival.username) + "!", "Only " + nextComboRival.diff + " combo left to pass " + formatTimeTapUsername(nextComboRival.username) + "!");
 }
 }
-const mySavedRecord = Number(_lsGet("record")) || 0;
+const mySavedRecord = Number(localStorage.getItem("record")) || 0;
 const effectiveScore = Math.max(mySavedRecord, currentScore);
 if (!nearRecordToastShown && cachedTopRecordPlayers.length > 0) {
 const nextRecRival = findNextRivalAbove(cachedTopRecordPlayers, "record", effectiveScore);
 if (nextRecRival && nextRecRival.diff <= 1500 && currentScore > mySavedRecord - 1500) {
 nearRecordToastShown = true;
-showRivalInGameToast("ONLY " + nextRecRival.diff.toLocaleString("en-US") + " PTS TO PASS " + formatTimeTapUsername(nextRecRival.username) + "!", "Almost passed " + formatTimeTapUsername(nextRecRival.username) + "!");
+showRivalInGameToast("ONLY " + nextRecRival.diff.toLocaleString("it-IT") + " PTS TO PASS " + formatTimeTapUsername(nextRecRival.username) + "!", "Almost passed " + formatTimeTapUsername(nextRecRival.username) + "!");
 }
 }
 },
@@ -6001,13 +5997,13 @@ saveState(state);
 updateAllAlertDots();
 const summaryBox = document.getElementById("rivalSummaryBox");
 if (summaryBox) {
-const bestRecEver = Math.max(Number(_lsGet("record")) || 0, runScore);
-const bestComEver = Math.max(Number(_lsGet("bestCombo")) || 0, runMaxCombo);
+const bestRecEver = Math.max(Number(localStorage.getItem("record")) || 0, runScore);
+const bestComEver = Math.max(Number(localStorage.getItem("bestCombo")) || 0, runMaxCombo);
 const recRival = findNextRivalAbove(cachedTopRecordPlayers, "record", bestRecEver);
 const comRival = findNextRivalAbove(cachedTopComboPlayers, "best_combo", bestComEver);
 const lines = [];
-if (recRival) lines.push("NEXT RECORD RIVAL (" + formatTimeTapUsername(recRival.username) + "): -" + recRival.diff.toLocaleString("en-US") + " PTS");
-if (comRival) lines.push("NEXT COMBO RIVAL (" + formatTimeTapUsername(comRival.username) + "): -" + comRival.diff.toLocaleString("en-US") + " COMBO");
+if (recRival) lines.push("NEXT RECORD RIVAL (" + formatTimeTapUsername(recRival.username) + "): -" + recRival.diff.toLocaleString("it-IT") + " PTS");
+if (comRival) lines.push("NEXT COMBO RIVAL (" + formatTimeTapUsername(comRival.username) + "): -" + comRival.diff.toLocaleString("it-IT") + " COMBO");
 if (lines.length > 0) {
 summaryBox.innerText = lines.join("\n");
 summaryBox.style.display = "block";
@@ -6033,7 +6029,7 @@ if (state.lastDailyClaimDate === today) return;
 state.lastDailyClaimDate = today;
 saveState(state);
 updateAllAlertDots();
-grantBonusXPAnimated(DAILY_GIFT_XP, "+" + DAILY_GIFT_XP.toLocaleString("en-US") + " DAILY XP!");
+grantBonusXPAnimated(10000, "+10,000 DAILY XP!");
 renderMissionsModal();
 });
 }
@@ -6057,7 +6053,7 @@ el.className = "dsw-ico";
 el.style.transform = "rotate(" + a + "deg) translateY(" + (-radius) + "px) rotate(" + (-a) + "deg)";
 el.textContent = ic;
 const lb = document.createElement("span");
-lb.textContent = dailyGiftXpLabel();
+lb.textContent = "10K XP";
 el.appendChild(lb);
 dswIcos.appendChild(el);
 });
@@ -6102,7 +6098,7 @@ if (window.timeTapFx && window.timeTapFx.burst) window.timeTapFx.burst(cx, cy, "
 spawnDailyConfetti(cx, cy);
 }
 if (dswResult) {
-dswResult.innerHTML = '<div class="dsw-result-card"><div class="dsw-result-amount">+' + DAILY_GIFT_XP.toLocaleString("en-US") + ' XP</div><div class="dsw-result-label">DAILY GIFT</div></div>';
+dswResult.innerHTML = '<div class="dsw-result-card"><div class="dsw-result-amount">+10,000 XP</div><div class="dsw-result-label">DAILY GIFT</div></div>';
 dswResult.className = "dsw-result show";
 }
 if (window.ttProgressionEngine && window.ttProgressionEngine.claimDailyGift) {
