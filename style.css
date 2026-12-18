@@ -11325,6 +11325,12 @@ body::before {
     mask: radial-gradient(circle, transparent 62%, #000 63%);
 }
 @keyframes dswBulbSpin { to { transform: rotate(360deg); } }
+.dsw-icos {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
 .dsw-ico {
     position: absolute;
     left: 50%;
@@ -11512,3 +11518,16 @@ body::before {
     box-sizing: border-box;
 }
 .bp-orb-lv, .bp-orb-xp { white-space: nowrap; }
+
+/* --- Touch: niente zoom/selectione/ritardi su iOS e Android --- */
+html {
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+}
+body, button, a, input, .button-circle, .bp-node, .bp-chip,
+.mission-claim-btn, .top-icon-btn, .quick-action-btn, .home-daily-gift,
+.home-bonus-chest, .dsw-spin-btn, .postgame-choice-item-btn, .item-action-btn,
+.close-fullscreen-btn, .profile-corner-btn, .guide-pill {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}

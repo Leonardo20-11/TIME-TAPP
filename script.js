@@ -5235,19 +5235,24 @@ if (it.showAdBtn) {
 const adBtn = document.createElement("button");
 adBtn.className = "item-action-btn";
 adBtn.style.background = "linear-gradient(180deg, #4ade80 0%, #15803d 100%)";
-adBtn.textContent = t("🎬 VIDEO: +1 CASSA GRATIS", "🎬 WATCH AD: +1 FREE CHEST");
+adBtn.textContent = t("FREE: +1 CHEST", "FREE: +1 CHEST");
 adBtn.addEventListener("click", () => {
-if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
-window.ttCoreBridge.showRewardedAd(() => {
 const fresh = loadState();
+if (fresh.luxuryChests >= MAX_ITEM_STACK) {
+showXpGainToast(t("ZAINO PIENO (MAX 10)", "BAG FULL (MAX 10)"));
+return;
+}
+if (fresh.lastInvChestBonusDate === getTodayDateKey()) {
+showXpGainToast(t("BONUS GIORNALIERO GIÀ RISCATTATO!", "DAILY BONUS ALREADY CLAIMED!"));
+return;
+}
 fresh.luxuryChests = clampItemStack(fresh.luxuryChests + 1);
+fresh.lastInvChestBonusDate = getTodayDateKey();
 saveState(fresh);
 updateAllAlertDots();
 if (window.ttCoreBridge) window.ttCoreBridge.playXpSound();
 showXpGainToast(t("+1 CASSA SFARZOSA OTTENUTA!", "+1 LUXURY CHEST GRANTED!"));
 renderInventoryModal();
-});
-}
 });
 infoCol.appendChild(adBtn);
 }
@@ -5713,10 +5718,10 @@ const noBtn = document.getElementById("postGamePromptNoBtn");
 if (!promptOverlay || !listEl || !noBtn) return;
 const state = loadState();
 const canReviveToken = !secondChanceAlreadyUsed && runScore > 0 && state.reviveTokens > 0;
-const canReviveAd = !secondChanceAlreadyUsed && runScore > 0;
+const canReviveAd = !secondChanceAlreadyUsed && runScore > 0 && state.lastFreeReviveDate !== getTodayDateKey();
 const canXp15Token = state.xp15Tokens > 0;
 const canXp2xToken = state.xp2xTokens > 0;
-const canXp2xAd = runScore > 0;
+const canXp2xAd = runScore > 0 && state.lastFreeXp2xDate !== getTodayDateKey();
 if (!canReviveToken && !canReviveAd && !canXp15Token && !canXp2xToken && !canXp2xAd) {
 promptOverlay.style.display = "none";
 return;
@@ -5732,13 +5737,12 @@ promptOverlay.style.display = "none";
 if (window.ttCoreBridge) window.ttCoreBridge.reviveRun();
 }));
 } else if (canReviveAd) {
-listEl.appendChild(createPromptChoiceBtn("revive-btn-style", t("🎬 VIDEO: CONTINUA (+3.0s)", "🎬 WATCH AD: CONTINUE (+3.0s)"), "FREE", () => {
-if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
-window.ttCoreBridge.showRewardedAd(() => {
+listEl.appendChild(createPromptChoiceBtn("revive-btn-style", t("FREE: CONTINUA (+3.0s)", "FREE: CONTINUE (+3.0s)"), "1/DAY", () => {
+const s = loadState();
+s.lastFreeReviveDate = getTodayDateKey();
+saveState(s);
 promptOverlay.style.display = "none";
-window.ttCoreBridge.reviveRun();
-});
-}
+if (window.ttCoreBridge) window.ttCoreBridge.reviveRun();
 }));
 }
 if (canXp15Token) {
@@ -5769,14 +5773,15 @@ showXpGainToast("2X XP! +" + added.toLocaleString("it-IT") + " XP!");
 }
 }));
 } else if (canXp2xAd) {
-listEl.appendChild(createPromptChoiceBtn("xp2x-btn-style", t("🎬 VIDEO: RADDOPPIA 2X XP", "🎬 WATCH AD: 2X XP"), "FREE", () => {
-if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
-window.ttCoreBridge.showRewardedAd(() => {
+listEl.appendChild(createPromptChoiceBtn("xp2x-btn-style", t("FREE: RADDOPPIA 2X XP", "FREE: 2X XP"), "1/Day", () => {
+const s = loadState();
+s.lastFreeXp2xDate = getTodayDateKey();
+saveState(s);
 promptOverlay.style.display = "none";
+if (window.ttCoreBridge) {
 const added = window.ttCoreBridge.applyRunXpMultiplier(2.0);
 window.ttCoreBridge.playXpSound();
 showXpGainToast("2X XP! +" + added.toLocaleString("it-IT") + " XP!");
-});
 }
 }));
 }
@@ -6037,8 +6042,9 @@ const dswCloseBtn = document.getElementById("dswCloseBtn");
 let dswSpinning = false;
 const DSW_ICONS = ["🎁", "⭐", "⚡", "💎", "❤️", "🕐", "💰", "🔔"];
 function buildDailyWheel() {
-if (!dswWheel || dswWheel.childElementCount) return;
-const size = dswWheel.clientWidth || 300;
+const dswIcos = document.getElementById("dswIcos");
+if (!dswIcos || dswIcos.childElementCount) return;
+const size = (dswIcos.clientWidth || document.querySelector(".dsw-stage")?.clientWidth || 300);
 const radius = size / 2 - 48;
 DSW_ICONS.forEach((ic, i) => {
 const a = i * 45;
@@ -6049,7 +6055,7 @@ el.textContent = ic;
 const lb = document.createElement("span");
 lb.textContent = "10K XP";
 el.appendChild(lb);
-dswWheel.appendChild(el);
+dswIcos.appendChild(el);
 });
 }
 function openDailySpin() {
@@ -6129,21 +6135,18 @@ openDailySpin();
 } else if (e.target.closest("#homeBonusChestBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
 const bonusState = loadState();
+const todayKey = getTodayDateKey();
 if ((bonusState.ultraChests || 0) >= 10) {
 showXpGainToast("ULTRA CHEST BAG FULL (MAX 10)");
-} else if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
-window.ttCoreBridge.showRewardedAd(() => {
-const fresh = loadState();
-fresh.ultraChests = clampItemStack((fresh.ultraChests || 0) + 1);
-saveState(fresh);
+} else if (bonusState.lastHomeChestBonusDate === todayKey) {
+showXpGainToast("FREE BONUS ALREADY CLAIMED — COME BACK TOMORROW!");
+} else {
+bonusState.ultraChests = clampItemStack((bonusState.ultraChests || 0) + 1);
+bonusState.lastHomeChestBonusDate = todayKey;
+saveState(bonusState);
 updateAllAlertDots();
 if (window.playSynthEffect) window.playSynthEffect("gold");
 showXpGainToast("+1 ULTRA RARE CHEST!");
-}, () => {
-showXpGainToast("AD SKIPPED — NO CHEST GRANTED");
-});
-} else {
-showXpGainToast("VIDEO ADS NOT AVAILABLE");
 }
 } else if (e.target.closest("#missionsBtn")) {
 if (window.ttCoreBridge) window.ttCoreBridge.playClick();
