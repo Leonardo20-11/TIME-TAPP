@@ -1,11 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script src=https://sdk.crazygames.com/crazygames-sdk-v3.js></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>TIME TAP</title>
-    <link rel="stylesheet" href="style.css?v=86">
+    <link rel="stylesheet" href="style.css?v=87">
 </head>
 <body>
       <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -168,7 +167,7 @@
         <button id="homeDailyGiftBtn" class="home-daily-gift" type="button">
             <span class="hdg-icon">🎡</span>
             <span class="hdg-text">DAILY SPIN</span>
-            <span class="hdg-xp">+10K XP</span>
+            <span class="hdg-xp">+500 XP</span>
             <span id="dailySpinAlertDot" class="missions-alert-dot hdg-alert-dot" style="display: none;">!</span>
         </button>
     </div>
@@ -176,7 +175,7 @@
         <div class="dsw-card">
             <button id="dswCloseBtn" class="close-fullscreen-btn dsw-close">X</button>
             <div class="dsw-title">DAILY GIFT</div>
-            <div class="dsw-sub">SPIN THE WHEEL — EVERY PRIZE IS <b>+10,000 XP</b></div>
+            <div class="dsw-sub">SPIN THE WHEEL — EVERY PRIZE IS <b>+500 XP</b></div>
             <div class="dsw-stage">
                 <div class="dsw-pointer"></div>
                 <div id="dswWheel" class="dsw-wheel"></div>
@@ -192,15 +191,15 @@
      <div id="tutorialOverlay" class="fullscreen-screen tutorial-overlay" style="display: none;">
         <div class="tutorial-card">
             <div class="tutorial-badge">TIME TAP</div>
-            <h1 id="tutorialTitle" class="tutorial-title">COME SI GIOCA!</h1>
+            <h1 id="tutorialTitle" class="tutorial-title">HOW TO PLAY!</h1>
             <div class="tutorial-steps">
                 <div class="tutorial-step">
                     <div class="tutorial-step-icon tutorial-icon-green">
                         <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#4ade80" stroke="#14532d" stroke-width="4"/><circle cx="32" cy="32" r="11" fill="#bbf7d0"/></svg>
                     </div>
                     <div class="tutorial-step-text">
-                        <strong id="tutorialStep1Title">TAPPA I PULSANTI VERDI!</strong>
-                        <span id="tutorialStep1Desc">Ogni tocco aggiunge TEMPO e PUNTI alla partita.</span>
+                        <strong id="tutorialStep1Title">TAP THE GREEN BUTTONS!</strong>
+                        <span id="tutorialStep1Desc">Every tap adds TIME and POINTS to your run.</span>
                     </div>
                 </div>
                 <div class="tutorial-step">
@@ -208,8 +207,8 @@
                         <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="24" fill="#fb4b5b" stroke="#4c0519" stroke-width="4"/><path d="M20 20l24 24M44 20L20 44" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
                     </div>
                     <div class="tutorial-step-text">
-                        <strong id="tutorialStep2Title">EVITA QUELLI ROSSI!</strong>
-                        <span id="tutorialStep2Desc">I pulsanti rossi tolgono tempo e azzerano la combo.</span>
+                        <strong id="tutorialStep2Title">AVOID THE RED ONES!</strong>
+                        <span id="tutorialStep2Desc">Red buttons steal your time and reset your combo.</span>
                     </div>
                 </div>
                 <div class="tutorial-step">
@@ -217,8 +216,8 @@
                         <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l7 15 16 2-12 11 3 16-14-8-14 8 3-16L9 23l16-2z" fill="#fde047" stroke="#a16207" stroke-width="3" stroke-linejoin="round"/></svg>
                     </div>
                     <div class="tutorial-step-text">
-                        <strong id="tutorialStep3Title">CONCATENA PER LA COMBO!</strong>
-                        <span id="tutorialStep3Desc">Combo alte = punti enormi. Se il timer arriva a 0, hai perso!</span>
+                        <strong id="tutorialStep3Title">CHAIN FOR COMBO!</strong>
+                        <span id="tutorialStep3Desc">High combos = huge points. If the timer hits 0, you lose!</span>
                     </div>
                 </div>
             </div>
@@ -254,7 +253,7 @@
                         <span class="acc-f1-light"></span>
                     </div>
                 </div>
-                <div class="acc-go-text">VIA</div>
+                <div class="acc-go-text">GO</div>
             </div>
             <div class="acc-pistol">
                 <svg class="acc-pistol-svg" viewBox="0 0 280 150" aria-hidden="true">
@@ -558,9 +557,9 @@
             <div class="daily-reward-card">
                 <div class="daily-reward-info">
                     <span class="daily-reward-title">DAILY GIFT</span>
-                    <span class="daily-reward-sub">+10,000 XP (Resets daily, does not stack)</span>
+                    <span class="daily-reward-sub">+500 XP (Resets daily, does not stack)</span>
                 </div>
-                <button id="claimDailyXpBtn" class="action-green-btn claim-daily-btn">CLAIM 10K XP</button>
+                <button id="claimDailyXpBtn" class="action-green-btn claim-daily-btn">CLAIM 500 XP</button>
             </div>
             <div class="monthly-master-banner">
                 <div class="master-banner-top">
@@ -775,7 +774,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=78"></script>
+    <script src="script.js?v=79"></script>
 </body>
 </html>
 
