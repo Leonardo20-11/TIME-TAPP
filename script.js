@@ -4687,7 +4687,7 @@ const mDot = document.getElementById("missionsAlertDot");
 if (mDot) {
 const dailyReady = state.lastDailyClaimDate !== getTodayDateKey();
 const anyMissionReady = getMissionsCatalog(state).some(m => m.progress >= m.target && !state.claimedIds[m.id]);
-mDot.style.display = (dailyReady || anyMissionReady) ? "flex" : "none";
+mDot.style.display = anyMissionReady ? "flex" : "none";
 }
 const iDot = document.getElementById("inventoryAlertDot");
 if (iDot) iDot.style.display = (state.luxuryChests > 0 || (state.ultraChests || 0) > 0) ? "flex" : "none";
@@ -4707,6 +4707,8 @@ if (hdg) {
 const ready = state.lastDailyClaimDate !== getTodayDateKey();
 hdg.classList.toggle("ready", ready);
 hdg.querySelector(".hdg-xp").textContent = ready ? "+10K XP" : "DONE";
+const dDot = document.getElementById("dailySpinAlertDot");
+if (dDot) dDot.style.display = ready ? "flex" : "none";
 }
 }
 function renderMissionsModal() {
@@ -4932,7 +4934,7 @@ track.innerHTML = "";
 const NODE_W = (window.innerWidth < 700 ? 88 : 140);
 const LINE_Y = 62;
 track.style.width = (BP_MAX_LEVEL * NODE_W) + "px";
-track.style.height = "196px";
+track.style.height = "252px";
 const line = document.createElement("div");
 line.className = "bp-center-line";
 line.style.top = LINE_Y + "px";
@@ -6137,25 +6139,6 @@ saveState(fresh);
 updateAllAlertDots();
 if (window.playSynthEffect) window.playSynthEffect("gold");
 showXpGainToast("+1 ULTRA RARE CHEST!");
-}, () => {
-showXpGainToast("AD SKIPPED — NO CHEST GRANTED");
-});
-} else {
-showXpGainToast("VIDEO ADS NOT AVAILABLE");
-}
-} else if (e.target.closest("#homeFreeChestBtn")) {
-if (window.ttCoreBridge) window.ttCoreBridge.playClick();
-const freeState = loadState();
-if ((freeState.luxuryChests || 0) >= 10) {
-showXpGainToast("CHEST BAG FULL (MAX 10)");
-} else if (window.ttCoreBridge && window.ttCoreBridge.showRewardedAd) {
-window.ttCoreBridge.showRewardedAd(() => {
-const fresh = loadState();
-fresh.luxuryChests = clampItemStack(fresh.luxuryChests + 1);
-saveState(fresh);
-updateAllAlertDots();
-if (window.playSynthEffect) window.playSynthEffect("gold");
-showXpGainToast("+1 LUXURY CHEST!");
 }, () => {
 showXpGainToast("AD SKIPPED — NO CHEST GRANTED");
 });
