@@ -9145,12 +9145,13 @@ html[data-device-layout="desktop"] #menu .block-letter {
     background: radial-gradient(circle, rgba(196, 181, 253, 0.55), rgba(34, 211, 238, 0.22) 55%, transparent 75%);
 }
 .luxury-chest-card.ultra-chest-card .luxury-chest-tag {
-    background: linear-gradient(90deg, #f5b73c, #fde68a, #f472b6, #22d3ee, #a78bfa);
-    background-size: 220% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: ultraTagShift 2.2s linear infinite;
+    background: linear-gradient(180deg, #fff7d6 0%, #fde047 55%, #f59e0b 100%);
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    color: #ffffff;
+    -webkit-text-fill-color: #ffffff;
+    text-shadow: 0 2px 0 rgba(69, 26, 3, 0.85), 0 4px 10px rgba(0, 0, 0, 0.45);
+    animation: none;
 }
 @keyframes ultraBoxBreath {
     0% { transform: scale(1); filter: drop-shadow(0 0 18px rgba(167,139,250,.75)); }
@@ -11497,10 +11498,10 @@ body::before {
 }
 
 /* --- BP fix: niente più testi/grafiche tagliate --- */
-.bp-track { height: 252px; }
-.bp-chips { max-width: 130px; }
-.bp-chip { width: 58px; height: 50px; flex: 0 0 58px; }
-.bp-chip svg { width: 32px; height: 32px; }
+.bp-track { height: 270px; }
+.bp-chips { max-width: 118px; gap: 9px; }
+.bp-chip { width: 54px; height: 48px; flex: 0 0 54px; }
+.bp-chip svg { width: 30px; height: 30px; }
 @media (max-width: 700px) {
     .bp-chips { max-width: 82px; gap: 4px; margin-top: 6px; }
     .bp-chip { width: 38px; height: 40px; flex: 0 0 38px; border-radius: 10px; padding: 0 4px; }
