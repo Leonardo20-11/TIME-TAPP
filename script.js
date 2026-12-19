@@ -5147,7 +5147,6 @@ showBtn: true,
 btnLabel: state.luxuryChests > 0 ? t("APRI CASSA!", "OPEN CHEST!") : t("NESSUNA CASSA", "NO CHESTS"),
 disabled: state.luxuryChests <= 0,
 onAction: () => openLuxuryChestModal(),
-showAdBtn: state.luxuryChests < MAX_ITEM_STACK
 },
 {
 artClass: "art-revive-heart",
@@ -5184,7 +5183,6 @@ showBtn: true,
 btnLabel: (state.ultraChests || 0) > 0 ? t("APRI CASSA ULTRA!", "OPEN ULTRA CHEST!") : t("NESSUNA CASSA", "NO CHESTS"),
 disabled: (state.ultraChests || 0) <= 0,
 onAction: () => openUltraChestModal(),
-showAdBtn: false
 },
 {
 artClass: "art-ostrich-totem",
@@ -5230,31 +5228,6 @@ btn.textContent = it.btnLabel;
 btn.disabled = it.disabled;
 if (!it.disabled && it.onAction) btn.addEventListener("click", it.onAction);
 infoCol.appendChild(btn);
-}
-if (it.showAdBtn) {
-const adBtn = document.createElement("button");
-adBtn.className = "item-action-btn";
-adBtn.style.background = "linear-gradient(180deg, #4ade80 0%, #15803d 100%)";
-adBtn.textContent = t("FREE: +1 CHEST", "FREE: +1 CHEST");
-adBtn.addEventListener("click", () => {
-const fresh = loadState();
-if (fresh.luxuryChests >= MAX_ITEM_STACK) {
-showXpGainToast(t("ZAINO PIENO (MAX 10)", "BAG FULL (MAX 10)"));
-return;
-}
-if (fresh.lastInvChestBonusDate === getTodayDateKey()) {
-showXpGainToast(t("BONUS GIORNALIERO GIÀ RISCATTATO!", "DAILY BONUS ALREADY CLAIMED!"));
-return;
-}
-fresh.luxuryChests = clampItemStack(fresh.luxuryChests + 1);
-fresh.lastInvChestBonusDate = getTodayDateKey();
-saveState(fresh);
-updateAllAlertDots();
-if (window.ttCoreBridge) window.ttCoreBridge.playXpSound();
-showXpGainToast(t("+1 CASSA SFARZOSA OTTENUTA!", "+1 LUXURY CHEST GRANTED!"));
-renderInventoryModal();
-});
-infoCol.appendChild(adBtn);
 }
 card.appendChild(visualCol);
 card.appendChild(infoCol);
@@ -6042,21 +6015,46 @@ const dswCloseBtn = document.getElementById("dswCloseBtn");
 let dswSpinning = false;
 const DSW_ICONS = ["🎁", "⭐", "⚡", "💎", "❤️", "🕐", "💰", "🔔"];
 function buildDailyWheel() {
-const dswIcos = document.getElementById("dswIcos");
-if (!dswIcos || dswIcos.childElementCount) return;
-const size = (dswIcos.clientWidth || document.querySelector(".dsw-stage")?.clientWidth || 300);
-const radius = size / 2 - 48;
+if (!dswWheel || dswWheel.querySelector(".dsw-ico")) return;
+const size = dswWheel.clientWidth || 300;
+const radius = size / 2 - 46;
 DSW_ICONS.forEach((ic, i) => {
 const a = i * 45;
 const el = document.createElement("div");
 el.className = "dsw-ico";
 el.style.transform = "rotate(" + a + "deg) translateY(" + (-radius) + "px) rotate(" + (-a) + "deg)";
-el.textContent = ic;
-const lb = document.createElement("span");
-lb.textContent = "10K XP";
-el.appendChild(lb);
-dswIcos.appendChild(el);
+const inner = document.createElement("div");
+inner.className = "dsw-ico-in dsw-tint-" + (i % 4);
+inner.innerHTML = '<span class="dsw-ico-emoji">' + ic + '</span><span class="dsw-ico-lbl">10K XP</span>';
+el.appendChild(inner);
+dswWheel.appendChild(el);
 });
+}
+let dswSpinRaf = null;
+function dswUpdateIconAngles() {
+if (!dswWheel) return;
+try {
+const m = new DOMMatrixReadOnly(getComputedStyle(dswWheel).transform);
+const ang = Math.atan2(m.b, m.a) * 180 / Math.PI;
+dswWheel.querySelectorAll(".dsw-ico-in").forEach(el => {
+el.style.transform = "translate(-50%, -50%) rotate(" + (-ang) + "deg)";
+});
+} catch (e) {}
+dswSpinRaf = requestAnimationFrame(dswUpdateIconAngles);
+}
+function dswStopIconCounterSpin() {
+if (dswSpinRaf) { cancelAnimationFrame(dswSpinRaf); dswSpinRaf = null; }
+dswUpdateIconAnglesOnce();
+}
+function dswUpdateIconAnglesOnce() {
+if (!dswWheel) return;
+try {
+const m = new DOMMatrixReadOnly(getComputedStyle(dswWheel).transform);
+const ang = Math.atan2(m.b, m.a) * 180 / Math.PI;
+dswWheel.querySelectorAll(".dsw-ico-in").forEach(el => {
+el.style.transform = "translate(-50%, -50%) rotate(" + (-ang) + "deg)";
+});
+} catch (e) {}
 }
 function openDailySpin() {
 const state = loadState();
@@ -6069,6 +6067,7 @@ if (dailySpinOverlay) dailySpinOverlay.style.display = "flex";
 if (dswResult) { dswResult.className = "dsw-result"; dswResult.innerHTML = ""; }
 if (dswSpinBtn) { dswSpinBtn.disabled = false; dswSpinBtn.textContent = "SPIN!"; }
 buildDailyWheel();
+dswUpdateIconAnglesOnce();
 if (window.playSynthEffect) window.playSynthEffect("whoosh");
 }
 function startDailySpin() {
@@ -6083,11 +6082,13 @@ dswWheel.style.transform = "rotate(0deg)";
 void dswWheel.offsetWidth;
 dswWheel.style.transition = "transform " + dur + "ms cubic-bezier(0.15, 0.85, 0.2, 1)";
 dswWheel.style.transform = "rotate(" + (6 * 360 + land) + "deg)";
+dswUpdateIconAngles();
 const tickInt = setInterval(() => { if (window.playSynthEffect) window.playSynthEffect("tick"); }, 140);
 setTimeout(() => { clearInterval(tickInt); finishDailySpin(); }, dur + 80);
 }
 function finishDailySpin() {
 dswSpinning = false;
+dswStopIconCounterSpin();
 if (window.playSynthEffect) { window.playSynthEffect("whoosh"); setTimeout(() => { if (window.playSynthEffect) window.playSynthEffect("surge"); }, 140); }
 const stage = document.querySelector(".dsw-stage");
 if (stage) {

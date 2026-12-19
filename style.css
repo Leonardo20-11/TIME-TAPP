@@ -11326,29 +11326,64 @@ body::before {
     mask: radial-gradient(circle, transparent 62%, #000 63%);
 }
 @keyframes dswBulbSpin { to { transform: rotate(360deg); } }
-.dsw-icos {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-}
 .dsw-ico {
     position: absolute;
     left: 50%;
     top: 50%;
-    font-size: 34px;
-    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.6));
+    width: 0;
+    height: 0;
     transform-origin: 0 0;
+    pointer-events: none;
     user-select: none;
 }
-.dsw-ico span {
-    display: block;
-    font-size: 10px;
+.dsw-ico-in {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 66px;
+    height: 66px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    border: 3px solid rgba(255, 255, 255, 0.85);
+    box-shadow:
+        0 5px 14px rgba(0, 0, 0, 0.55),
+        inset 0 2px 0 rgba(255, 255, 255, 0.55),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.35),
+        0 0 14px rgba(255, 255, 255, 0.15);
+    will-change: transform;
+}
+.dsw-ico-in::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(255, 255, 255, 0.4);
+    pointer-events: none;
+}
+.dsw-tint-0 { background: radial-gradient(circle at 34% 28%, #c4b5fd, #7c3aed 58%, #4c1d95); }
+.dsw-tint-1 { background: radial-gradient(circle at 34% 28%, #7dd3fc, #0ea5e9 58%, #075985); }
+.dsw-tint-2 { background: radial-gradient(circle at 34% 28%, #fde68a, #f59e0b 58%, #92400e); }
+.dsw-tint-3 { background: radial-gradient(circle at 34% 28%, #f9a8d4, #db2777 58%, #831843); }
+.dsw-ico-emoji {
+    font-size: 26px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5));
+}
+.dsw-ico-lbl {
+    font-size: 9px;
     font-weight: 900;
-    color: #fef3c7;
-    text-shadow: 0 1px 3px #000;
-    margin-top: 2px;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.6px;
+    color: #fefce8;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 8px rgba(255, 255, 255, 0.25);
+    background: rgba(2, 6, 23, 0.55);
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
 }
 .dsw-pointer {
     position: absolute;
